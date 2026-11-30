@@ -23,7 +23,9 @@ const DAY_MS = 86_400_000;
  * Uhrzeit wird am Tag der Regel-Occurrence verankert, nicht am Master: Dann
  * liegt `start_at` weiter auf dem `occurrenceKey`, `canApplyOptimistically`
  * bleibt wahr, und optimistische Anzeige, Konflikt-Dialog und Schreibpfad
- * lesen dasselbe `vars.changes`. Ausnahme Zeitumstellung: `anchorAtRuleDay`.
+ * lesen dasselbe `vars.changes`. Die Verankerung bleibt für den
+ * Konflikt-Dialog und den Rückfall von `useUpdateEvent` wichtig; die
+ * Vorausrechnung (`projectSeries`) bräuchte sie für die Anzeige nicht. Ausnahme Zeitumstellung: `anchorAtRuleDay`.
  *
  * `literal` (Serie wird Einzeltermin, `recurrence.rrule_freq === null`): Dann
  * verankert der Schreibpfad nichts mehr, also zählt auch das Datum, und eine
