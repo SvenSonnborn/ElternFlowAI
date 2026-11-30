@@ -67,11 +67,13 @@ function createRegistry(onTabStop: (id: string | null) => void) {
     move(id: string, step: 1 | -1) {
       const list = ordered();
       const from = list.findIndex(([key]) => key === id);
-      for (let i = 1; i < list.length; i++) {
+      for (let i = 1; i <= list.length; i++) {
         const [, target] = list[(from + step * i + list.length) % list.length];
         if (target.disabled) continue;
         target.node.current?.focus();
-        target.select?.();
+        // Der Umlauf endet bei der Startoption (i === length): ist sie schon
+        // gewählt, bleibt es dabei, ohne ein weiteres onPress.
+        if (!target.checked) target.select?.();
         return;
       }
     },
