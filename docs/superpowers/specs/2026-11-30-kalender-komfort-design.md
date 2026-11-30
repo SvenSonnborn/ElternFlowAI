@@ -77,6 +77,15 @@ dann ohnehin) **oder `vars.isRecurring && vars.scope === "all"`**. Alle anderen 
    Bearbeiten-Formular hat ihn über `useEvent` geladen, er ist also praktisch immer da. Fehlt er
    (`undefined`/`null`), gilt der heutige Weg unverändert: bei `recurrence` kein Eintrag, unter
    „Alle“ der bisherige `OptimisticUpdate`, sofern `canApplyOptimistically` zustimmt.
+   **Meine Entscheidung:** Derselbe Rückfall gilt, wenn der Master im Cache nicht der ist, gegen
+   den der Server prüft: `occurrenceVersion(master, vars.occurrenceKey) !== vars.baseVersion`.
+   Das trifft vor allem das stille Nachspeichern und „Deine Fassung speichern“ im Konflikt-Dialog
+   (`showConflict`, [EventEditScreen.tsx](../../../app-sections/event/EventEditScreen.tsx)). Sie
+   speichern mit `baseVersion: theirs.version`, aber `err.row` landet nie in `one(id)`, und nach
+   `closeAfterSave` beobachtet niemand mehr diese Query, also lädt Realtime sie auch nicht nach.
+   Eine Vorausrechnung auf dem alten Master zeigte bis zur Antwort die überholten Werte der
+   Gegenseite. Im Konfliktfall gilt deshalb der heutige Weg; den Konfliktpfad selbst fasst §1
+   nicht an.
 2. **Schritte aufzeichnen:** `createRecordingEventOps({ eventId, occurrenceKey })` und
    `applyEditScope` mit genau den Argumenten, die `updateEvent` übergibt, nur mit dem Master aus
    dem Cache. `onMutate` darf dafür `async` sein: TanStack Query wartet `onMutate` ab, bevor
@@ -135,7 +144,8 @@ sie heute mit `canApplyOptimistically`.
    bleibt folgenlos (`anchoredChanges`).
 5. Serie → „Keine Wiederholung“: eine einzige Occurrence am Formulardatum. Einzeltermin → Serie:
    alle neuen Occurrences erscheinen.
-6. Master nicht im Cache: heutiges Verhalten, für beide Auslöser.
+6. Master nicht im Cache, oder seine Version passt nicht zu `vars.baseVersion`: heutiges
+   Verhalten, für beide Auslöser.
 7. Ein `series`-Eintrag ersetzt die Overlay-Zeilen eines Creates mit derselben `serverId`.
 8. `update` vor `series` patcht nicht, `update` danach schon; eine Löschung gewinnt weiter.
 9. Fehler beim Speichern: Der Eintrag verschwindet (`onError`).
@@ -150,10 +160,24 @@ Kein Produktcode erwartet. Der Eintrag beschreibt zwei Folgen:
 
 Die zweite deckt der Test „Konflikt: eine fremd umbenannte Serie wird nicht still überschrieben“
 in [EventEditScreen.jest.tsx](../../../app-sections/event/EventEditScreen.jest.tsx) ab. Für die
-erste prüft der Builder, ob ein Test sie abdeckt, und ergänzt sonst einen: Occurrence mit
-Ort-Override „Raum 3“, Gegenseite ändert den Ort des Masters nicht, kein Konflikt über den Ort.
-Findet die Prüfung einen echten Fehler, ist das eine Rückfrage an Sven, kein stiller Umbau.
-Danach wird der TODO-Eintrag gelöscht.
+erste gibt es noch keinen Test, der alten und neuen Code unterscheidet; „Konflikt ohne fremde
+Änderung an der Serie: speichert still nach“ hebt nur `updated_at` des Masters an. Neuer Test,
+so wie der TODO-Eintrag den Fall meint: Die geöffnete Occurrence trägt einen Override. Die
+Gegenseite ändert **diesen Override** (Ort → „Raum 3“, `updated_at` der Exception steigt), der
+Master bleibt unberührt. Du speicherst unter „Alle“ ohne Regeländerung einen anderen Ort.
+Erwartet: stilles Nachspeichern, keine Konfliktzeile. Vor PR #185 erschien hier „Raum 3“ gegen
+deinen Ort. Findet die Prüfung darüber hinaus einen echten Fehler, ist das eine Rückfrage an
+Sven, kein stiller Umbau. Danach wird der TODO-Eintrag gelöscht.
+
+**Mit Regeländerung bleibt es still, und das ist gewollt.** Ändert die Gegenseite in derselben
+Lage den Override und du die Regel, speichert die App still nach, und `delete_all_exceptions`
+löscht „Raum 3“. Vor PR #185 zeigte der Dialog hier eine Zeile. Das deckt sich mit der
+Entscheidung im 🎨-Eintrag „Der Konflikt-Dialog verschweigt, was an einer Regeländerung hängt“
+in [docs/TODO.md](../../TODO.md) (Spec zu Block 7, §5.5): Ein Regelwechsel verwirft alle
+Exceptions per Definition, eine fremde Änderung an einer anderen Occurrence verschwindet ebenso
+ohne Dialog, und was fehlt, ist ein Hinweis mit eigenem Copy-Key. **Meine Entscheidung:** kein
+Produktcode; der 🎨-Eintrag bekommt einen Halbsatz, dass das seit PR #185 auch für die
+bearbeitete Occurrence selbst gilt.
 
 ## §3 · Englische Wochentage beim ersten Öffnen
 
@@ -221,7 +245,7 @@ In [DashboardScreen.tsx](<../../../app-sections/(tabs)/dashboard/DashboardScreen
 - Tests: `bun test` für reine Funktionen, `bun run test:rn` für Screens; Befehle über `mise exec --`.
 - Doku einmal am Branch-Ende: **ADR-063** (Serie vorausrechnen, Verhältnis zu ADR-026/027),
   [docs/architecture.md](../../architecture.md) (optimistische Anzeige), Roadmap-Schritt 7 als
-  erledigt, in `docs/TODO.md` sechs Einträge gelöscht und einer neu.
+  erledigt, in `docs/TODO.md` sechs Einträge gelöscht, einer neu und der 🎨-Eintrag aus §2 ergänzt.
 
 ## Dem Builder überlassen
 
