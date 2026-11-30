@@ -3,7 +3,6 @@ import "@/features/i18n";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";
-import { StatusBar } from "expo-status-bar";
 import { useEffect, useMemo } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -12,7 +11,7 @@ import { InviteLinkHost } from "@/app-sections/auth/InviteLinkHost";
 import { ScopeSheetHost } from "@/app-sections/event/ScopeSheetHost";
 import { ConflictDialogHost, ToastProvider } from "@/app-sections/shared";
 import { useAppFonts } from "@/design-system/fonts";
-import { ThemeProvider, useTheme } from "@/design-system/ThemeProvider";
+import { ThemedStatusBar, ThemeProvider, useTheme } from "@/design-system/ThemeProvider";
 import { AuthGate, initDeepLinkHandler, useInitSession } from "@/features/auth";
 import { useFamilyRealtime } from "@/features/realtime";
 import { useFlushPendingDeletes } from "@/features/shared";
@@ -184,7 +183,7 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
           <ThemeProvider>
-            <StatusBar style="auto" />
+            <ThemedStatusBar />
             <ThemedStack />
           </ThemeProvider>
         </QueryClientProvider>

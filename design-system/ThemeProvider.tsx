@@ -1,3 +1,4 @@
+import { StatusBar } from "expo-status-bar";
 import { vars } from "nativewind";
 import { createContext, useContext, useEffect, useMemo, type ReactNode } from "react";
 import { Platform, View, type ViewStyle } from "react-native";
@@ -90,4 +91,15 @@ export function useTheme(): ThemeContextValue {
     throw new Error("useTheme must be used inside a ThemeProvider");
   }
   return ctx;
+}
+
+/**
+ * Statusleiste, die dem App-Theme folgt. `style="auto"` folgt dem System, und
+ * App-Theme und System laufen auseinander (System hell, App dunkel: dunkle Uhr
+ * auf dunklem Grund). Muss unter dem `ThemeProvider` stehen. Kein Teil des
+ * Barrels `design-system/index.ts` (Handoff-Datei, Designer-eigen).
+ */
+export function ThemedStatusBar() {
+  const { themeName } = useTheme();
+  return <StatusBar style={themeName === "dark" ? "light" : "dark"} />;
 }
