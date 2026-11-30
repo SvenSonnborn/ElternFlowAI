@@ -1,4 +1,5 @@
 import { act, fireEvent, screen } from "@testing-library/react-native";
+import { addDays, format } from "date-fns";
 import { router } from "expo-router";
 import { AccessibilityInfo } from "react-native";
 
@@ -48,30 +49,36 @@ jest.mock("@/features/tasks", () => ({
   })),
 }));
 
+// Aus dem Instant des Fixtures `event` abgeleitet, damit "heute" in jeder Zone
+// auf dessen lokalem Tag liegt. Auch die Fixtures für "morgen" rechnen davon.
+const mockToday = () => {
+  const d = new Date("2026-10-30T18:00:00.000Z");
+  d.setHours(9, 0, 0, 0);
+  return d;
+};
 jest.mock("@/features/shared", () => ({
   ...jest.requireActual<typeof import("@/features/shared")>("@/features/shared"),
-  // Aus dem Instant des Fixtures `event` abgeleitet, damit "heute" in jeder Zone
-  // auf dessen lokalem Tag liegt.
-  useToday: () => {
-    const d = new Date("2026-10-30T18:00:00.000Z");
-    d.setHours(9, 0, 0, 0);
-    return d;
-  },
+  useToday: () => mockToday(),
 }));
 
-// `useFocusEffect` läuft hier einmal nach dem Mount; den Cleanup — „Tab verlassen“ —
-// hält der Mock, damit ein Test ihn auslösen kann.
-const mockFocusCleanups: (() => void)[] = [];
+// Der Screen hört auf `blur` seiner Navigation und liest den Tab-Zustand. Der Mock
+// hält die Listener und den Zustand, damit ein Test beides vorgeben kann:
+// `mockTabState.active` ist die Route, die im Tab-Navigator gerade aktiv ist.
+const mockBlurListeners: (() => void)[] = [];
+const mockTabState = { active: "dashboard-route" };
+const mockNavigation = {
+  addListener: (_event: "blur", cb: () => void) => {
+    mockBlurListeners.push(cb);
+    return () => {
+      mockBlurListeners.splice(mockBlurListeners.indexOf(cb), 1);
+    };
+  },
+  getState: () => ({ index: 0, routes: [{ key: mockTabState.active }] }),
+};
 jest.mock("expo-router", () => ({
   router: { push: jest.fn() },
-  useFocusEffect: (cb: () => void | (() => void)) => {
-    const { useEffect } = jest.requireActual<typeof import("react")>("react");
-
-    useEffect(() => {
-      const cleanup = cb();
-      if (cleanup) mockFocusCleanups.push(cleanup);
-    }, [cb]);
-  },
+  useNavigation: () => mockNavigation,
+  useRoute: () => ({ key: "dashboard-route" }),
 }));
 
 jest.mock("@/app-sections/shared", () => ({
@@ -187,7 +194,7 @@ describe("DashboardScreen: Prep-Karte", () => {
     const five: TaskWithType[] = [1, 2, 3, 4, 5].map((n) => ({
       id: `t${n}`,
       title: `Aufgabe ${n}`,
-      due_date: "2026-10-31",
+      due_date: format(addDays(mockToday(), 1), "yyyy-MM-dd"),
       due_time: `0${n}:00:00`,
       is_done: false,
       child_id: null,
@@ -205,7 +212,8 @@ describe("DashboardScreen: Prep-Karte", () => {
     const moreName = () => i18n.t("dash.a11y.prepMore", { count: 2 });
 
     beforeEach(() => {
-      mockFocusCleanups.length = 0;
+      mockBlurListeners.length = 0;
+      mockTabState.active = "dashboard-route";
       jest.mocked(router.push).mockClear();
       jest.mocked(useFamilyEvents).mockReturnValue({ data: [], segments: [], hasData: true });
       jest.mocked(useFamilyTasks).mockReturnValue({ ...tasksResult, data: five });
@@ -229,19 +237,38 @@ describe("DashboardScreen: Prep-Karte", () => {
 
       await fireEvent.press(screen.getByRole("button", { name: moreName() }));
 
-      expect(spy).toHaveBeenCalledWith(expect.anything(), "focus");
+      // Der Knoten ist unter Jest die Instanz des View-Mocks (kein Host-Element);
+      // er trägt das Label der Zeile in den Props. Kein `toHaveBeenCalledWith` auf
+      // ihm: bei einem Fehlschlag baut Jest daraus ein zyklisches Diff.
+      const [node, event] = spy.mock.calls.at(-1) ?? [];
+      expect(
+        (node as unknown as { props: { accessibilityLabel?: string } }).props.accessibilityLabel,
+      ).toBe(i18n.t("dash.a11y.prepTask", { title: "Aufgabe 4" }));
+      expect(event).toBe("focus");
       spy.mockRestore();
     });
 
-    it("Verlassen des Tabs klappt wieder zu", async () => {
+    it("Wechsel auf einen anderen Tab klappt wieder zu", async () => {
       await renderScreen(<DashboardScreen />);
       await fireEvent.press(screen.getByRole("button", { name: moreName() }));
       expect(screen.getByText("Aufgabe 5")).toBeTruthy();
 
-      await act(() => mockFocusCleanups.forEach((cleanup) => cleanup()));
+      mockTabState.active = "kalender-route";
+      await act(() => [...mockBlurListeners].forEach((cb) => cb()));
 
       expect(screen.queryByText("Aufgabe 4")).toBeNull();
       expect(screen.getByRole("button", { name: moreName() })).toBeTruthy();
+    });
+
+    it("Ein Detail über den Tabs lässt die Karte offen", async () => {
+      await renderScreen(<DashboardScreen />);
+      await fireEvent.press(screen.getByRole("button", { name: moreName() }));
+
+      // `blur` feuert, der Tab-Zustand zeigt aber weiter das Dashboard.
+      await act(() => [...mockBlurListeners].forEach((cb) => cb()));
+
+      expect(screen.getByText("Aufgabe 5")).toBeTruthy();
+      expect(screen.queryByRole("button", { name: moreName() })).toBeNull();
     });
   });
 });

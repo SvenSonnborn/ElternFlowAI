@@ -1,7 +1,7 @@
 import { addDays, format } from "date-fns";
 import { de as deLocale, enUS as enLocale } from "date-fns/locale";
-import { router, useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { router, useNavigation, useRoute } from "expo-router";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AccessibilityInfo, Platform, Pressable, View, type HostInstance } from "react-native";
 
@@ -158,17 +158,30 @@ export function DashboardScreen() {
       }),
     [tasks.data, segments, tomorrowKey, prepPeople, theme, lang, t, expanded],
   );
-  // Tab verlassen klappt die Karte wieder zu; die Tab-Screens bleiben gemountet,
-  // ein bloßer Unmount-Reset griffe nicht.
-  useFocusEffect(useCallback(() => () => setExpanded(false), []));
+  // Ein Tabwechsel klappt die Karte wieder zu; die Tab-Screens bleiben gemountet,
+  // ein bloßer Unmount-Reset griffe nicht. `blur` feuert auch, wenn nur ein Detail
+  // (`/task/edit/[id]`, `/event/[id]`) über die Tabs gelegt wird — dann bleibt die
+  // Route dieses Tabs im Tab-Zustand die aktive, und die Karte bleibt offen.
+  const navigation = useNavigation();
+  const route = useRoute();
+  useEffect(
+    () =>
+      navigation.addListener("blur", () => {
+        const tabs = navigation.getState();
+        if (tabs?.routes[tabs.index]?.key === route.key) return;
+        setExpanded(false);
+      }),
+    [navigation, route.key],
+  );
   // Die gedrückte „+X weitere"-Zeile verschwindet beim Aufklappen — ohne Ziel
   // fiele der Fokus auf den Seitenanfang. Er geht auf den ersten neuen Eintrag.
   useEffect(() => {
     const node = firstRevealedRef.current;
     if (!expanded || !node) return;
     if (Platform.OS === "web") {
-      // react-native-web: die Instanz ist das DOM-Element (wie in `RadioGroup`).
-      (node as unknown as HTMLElement).focus();
+      // react-native-web: die Instanz ist das DOM-Element; `HostInstance`
+      // kennt `focus()` (wie in `RadioGroup`).
+      node.focus();
     } else {
       AccessibilityInfo.sendAccessibilityEvent(node, "focus");
     }
