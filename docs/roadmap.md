@@ -95,6 +95,7 @@ offene Punkt heute anrichten kann.
   - Die Lockfile-Wartung zieht exakt gepinnte SDK-Pakete nicht nach
 - [Weitere](./TODO.md#weitere-out-of-scope-items)
   - Der Linter meldet keine überflüssigen Null-Prüfungen
+  - Die ältere `SelectionPressable`-Regel erkennt die Klammerform und `role` nicht
 - [Calendar](./TODO.md#calendar-v1--siehe-adr-008)
   - Tests hängen an der Leserzone
 - [Calendar Optimistic UI](./TODO.md#calendar-optimistic-ui-siehe-adr-027)
@@ -286,6 +287,7 @@ Datenschutz-Seite liefert kein Designer.
 - [Weitere](./TODO.md#weitere-out-of-scope-items)
   - Tag-Pillen im Kinderprofil sagen nicht an, dass ein Tipp das Tag entfernt
   - Die Spur eines ausgeschalteten Schalters ist im dunklen Design kaum sichtbar
+  - Der Fokusrahmen der letzten Option in der Wiederholungsauswahl wird unten abgeschnitten
 
 ### 19. Undo und Toast
 
