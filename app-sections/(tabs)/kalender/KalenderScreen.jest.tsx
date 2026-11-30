@@ -26,13 +26,14 @@ describe("KalenderScreen Sprache", () => {
   beforeEach(() => {
     // Fr 30.10.2026 mittags: der Screen startet mit `new Date()`.
     jest.useFakeTimers({ now: new Date(2026, 9, 30, 12), advanceTimers: true });
+    // Die Locale-Konfiguration ist global; jeder Test beginnt mit der Standardsprache.
+    setCalendarLocale("de");
   });
   afterEach(() => {
     jest.useRealTimers();
   });
 
   it("öffnet auf Englisch mit englischen Wochentagen", async () => {
-    setCalendarLocale("de");
     await renderScreen(<KalenderScreen />, { language: "en" });
     expect(screen.getAllByText("Mon", { includeHiddenElements: true }).length).toBeGreaterThan(0);
     expect(screen.queryAllByText("Mo", { includeHiddenElements: true })).toHaveLength(0);
@@ -41,5 +42,10 @@ describe("KalenderScreen Sprache", () => {
   it("Tagesüberschrift auf Englisch", async () => {
     await renderScreen(<KalenderScreen />, { language: "en" });
     expect(screen.getByText("Friday, October 30")).toBeTruthy();
+  });
+
+  it("Tagesüberschrift auf Deutsch", async () => {
+    await renderScreen(<KalenderScreen />, { language: "de" });
+    expect(screen.getByText("Freitag, 30. Oktober")).toBeTruthy();
   });
 });
