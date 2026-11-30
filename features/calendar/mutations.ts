@@ -16,9 +16,10 @@ import {
   confirmEventSave,
   useOptimisticEventsStore,
   type OptimisticContext,
+  type OptimisticSeries,
   type OptimisticUpdate,
 } from "./optimisticEvents";
-import { fetchEventById } from "./queries";
+import { calendarKeys, fetchEventById } from "./queries";
 import {
   applyDeleteScope,
   applyEditScope,
@@ -26,7 +27,8 @@ import {
   type EventChanges,
   type RecurrenceChanges,
 } from "./recurrence";
-import { parseOccurrenceVersion } from "./version";
+import { projectSeries } from "./seriesProjection";
+import { occurrenceVersion, parseOccurrenceVersion } from "./version";
 
 export {
   useCreateEvent,
@@ -256,17 +258,25 @@ export function useDeleteEvent() {
  * scheitert das Neuladen, bleibt die Änderung sichtbar
  * ([ADR-051](../../docs/decision-log.md) Decision 1 und 4).
  *
- * **Zwei Grenzen, dieselbe Konsequenz.** `all`/`forward` **mit geändertem
- * Datum** bekommt gar keinen Eintrag, weil das Overlay dort die Nicht-Änderung
- * zeigte — die Begründung steht bei `canApplyOptimistically`. Und eine
- * mitgeschickte `vars.recurrence` (eine Änderung der Wiederholungsregel)
- * bekommt seit derselben Prüfung ebenfalls **gar keinen** Eintrag: Ändert der
- * Nutzer den Rhythmus einer Serie, ändert sich der gesamte Occurrence-Satz,
- * das vorherzusagen hieße, die RRULE-Expansion für eine ungespeicherte Regel
- * zu fahren. Ein Eintrag zeigte dann die alten Occurrence-Termine mit den
- * neuen Feldern — derselbe Fehler wie bei der Datumsänderung, nur an der Regel
- * statt am Datum. Der Refetch bringt eine Sekunde später die korrekten
- * Termine.
+ * **Zwei Wege.** Eine Regeländerung (`vars.recurrence`) und „Alle" auf einer
+ * Serie rechnen die Serie vor: `projectSeries` lässt den echten
+ * `applyEditScope` gegen den Master aus `calendarKeys.one(id)` laufen und
+ * legt das Ergebnis als `series`-Eintrag ab, der die Occurrences der Serie
+ * ersetzt (Spec 2026-11-30 §1). Jede andere Änderung bleibt beim Patch
+ * (`kind: "update"`), den `canApplyOptimistically` freigibt. Dorthin fällt
+ * auch der erste Weg zurück: bei fehlendem Master, abweichender Version oder
+ * wenn `projectSeries` einen Schritt nicht nachbilden kann (`null`). Ein
+ * Rückfall mit Regeländerung oder geändertem Datum heißt weiterhin: gar kein
+ * Eintrag, der Refetch bringt die Korrektur.
+ *
+ * **Warum die Versionsprüfung.** `occurrenceVersion(master, occurrenceKey)`
+ * muss `vars.baseVersion` gleichen, sonst gilt der Cache-Master nicht. Nach
+ * einem Konflikt landet `err.row` nie in `calendarKeys.one(id)`; ein
+ * veralteter Master projizierte dann die falsche Serie.
+ *
+ * `onMutate` ist `async`, weil `projectSeries` es ist; TanStack Query wartet
+ * darauf. Es hat kein `try/catch` — ein Wurf wäre derselbe wie in
+ * `mutationFn`.
  */
 export function useUpdateEvent() {
   const qc = useQueryClient();
@@ -280,7 +290,24 @@ export function useUpdateEvent() {
         applyChange: createSupabaseApplyEventChange(supabase),
       });
     },
-    onMutate: (vars): OptimisticContext | undefined => {
+    onMutate: async (vars): Promise<OptimisticContext | undefined> => {
+      if (vars.recurrence || (vars.isRecurring && vars.scope === "all")) {
+        const master = qc.getQueryData<EventWithRelations>(calendarKeys.one(vars.eventId));
+        if (master && occurrenceVersion(master, vars.occurrenceKey) === vars.baseVersion) {
+          const row = await projectSeries(master, {
+            scope: vars.scope,
+            eventId: vars.eventId,
+            occurrenceKey: vars.occurrenceKey,
+            isRecurring: vars.isRecurring,
+            changes: vars.changes,
+            recurrence: vars.recurrence,
+          });
+          if (row) {
+            const payload: OptimisticSeries = { kind: "series", eventId: vars.eventId, row };
+            return { id: add(payload), payload };
+          }
+        }
+      }
       // Lieber gar nichts zeigen als die Nicht-Änderung dessen, was der Nutzer
       // gerade geändert hat — siehe `canApplyOptimistically`.
       if (!canApplyOptimistically(vars)) return undefined;

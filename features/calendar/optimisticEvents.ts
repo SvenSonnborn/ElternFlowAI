@@ -94,6 +94,11 @@ export function patchesOccurrence(
  * mitgeschickte Regeländerung blockt: `recurrence` ist optional und `null`
  * bedeutet „Regel unverändert", beides muss weiterhin durchgehen.
  *
+ * **Rückfall, nicht mehr die einzige Antwort:** Eine Regeländerung und „Alle"
+ * auf einer Serie rechnet `useUpdateEvent` zuerst mit `projectSeries` vor
+ * (Spec 2026-11-30 §1). Diese Funktion entscheidet nur noch, wenn das nicht
+ * greift (Master fehlt, Version weicht ab, Schritt nicht nachbildbar).
+ *
  * Eine eigene reine Funktion statt einer Bedingung im Hook, damit die
  * Fallunterscheidung ohne React testbar ist.
  *

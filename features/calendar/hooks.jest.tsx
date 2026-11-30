@@ -356,6 +356,120 @@ describe("Kalender-Mutationen: Overlay bis zur bestätigten Serverprojektion", (
     expect(october.queryAllByText("Elternabend")).toHaveLength(0);
   });
 
+  describe("Serie: Vorausrechnung (Spec 2026-11-30 §1)", () => {
+    const KEY = "2026-10-08";
+    const biweekly = {
+      rrule_freq: "weekly",
+      rrule_interval: 2,
+      rrule_byweekday: null,
+      rrule_count: null,
+      rrule_until: null,
+    } as const;
+
+    function seriesVars(
+      master: EventWithRelations,
+      overrides: Partial<UpdateEventVars> = {},
+    ): UpdateEventVars {
+      return {
+        ...updateVars(master),
+        occurrenceKey: KEY,
+        isRecurring: true,
+        baseVersion: occurrenceVersion(master, KEY),
+        changes: {
+          ...updateVars(master).changes,
+          title: master.title,
+          start_at: "2026-10-08T17:00:00.000Z",
+        },
+        ...overrides,
+      };
+    }
+
+    /** Startet das Speichern und lässt es offen, bis der Test `finish` ruft. */
+    async function startSave(mutations: Mutations, vars: UpdateEventVars) {
+      const answer = deferred<"applied">();
+      mockApplyChange.mockReturnValue(answer.promise);
+      let saving: Promise<void> = Promise.resolve();
+      await act(async () => {
+        saving = mutations.update.mutateAsync(vars);
+        await tick();
+      });
+      return {
+        finish: async () => {
+          answer.resolve("applied");
+          await act(async () => {
+            await saving;
+            await tick();
+          });
+        },
+      };
+    }
+
+    const entries = () => useOptimisticEventsStore.getState().entries;
+
+    it("wöchentlich zu zweiwöchentlich: nur noch der neue Satz, ein series-Eintrag", async () => {
+      const master = row();
+      const { queryClient, mutations } = await renderMonths([master]);
+      queryClient.setQueryData(calendarKeys.one("e1"), master);
+      jest.mocked(fetchEventById).mockResolvedValue(master);
+      jest.mocked(fetchEventsInRange).mockResolvedValue([master]);
+      expect(elternabende(OCTOBER)).toHaveLength(6);
+
+      const save = await startSave(mutations, seriesVars(master, { recurrence: biweekly }));
+
+      expect(entries().map((entry) => entry.kind)).toEqual(["series"]);
+      expect(elternabende(OCTOBER)).toHaveLength(3);
+      await save.finish();
+    });
+
+    it.each([
+      ["Fall 6a: Master fehlt im Cache", true],
+      ["Fall 6b: baseVersion weicht vom Master im Cache ab", false],
+    ])(
+      "%s: Regeländerung bekommt keinen Eintrag, Alle mit Titel ein update",
+      async (_n, missing) => {
+        const master = row();
+        const { queryClient, mutations } = await renderMonths([master]);
+        if (!missing) queryClient.setQueryData(calendarKeys.one("e1"), master);
+        const stale = missing ? undefined : "1999-01-01T00:00:00.000Z|1999-01-01T00:00:00.000Z";
+        const overrides = stale === undefined ? {} : { baseVersion: stale };
+        jest.mocked(fetchEventById).mockResolvedValue(master);
+        jest.mocked(fetchEventsInRange).mockResolvedValue([master]);
+
+        const rule = await startSave(
+          mutations,
+          seriesVars(master, { recurrence: biweekly, ...overrides }),
+        );
+        expect(entries()).toEqual([]);
+        await rule.finish();
+        await act(() => useOptimisticEventsStore.getState().clear());
+
+        const title = await startSave(mutations, seriesVars(master, overrides));
+        expect(entries().map((entry) => entry.kind)).toEqual(["update"]);
+        await title.finish();
+      },
+    );
+
+    it("Fall 9: Server lehnt ab, Eintrag weg, der Monat zeigt den alten Satz", async () => {
+      const master = row();
+      const { queryClient, mutations } = await renderMonths([master]);
+      queryClient.setQueryData(calendarKeys.one("e1"), master);
+      jest.mocked(fetchEventById).mockResolvedValue(master);
+      const errors = jest.spyOn(console, "error").mockImplementation(() => {});
+      mockApplyChange.mockRejectedValue(offline);
+
+      await act(async () => {
+        await expect(
+          mutations.update.mutateAsync(seriesVars(master, { recurrence: biweekly })),
+        ).rejects.toBe(offline);
+        await tick();
+      });
+
+      expect(entries()).toEqual([]);
+      expect(elternabende(OCTOBER)).toHaveLength(6);
+      errors.mockRestore();
+    });
+  });
+
   it("Löschen, Neuladen scheitert: Termin bleibt weg", async () => {
     const errors = jest.spyOn(console, "error").mockImplementation(() => {});
     const event = single();
