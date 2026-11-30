@@ -15,6 +15,15 @@ interface ChildAvatarProps {
   short?: string;
   size?: Size;
   className?: string;
+  /**
+   * Hides the avatar from screen readers. Set it only where the name is already
+   * announced next to it (visible text sibling, or the label of the enclosing
+   * control), otherwise the row would read "SV, Sven" instead of "Sven".
+   * The default is announceable on purpose: a new usage without a name beside
+   * it still names the person, and a double announcement hurts less than a
+   * missing one (spec a11y-theming, "Ansätze → Avatar").
+   */
+  decorative?: boolean;
 }
 
 const sizePx: Record<Size, number> = { sm: 24, md: 32, lg: 44, xl: 72 };
@@ -33,11 +42,26 @@ function initials(name: string): string {
     .join("");
 }
 
-export function ChildAvatar({ name, color, short, size = "md", className }: ChildAvatarProps) {
+/**
+ * Round initials chip. Announced as an image named after the full `name`, never
+ * the initials (those are also what `short` overrides, and read as noise).
+ * See `decorative` for when to silence it.
+ */
+export function ChildAvatar({
+  name,
+  color,
+  short,
+  size = "md",
+  className,
+  decorative = false,
+}: ChildAvatarProps) {
   const px = sizePx[size];
   const label = short?.trim() || initials(name);
   return (
     <View
+      {...(decorative
+        ? { "aria-hidden": true }
+        : { accessible: true, accessibilityRole: "image", accessibilityLabel: name })}
       className={`items-center justify-center rounded-pill ${className ?? ""}`.trim()}
       style={{ width: px, height: px, backgroundColor: color }}
     >

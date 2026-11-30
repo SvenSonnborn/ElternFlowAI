@@ -133,6 +133,7 @@ export function ParentProfileScreen() {
               short={isSelf ? normalizeShort(short, trimmedName) : row.short}
               color={color}
               size="xl"
+              decorative
             />
             {isSelf ? (
               // Each swatch sits centred in its own 44x44 box, and the boxes tile

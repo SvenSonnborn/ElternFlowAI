@@ -128,7 +128,7 @@ export function FamilieScreen() {
                 className="active:opacity-80"
               >
                 <Card className="flex-row items-center gap-3">
-                  <ChildAvatar name={p.name} short={p.short} color={p.color} size="lg" />
+                  <ChildAvatar name={p.name} short={p.short} color={p.color} size="lg" decorative />
                   <View className="flex-1">
                     <Text variant="listTitle">{p.name}</Text>
                   </View>
@@ -173,7 +173,7 @@ export function FamilieScreen() {
                   className="active:opacity-80"
                 >
                   <Card className="flex-row items-center gap-3">
-                    <ChildAvatar name={child.name} color={child.color} size="lg" />
+                    <ChildAvatar name={child.name} color={child.color} size="lg" decorative />
                     <View className="flex-1">
                       <Text variant="listTitle">{child.name}</Text>
                       <Text variant="caption" tone="inkSecondary">

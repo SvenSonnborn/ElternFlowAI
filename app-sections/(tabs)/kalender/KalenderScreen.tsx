@@ -236,7 +236,7 @@ export function KalenderScreen() {
                   </Text>
                   <View className="mt-0.5 flex-row items-center gap-1.5">
                     {person ? (
-                      <ChildAvatar name={person.name} color={person.color} size="sm" />
+                      <ChildAvatar name={person.name} color={person.color} size="sm" decorative />
                     ) : null}
                     <Text variant="caption" tone="inkSecondary" numberOfLines={1}>
                       {person ? `${person.name} · ${typeLabel}` : typeLabel}

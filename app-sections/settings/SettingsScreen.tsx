@@ -189,7 +189,7 @@ export function SettingsScreen() {
 
         <Card className="flex-row items-center gap-3">
           {parent ? (
-            <ChildAvatar name={parent.name} short={parent.short} color={parent.color} />
+            <ChildAvatar name={parent.name} short={parent.short} color={parent.color} decorative />
           ) : (
             <View className="h-8 w-8 rounded-pill bg-bg-raised" />
           )}
