@@ -3,7 +3,14 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Pressable, View } from "react-native";
 
-import { ChildAvatar, Field, Icon, SelectionPressable, TopBar } from "@/app-sections/shared";
+import {
+  ChildAvatar,
+  Field,
+  Icon,
+  RadioGroup,
+  SelectionPressable,
+  TopBar,
+} from "@/app-sections/shared";
 import { touchTarget } from "@/design-system";
 import { useTheme } from "@/design-system/ThemeProvider";
 import { Button, Card, Screen, Text } from "@/design-system/ui";
@@ -140,11 +147,7 @@ export function ParentProfileScreen() {
               // edge to edge. The earlier `hitSlop` of 8 on a 28px swatch also
               // measured 44, but the slop of neighbouring swatches met inside the
               // 8px gap: a tap just right of one swatch landed on the next.
-              <View
-                accessibilityRole="radiogroup"
-                accessibilityLabel={t("parent.color")}
-                className="mt-3 flex-row"
-              >
+              <RadioGroup accessibilityLabel={t("parent.color")} className="mt-3 flex-row">
                 {AVATAR_COLORS.map((c) => (
                   <SelectionPressable
                     key={c}
@@ -171,7 +174,7 @@ export function ParentProfileScreen() {
                     />
                   </SelectionPressable>
                 ))}
-              </View>
+              </RadioGroup>
             ) : null}
           </View>
 

@@ -4,6 +4,7 @@ import { touchTarget } from "@/design-system";
 import { useTheme } from "@/design-system/ThemeProvider";
 import { Text } from "@/design-system/ui";
 
+import { RadioGroup } from "./RadioGroup";
 import { SelectionPressable } from "./SelectionPressable";
 
 export interface TypePickerItem {
@@ -43,11 +44,7 @@ export function TypePicker({
       >
         {label}
       </Text>
-      <View
-        accessibilityRole="radiogroup"
-        accessibilityLabel={label}
-        className="mt-0.5 flex-row flex-wrap gap-x-2"
-      >
+      <RadioGroup accessibilityLabel={label} className="mt-0.5 flex-row flex-wrap gap-x-2">
         {items.map((item) => {
           const isSelected = item.id === selectedId;
           return (
@@ -88,7 +85,7 @@ export function TypePicker({
             </SelectionPressable>
           );
         })}
-      </View>
+      </RadioGroup>
       {error ? (
         <Text variant="caption" tone="danger">
           {error}
