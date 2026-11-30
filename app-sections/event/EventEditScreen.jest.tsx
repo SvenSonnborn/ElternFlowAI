@@ -810,4 +810,33 @@ describe("EventEditScreen: unter „Alle“ nur Geändertes in die Serie", () =>
     );
     expect(useConflictStore.getState().queue).toHaveLength(0);
   });
+
+  it("Konflikt nur am Override der geöffneten Occurrence: speichert still nach", async () => {
+    // Fremd geändert ist allein der Override des 22.06.; die Serie bleibt. „Alle“ schreibt den
+    // Master, der Override wird davon nicht erreicht: Es gibt nichts zu fragen.
+    const theirs: EventWithRelations = {
+      ...klavier,
+      event_exceptions: (klavier.event_exceptions ?? []).map((exception) => ({
+        ...exception,
+        override: { ...(exception.override as object), location: "Raum 3" },
+        updated_at: "2026-10-01T09:00:00.000Z",
+      })),
+    };
+    mockUpdateEvent.mockRejectedValueOnce(new EventConflictError(theirs));
+    await renderRow(klavier, "2026-06-22");
+    await fireEvent.changeText(
+      screen.getByLabelText(i18n.t("cal.edit.fieldLocation")),
+      "Turnhalle",
+    );
+    // `save` wartet auf genau einen Aufruf; das stille Nachspeichern macht sofort den zweiten.
+    mockPickScope.mockResolvedValue("all");
+    await fireEvent.press(screen.getByRole("button", { name: i18n.t("cal.edit.save") }));
+
+    await waitFor(() => expect(mockUpdateEvent).toHaveBeenCalledTimes(2));
+    expect(mockUpdateEvent.mock.calls[1][0].baseVersion).toBe(
+      occurrenceVersion(theirs, "2026-06-22"),
+    );
+    expect(mockUpdateEvent.mock.calls[1][0].changes.location).toBe("Turnhalle");
+    expect(useConflictStore.getState().queue).toHaveLength(0);
+  });
 });
