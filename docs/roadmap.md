@@ -25,35 +25,34 @@ entscheiden oder besorgen müssen, um sie zu entblocken.
 
 ## Die Schritte auf einen Blick
 
-| Schritt                                                                                        | Aufwand | Vorher nötig                                       |
-| ---------------------------------------------------------------------------------------------- | ------- | -------------------------------------------------- |
-| [6. Barrierefreiheit und Theming ohne Designer](#6-barrierefreiheit-und-theming-ohne-designer) | M       | —                                                  |
-| [7. Kalender-Komfort](#7-kalender-komfort)                                                     | M       | —                                                  |
-| [8. Live-Sync des Essensplans](#8-live-sync-des-essensplans)                                   | L       | —                                                  |
-| [9. Werkzeug und Renovate](#9-werkzeug-und-renovate)                                           | S–M     | —                                                  |
-| [10. Geräte-Runde iOS und Android](#10-geräte-runde-ios-und-android)                           | M       | —                                                  |
-| [11. E2E-Lauf mit Konto](#11-e2e-lauf-mit-konto)                                               | L       | —                                                  |
-| [12. Entscheidungsrunde](#12-entscheidungsrunde)                                               | S       | sieben Antworten von dir                           |
-| [13. Die Entscheidungen bauen](#13-die-entscheidungen-bauen)                                   | M–L     | Schritt 12                                         |
-| [14. Copy-Deck nachtragen](#14-copy-deck-nachtragen) 🎨                                        | M       | Freigabe für `docs/COPY.md`                        |
-| [15. Pattern-Docs nachziehen](#15-pattern-docs-nachziehen) 🎨                                  | M       | Freigabe für `patterns/`, zwei Richtungsfragen     |
-| [16. Kalender-Design](#16-kalender-design) 🎨                                                  | M–L     | Designer                                           |
-| [17. Dashboard-Design](#17-dashboard-design) 🎨                                                | M       | Designer                                           |
-| [18. Familie, Einstellungen, Aufgaben](#18-familie-einstellungen-aufgaben) 🎨                  | M       | Designer, Zielscreens für Coming-soon-Rows         |
-| [19. Undo und Toast](#19-undo-und-toast) 🎨                                                    | M       | Designer                                           |
-| [20. Konto und Einladungen](#20-konto-und-einladungen) 🎨 🔒                                   | L       | Account-Screen, Mail-Zustellweg                    |
-| [21. Essen-Ausbau](#21-essen-ausbau) 🎨                                                        | L       | Patterns für Einkauf, Kochen, Favoriten, Portionen |
-| [22. Icons auf `@react-native-vector-icons`](#22-icons-auf-react-native-vector-icons)          | M       | —                                                  |
-| [23. Tailwind v4](#23-tailwind-v4)                                                             | L       | NativeWind-Unterstützung prüfen                    |
-| [24. `AuthGate` auf `Stack.Protected`](#24-authgate-auf-stackprotected)                        | L       | —                                                  |
-| [25. `rrule` ablösen](#25-rrule-ablösen)                                                       | L       | Ersatz wählen                                      |
-| [26. Release-Grundlage](#26-release-grundlage) 🔒                                              | L       | Apple- und Google-Konto, Bundle-ID, Signing        |
-| [27. Universal Links für Einladungen](#27-universal-links-für-einladungen) 🔒                  | M       | eigene Domain, Schritt 26                          |
-| [28. Erinnerungen](#28-erinnerungen) 🔒                                                        | L       | Schritt 26, Firebase-Projekt                       |
-| [29. Sprachassistent](#29-sprachassistent) 🔒                                                  | L       | STT- und LLM-Anbieter, Kosten, Datenschutz         |
-| [30. Rezepte über gustar.io](#30-rezepte-über-gustario) 🔒                                     | L       | API-Zugang                                         |
-| [31. Abos](#31-abos) 🔒                                                                        | L       | Preismodell, Store-Abo oder Stripe                 |
-| [32. Social Logins](#32-social-logins) 🔒                                                      | M       | Schritt 26, Google-OAuth-Client                    |
+| Schritt                                                                               | Aufwand | Vorher nötig                                       |
+| ------------------------------------------------------------------------------------- | ------- | -------------------------------------------------- |
+| [7. Kalender-Komfort](#7-kalender-komfort)                                            | M       | —                                                  |
+| [8. Live-Sync des Essensplans](#8-live-sync-des-essensplans)                          | L       | —                                                  |
+| [9. Werkzeug und Renovate](#9-werkzeug-und-renovate)                                  | S–M     | —                                                  |
+| [10. Geräte-Runde iOS und Android](#10-geräte-runde-ios-und-android)                  | M       | —                                                  |
+| [11. E2E-Lauf mit Konto](#11-e2e-lauf-mit-konto)                                      | L       | —                                                  |
+| [12. Entscheidungsrunde](#12-entscheidungsrunde)                                      | S       | sieben Antworten von dir                           |
+| [13. Die Entscheidungen bauen](#13-die-entscheidungen-bauen)                          | M–L     | Schritt 12                                         |
+| [14. Copy-Deck nachtragen](#14-copy-deck-nachtragen) 🎨                               | M       | Freigabe für `docs/COPY.md`                        |
+| [15. Pattern-Docs nachziehen](#15-pattern-docs-nachziehen) 🎨                         | M       | Freigabe für `patterns/`, zwei Richtungsfragen     |
+| [16. Kalender-Design](#16-kalender-design) 🎨                                         | M–L     | Designer                                           |
+| [17. Dashboard-Design](#17-dashboard-design) 🎨                                       | M       | Designer                                           |
+| [18. Familie, Einstellungen, Aufgaben](#18-familie-einstellungen-aufgaben) 🎨         | M       | Designer, Zielscreens für Coming-soon-Rows         |
+| [19. Undo und Toast](#19-undo-und-toast) 🎨                                           | M       | Designer                                           |
+| [20. Konto und Einladungen](#20-konto-und-einladungen) 🎨 🔒                          | L       | Account-Screen, Mail-Zustellweg                    |
+| [21. Essen-Ausbau](#21-essen-ausbau) 🎨                                               | L       | Patterns für Einkauf, Kochen, Favoriten, Portionen |
+| [22. Icons auf `@react-native-vector-icons`](#22-icons-auf-react-native-vector-icons) | M       | —                                                  |
+| [23. Tailwind v4](#23-tailwind-v4)                                                    | L       | NativeWind-Unterstützung prüfen                    |
+| [24. `AuthGate` auf `Stack.Protected`](#24-authgate-auf-stackprotected)               | L       | —                                                  |
+| [25. `rrule` ablösen](#25-rrule-ablösen)                                              | L       | Ersatz wählen                                      |
+| [26. Release-Grundlage](#26-release-grundlage) 🔒                                     | L       | Apple- und Google-Konto, Bundle-ID, Signing        |
+| [27. Universal Links für Einladungen](#27-universal-links-für-einladungen) 🔒         | M       | eigene Domain, Schritt 26                          |
+| [28. Erinnerungen](#28-erinnerungen) 🔒                                               | L       | Schritt 26, Firebase-Projekt                       |
+| [29. Sprachassistent](#29-sprachassistent) 🔒                                         | L       | STT- und LLM-Anbieter, Kosten, Datenschutz         |
+| [30. Rezepte über gustar.io](#30-rezepte-über-gustario) 🔒                            | L       | API-Zugang                                         |
+| [31. Abos](#31-abos) 🔒                                                               | L       | Preismodell, Store-Abo oder Stripe                 |
+| [32. Social Logins](#32-social-logins) 🔒                                             | M       | Schritt 26, Google-OAuth-Client                    |
 
 ---
 
@@ -61,18 +60,6 @@ entscheiden oder besorgen müssen, um sie zu entblocken.
 
 Kein Blocker. Jeder Schritt ist ein eigener Branch; die Reihenfolge folgt dem Schaden, den der
 offene Punkt heute anrichten kann.
-
-### 6. Barrierefreiheit und Theming ohne Designer
-
-**M** · Alles, was ohne neue Copy oder Designentscheidung geht. Der Rest folgt in den Schritten 16
-und 18.
-
-- [Weitere](./TODO.md#weitere-out-of-scope-items)
-  - Die Statusleiste folgt dem System, nicht dem App-Theme
-  - Das Plus-Feld des heutigen Tags im Essensplan ist im dunklen Design hellgrau
-  - Kalender-Tageszellen sagen ein ISO-Datum an und keinen Auswahlzustand
-  - Initialen-Avatare stehen in der Ansage ganzer Zeilen
-  - Radiogruppen wechseln auf Web nicht per Pfeiltaste
 
 ### 7. Kalender-Komfort
 
@@ -121,6 +108,7 @@ und 18.
   - Ob der JDK-17-Pin noch nötig ist, ist ungeprüft
 - [Weitere](./TODO.md#weitere-out-of-scope-items)
   - Auf Android verwerfen Wischen und Scrim-Tipp Formular-Sheets ohne Rückfrage
+  - Statusleiste und die Ansagen von Tageszellen und Avataren sind am Gerät ungeprüft
 - [Essen](./TODO.md#essen--meal-planner-daten-layer-v1)
   - Die Slot-Leiste ist mit vier Tabs am Gerät ungeprüft
 - [Realtime](./TODO.md#realtime-siehe-adr-030)
