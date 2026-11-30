@@ -267,7 +267,7 @@ function DayRow({
 
       <View
         className={`h-12 w-12 items-center justify-center rounded-xl ${
-          isToday ? "bg-white/70" : "bg-bg-raised"
+          isToday ? "bg-card" : "bg-bg-raised"
         }`}
       >
         {recipe ? (
