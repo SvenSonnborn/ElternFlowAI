@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
-import { Field, SelectionPressable } from "@/app-sections/shared";
+import { Field, RadioGroup, SelectionPressable } from "@/app-sections/shared";
 import { touchTarget } from "@/design-system";
 import { useTheme } from "@/design-system/ThemeProvider";
 import { Button, Text } from "@/design-system/ui";
@@ -141,8 +141,7 @@ export function Step2FamilyAndName() {
           >
             {t("onb.s2.color.label")}
           </Text>
-          <View
-            accessibilityRole="radiogroup"
+          <RadioGroup
             accessibilityLabel={t("onb.s2.color.label")}
             // 44er-Boxen Kante an Kante; die Reihe bricht im 44er-Raster um.
             style={{ flexDirection: "row", flexWrap: "wrap", marginTop: 4 }}
@@ -170,7 +169,7 @@ export function Step2FamilyAndName() {
                 />
               </SelectionPressable>
             ))}
-          </View>
+          </RadioGroup>
         </View>
       </View>
 

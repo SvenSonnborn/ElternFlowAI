@@ -4,6 +4,7 @@ import { touchTarget } from "@/design-system";
 import { useTheme } from "@/design-system/ThemeProvider";
 import { Text } from "@/design-system/ui";
 
+import { RadioGroup } from "./RadioGroup";
 import { SelectionPressable } from "./SelectionPressable";
 
 export interface FilterChipOption<T extends string> {
@@ -42,11 +43,7 @@ export function FilterChipRow<T extends string>({
     // ohne sie unerreichbar zu machen. Die Chips selbst sind `radio`, nicht
     // `button` — die Reihe ist Einfachauswahl mit einem verpflichtenden
     // Default, genau das, was eine Radiogroup semantisch beschreibt.
-    <View
-      accessibilityRole="radiogroup"
-      accessibilityLabel={accessibilityLabel}
-      className="flex-row flex-wrap gap-x-2"
-    >
+    <RadioGroup accessibilityLabel={accessibilityLabel} className="flex-row flex-wrap gap-x-2">
       {options.map((option) => {
         const active = option.id === selectedId;
         return (
@@ -93,6 +90,6 @@ export function FilterChipRow<T extends string>({
           </SelectionPressable>
         );
       })}
-    </View>
+    </RadioGroup>
   );
 }

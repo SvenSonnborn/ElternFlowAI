@@ -101,7 +101,9 @@ const RadioGroupContext = createContext<{
  *
  * Die Optionen melden sich über einen Kontext an, die Gruppe kennt deshalb nur
  * die `SelectionPressable`s darin, egal wie tief sie im Layout stecken; ihre
- * Reihenfolge folgt auf Web dem DOM (siehe `ordered`).
+ * Reihenfolge folgt auf Web dem DOM (siehe `ordered`). Eine ESLint-Regel
+ * verbietet die Rolle `radiogroup` außerhalb dieser Datei und hält so jede
+ * Gruppe hier (ADR-062).
  */
 export function RadioGroup(props: RadioGroupProps) {
   const [tabStop, setTabStop] = useState<string | null>(null);
@@ -109,7 +111,11 @@ export function RadioGroup(props: RadioGroupProps) {
   const value = useMemo(() => ({ registry, tabStop }), [registry, tabStop]);
   return (
     <RadioGroupContext.Provider value={value}>
-      <View {...props} accessibilityRole="radiogroup" />
+      <View
+        {...props}
+        // eslint-disable-next-line no-restricted-syntax -- die eine Stelle, die die Rolle setzen darf
+        accessibilityRole="radiogroup"
+      />
     </RadioGroupContext.Provider>
   );
 }

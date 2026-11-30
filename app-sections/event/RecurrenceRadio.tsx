@@ -3,7 +3,7 @@ import { View } from "react-native";
 
 import type { RecurrenceOption } from "@/features/calendar";
 
-import { SelectionPressable } from "@/app-sections/shared";
+import { RadioGroup, SelectionPressable } from "@/app-sections/shared";
 import { useTheme } from "@/design-system/ThemeProvider";
 import { Text } from "@/design-system/ui";
 
@@ -28,7 +28,8 @@ export function RecurrenceRadio({ label, value, onChange }: RecurrenceRadioProps
       >
         {label}
       </Text>
-      <View
+      <RadioGroup
+        accessibilityLabel={label}
         className="mt-1.5 overflow-hidden rounded-xl border bg-card"
         style={{ borderColor: theme.line }}
       >
@@ -74,7 +75,7 @@ export function RecurrenceRadio({ label, value, onChange }: RecurrenceRadioProps
             </SelectionPressable>
           );
         })}
-      </View>
+      </RadioGroup>
     </View>
   );
 }

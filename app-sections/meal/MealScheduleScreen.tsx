@@ -5,7 +5,13 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, View } from "react-native";
 
-import { DateTimePickerSheet, Field, SelectionPressable, useToast } from "@/app-sections/shared";
+import {
+  DateTimePickerSheet,
+  Field,
+  RadioGroup,
+  SelectionPressable,
+  useToast,
+} from "@/app-sections/shared";
 import { touchTarget } from "@/design-system";
 import { useTheme } from "@/design-system/ThemeProvider";
 import { Button, Text } from "@/design-system/ui";
@@ -124,8 +130,7 @@ export function MealScheduleScreen() {
           >
             {t("meals.schedule.slotLabel")}
           </Text>
-          <View
-            accessibilityRole="radiogroup"
+          <RadioGroup
             accessibilityLabel={t("meals.schedule.slotLabel")}
             className="mt-1.5 flex-row flex-wrap gap-2"
           >
@@ -156,7 +161,7 @@ export function MealScheduleScreen() {
                 </SelectionPressable>
               );
             })}
-          </View>
+          </RadioGroup>
         </View>
 
         <PlanningErrorLine error={error} />

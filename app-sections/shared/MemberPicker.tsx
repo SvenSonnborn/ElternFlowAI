@@ -5,6 +5,7 @@ import { useTheme } from "@/design-system/ThemeProvider";
 import { Text } from "@/design-system/ui";
 
 import { ChildAvatar } from "./ChildAvatar";
+import { RadioGroup } from "./RadioGroup";
 import { SelectionPressable } from "./SelectionPressable";
 
 export type MemberKind = "parent" | "child";
@@ -57,8 +58,7 @@ export function MemberPicker({
       >
         {label}
       </Text>
-      <View
-        accessibilityRole="radiogroup"
+      <RadioGroup
         accessibilityLabel={label}
         className="mt-1.5 flex-row flex-wrap items-center gap-3"
       >
@@ -129,7 +129,7 @@ export function MemberPicker({
             </Text>
           </View>
         </SelectionPressable>
-      </View>
+      </RadioGroup>
     </View>
   );
 }
