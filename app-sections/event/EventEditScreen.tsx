@@ -397,25 +397,14 @@ export function EventEditScreen() {
       description: string | null;
     },
   ): string {
+    const dateTimePattern = lang === "de" ? "E, d. MMM yyyy, HH:mm" : "E, MMM d, yyyy, HH:mm";
     switch (field) {
       case "title":
         return source.title || "—";
       case "start_at":
-        return format(
-          source.startAt,
-          lang === "de" ? "E, d. MMM yyyy, HH:mm" : "E, MMM d, yyyy, HH:mm",
-          {
-            locale: dateLocale,
-          },
-        );
+        return format(source.startAt, dateTimePattern, { locale: dateLocale });
       case "end_at":
-        return format(
-          source.endAt,
-          lang === "de" ? "E, d. MMM yyyy, HH:mm" : "E, MMM d, yyyy, HH:mm",
-          {
-            locale: dateLocale,
-          },
-        );
+        return format(source.endAt, dateTimePattern, { locale: dateLocale });
       case "location":
         return source.location?.trim() || "—";
       case "description":
