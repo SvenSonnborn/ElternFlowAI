@@ -242,8 +242,29 @@ export interface OptimisticDelete extends PendingEventDelete {
   kind: "delete";
 }
 
+/**
+ * Eine bearbeitete Serie als Ganzes: `row` ist die Master-Zeile, wie der
+ * Server sie nach dem Speichern hält, vorausgerechnet von `projectSeries`
+ * ([seriesProjection.ts](./seriesProjection.ts), Spec 2026-11-30 §1). Wo der
+ * Eintrag gilt, **ersetzt** `expand([row])` alle Occurrences dieser `eventId`
+ * (`visibleOccurrences`). Für die Fälle, in denen ein Patch der vorhandenen
+ * Occurrences nicht reicht: eine geänderte Regel, eine neue Uhrzeit unter
+ * „Alle", Exceptions, die mit der Regel fallen.
+ *
+ * Phasen, Watchdog und `appliesToView` wie beim Update: Die Serverzeile gab es
+ * schon vorher, ihr Vorhandensein sagt nichts darüber, ob die Änderung darin
+ * steckt.
+ */
+export interface OptimisticSeries {
+  kind: "series";
+  /** Gleich `row.id`; der Abgleich liest wie bei Update und Delete `eventId`. */
+  eventId: string;
+  row: EventWithRelations;
+}
+
 /** Was ein Aufrufer über einen Eintrag sagt; `id` und `savedAt` führt der Store. */
-export type OptimisticPayload = OptimisticCreate | OptimisticUpdate | OptimisticDelete;
+export type OptimisticPayload =
+  OptimisticCreate | OptimisticUpdate | OptimisticSeries | OptimisticDelete;
 
 /**
  * Ein Eintrag aus dem Optimistic-Store, in einer von zwei Phasen
@@ -369,7 +390,10 @@ interface OptimisticEventsState {
    * festen Konstante, damit Tests den Watchdog kurz stellen können; wie
    * `timeoutMs` am Pending-Delete-Eintrag.
    */
-  add: (payload: OptimisticCreate | OptimisticUpdate, timeoutMs?: number) => string;
+  add: (
+    payload: OptimisticCreate | OptimisticUpdate | OptimisticSeries,
+    timeoutMs?: number,
+  ) => string;
   /**
    * Überführt einen Eintrag in die Phase „gespeichert"
    * ([ADR-051](../../docs/decision-log.md) Decision 1):
@@ -543,7 +567,7 @@ export function useOptimisticEvents(): OptimisticEvent[] {
  */
 export interface OptimisticContext {
   id: string;
-  payload: OptimisticCreate | OptimisticUpdate;
+  payload: OptimisticCreate | OptimisticUpdate | OptimisticSeries;
 }
 
 /**
@@ -593,9 +617,11 @@ export function confirmEventSave(
  *
  * 1. Es zählen nur die Einträge, die in `view` gelten (`appliesToView`).
  * 2. Zu den Server-Occurrences kommen die der gültigen Creates.
- * 3. Weg ist, was eine offene Löschung im Undo-Fenster oder ein gültiges
+ * 3. Gültige `series`-Einträge ersetzen alle Occurrences ihrer `eventId`.
+ * 4. Weg ist, was eine offene Löschung im Undo-Fenster oder ein gültiges
  *    Delete trifft (`hidesOccurrence`).
- * 4. Gültige Updates patchen in Store-Reihenfolge.
+ * 5. Gültige Updates patchen in Store-Reihenfolge, außer sie stehen vor dem
+ *    `series`-Eintrag ihrer `eventId`.
  *
  * Als eigene Funktion, nicht inline im Hook — damit die Pipeline testbar ist.
  * Stünde sie im Hook, könnte ein Test sie nur nachbauen, und ein nachgebauter
@@ -614,6 +640,21 @@ export function confirmEventSave(
  * einen Termin zurück, den der Nutzer anderswo schon gelöscht oder geändert
  * hat: in der Überlappung zweier Monate angelegt, vom November aus gelöscht,
  * zurück auf den Oktober.
+ *
+ * **Ersetzen statt patchen** (Spec 2026-11-30, §1): Gilt ein `series`-Eintrag,
+ * fallen alle Kandidaten mit seiner `eventId` weg, die Overlay-Zeilen eines
+ * Creates mit dieser `serverId` eingeschlossen; sonst stünde der Termin
+ * doppelt da. An ihre Stelle tritt `expand([row])` des **letzten** gültigen
+ * `series`-Eintrags dieser Id. Ein Patch auf Occurrence-Ebene kann eine neue
+ * Regel nicht zeigen; die Zeile dagegen durchläuft dasselbe `expandEvents` wie
+ * die Serverdaten, samt den Exceptions, die nach dem Speichern noch stehen.
+ *
+ * **Die Store-Reihenfolge zählt:** Ein Update derselben Id, das **vor** dem
+ * `series`-Eintrag steht, patcht nicht mehr. Die Serie ist danach neu
+ * gerechnet: Eine frühere Einzeländerung kann mit einer Regeländerung gelöscht
+ * worden sein, und ein früheres Update unter „Alle" überschriebe den neueren
+ * Stand. Ein Update **danach** ist eine Änderung an der neuen Serie und patcht
+ * wie gewohnt.
  *
  * **Erst filtern, dann patchen:** Eine Löschung gewinnt gegen ein
  * gleichzeitiges Update (ADR-027 Decision 9). Seit `hidesOccurrence` und
@@ -636,7 +677,15 @@ export function visibleOccurrences(args: {
   const active = args.optimistic.filter((entry) => appliesToView(entry, args.view));
   if (active.length === 0 && args.pending.length === 0) return args.expanded;
 
-  // Jede Occurrence mit der Id, unter der der Server sie kennt.
+  // Je Server-Id der letzte gültige `series`-Eintrag, mit seiner Stelle in
+  // `active` — die Reihenfolge dort ist die des Stores.
+  const series = new Map<string, { index: number; row: EventWithRelations }>();
+  active.forEach((entry, index) => {
+    if (entry.kind === "series") series.set(entry.eventId, { index, row: entry.row });
+  });
+
+  // Jede Occurrence mit der Id, unter der der Server sie kennt; eine ersetzte
+  // Serie nur noch aus ihrem `series`-Eintrag.
   const candidates = [
     ...args.expanded.map((occurrence) => ({ occurrence, eventId: occurrence.eventId })),
     ...active.flatMap((entry) =>
@@ -644,9 +693,19 @@ export function visibleOccurrences(args: {
         ? args.expand([entry.row]).map((occurrence) => ({ occurrence, eventId: entry.serverId }))
         : [],
     ),
-  ];
+  ]
+    .filter(({ eventId }) => !series.has(eventId))
+    .concat(
+      [...series].flatMap(([eventId, { row }]) =>
+        args.expand([row]).map((occurrence) => ({ occurrence, eventId })),
+      ),
+    );
   const hiding = [...args.pending, ...active.filter((entry) => entry.kind === "delete")];
-  const updates = active.filter((entry) => entry.kind === "update");
+  const updates = active.flatMap((entry, index) => {
+    if (entry.kind !== "update") return [];
+    const replacing = series.get(entry.eventId);
+    return replacing && replacing.index > index ? [] : [entry];
+  });
 
   return candidates.flatMap(({ occurrence, eventId }) => {
     const target = { eventId, occurrenceKey: occurrence.occurrenceKey };

@@ -6,7 +6,7 @@ import { lightTheme } from "@/design-system";
 import type { EventWithRelations } from "./expand";
 import type { EventsView, OptimisticEvent, OptimisticUpdate } from "./optimisticEvents";
 import type { PendingEventDelete } from "./pendingDeletes";
-import type { EventChanges, RecurrenceChanges } from "./recurrence";
+import type { ApplyEditScopeArgs, EventChanges, RecurrenceChanges } from "./recurrence";
 import type { CalendarOccurrence } from "./types";
 
 import { expandEvents } from "./expand";
@@ -22,6 +22,7 @@ import {
 } from "./optimisticEvents";
 import { withoutPendingDeletes } from "./pendingDeletes";
 import { calendarKeys } from "./queries";
+import { projectSeries } from "./seriesProjection";
 import { instantToFloating } from "./timezone";
 
 function occ(partial: Partial<CalendarOccurrence> = {}): CalendarOccurrence {
@@ -845,6 +846,294 @@ describe("visibleOccurrences · Regel pro Ansicht", () => {
   });
 });
 
+// ── Serie vorausrechnen (Spec 2026-11-30, §1) ─────────────
+// Wöchentlich donnerstags, fünfmal ab 01.10., 19:00 Europe/Berlin: Schlüssel
+// 01., 08., 15., 22. und 29.10. — der letzte nach der Zeitumstellung am 25.10.
+function seriesMaster(partial: Partial<EventWithRelations> = {}): EventWithRelations {
+  return row({
+    start_at: "2026-10-01T17:00:00.000Z", // 19:00 Europe/Berlin
+    end_at: "2026-10-01T18:30:00.000Z", // 20:30 Europe/Berlin
+    rrule_byweekday: [4], // donnerstags (Spalte: 1 = Montag)
+    rrule_count: 5,
+    ...partial,
+  });
+}
+
+/** Ein `series`-Eintrag „unterwegs" für `seriesRow`; `overrides` setzt Id oder Phase. */
+function seriesEntry(
+  seriesRow: EventWithRelations,
+  overrides: { id?: string; savedAt?: number | null } = {},
+): OptimisticEvent {
+  return {
+    kind: "series",
+    eventId: seriesRow.id,
+    row: seriesRow,
+    id: "o4",
+    savedAt: null,
+    ...overrides,
+  };
+}
+
+describe("Serie vorausrechnen", () => {
+  const ALL5 = ["2026-10-01", "2026-10-08", "2026-10-15", "2026-10-22", "2026-10-29"];
+  const BIWEEKLY = ["2026-10-01", "2026-10-15", "2026-10-29"];
+
+  // Was das Formular unter „Alle" schickt: die Werte der bearbeiteten
+  // Occurrence, hier der ersten.
+  const formChanges = (partial: Partial<EventChanges> = {}): EventChanges => ({
+    title: "Elternabend",
+    start_at: "2026-10-01T17:00:00.000Z", // 19:00 Europe/Berlin
+    end_at: "2026-10-01T18:30:00.000Z", // 20:30 Europe/Berlin
+    location: null,
+    description: null,
+    ...partial,
+  });
+  // Die Regel von `seriesMaster()`, unverändert.
+  const sameRule = (partial: Partial<RecurrenceChanges> = {}): RecurrenceChanges => ({
+    rrule_freq: "weekly",
+    rrule_interval: 1,
+    rrule_byweekday: [4],
+    rrule_count: 5,
+    rrule_until: null,
+    ...partial,
+  });
+
+  async function project(
+    master: EventWithRelations,
+    partial: Partial<Omit<ApplyEditScopeArgs, "ops" | "master">> = {},
+  ): Promise<EventWithRelations> {
+    const projected = await projectSeries(master, {
+      scope: "all",
+      eventId: master.id,
+      occurrenceKey: "2026-10-01",
+      isRecurring: true,
+      changes: formChanges(),
+      recurrence: null,
+      ...partial,
+    });
+    if (projected === null) throw new Error("Serie nicht vorausgerechnet");
+    return projected;
+  }
+
+  // Die Ansicht trägt den Stand von vor dem Speichern.
+  const showOver = (
+    master: EventWithRelations,
+    entries: readonly OptimisticEvent[],
+    pending: PendingEventDelete[] = [],
+  ) => show({ dataUpdatedAt: OLDER, rows: [master] }, entries, pending);
+
+  const keys = (occurrences: CalendarOccurrence[]) => occurrences.map((o) => o.occurrenceKey);
+
+  function at(occurrences: CalendarOccurrence[], key: string): CalendarOccurrence {
+    const found = occurrences.find((o) => o.occurrenceKey === key);
+    if (!found) throw new Error(`keine Occurrence ${key}`);
+    return found;
+  }
+
+  // Wandzeit in der Zone des Termins, als UTC-Felder gelesen — unabhängig
+  // von der Zone des Runners (CI läuft in UTC).
+  const wall = (o: CalendarOccurrence) => instantToFloating(o.startAt, "Europe/Berlin");
+
+  const withOverride = (override: Record<string, string>) =>
+    seriesMaster({
+      event_exceptions: [
+        {
+          id: "x1",
+          event_id: "e9",
+          occurrence_date: "2026-10-08",
+          action: "modified",
+          override,
+          created_at: "2026-09-01T00:00:00.000Z",
+          updated_at: "2026-09-01T00:00:00.000Z",
+        },
+      ],
+    });
+
+  const titleUpdate = (id: string, title: string): OptimisticEvent => ({
+    id,
+    kind: "update",
+    eventId: "e9",
+    occurrenceKey: "2026-10-01",
+    scope: "this",
+    changes: formChanges({ title }),
+    savedAt: null,
+  });
+
+  test("wöchentlich → zweiwöchentlich zeigt sofort nur den neuen Satz (Fall 1)", async () => {
+    const master = seriesMaster();
+    const projected = await project(master, { recurrence: sameRule({ rrule_interval: 2 }) });
+    expect(keys(showOver(master, [seriesEntry(projected)]))).toEqual(BIWEEKLY);
+  });
+
+  test("eine Regeländerung verwirft die Exception (Fall 2)", async () => {
+    const master = withOverride({ title: "Elternabend Raum 2" });
+    const projected = await project(master, { recurrence: sameRule({ rrule_interval: 2 }) });
+    expect(titles(showOver(master, [seriesEntry(projected)]))).not.toContain("Elternabend Raum 2");
+  });
+
+  test("… auch auf einer Occurrence, die im neuen Satz bleibt (Fall 2)", async () => {
+    // Im zweiwöchentlichen Satz fehlt der 08.10. ohnehin; erst eine Regel, die
+    // ihn behält, zeigt, dass die Exception selbst weg ist.
+    const master = withOverride({ title: "Elternabend Raum 2" });
+    const projected = await project(master, { recurrence: sameRule({ rrule_count: 6 }) });
+    expect(at(showOver(master, [seriesEntry(projected)]), "2026-10-08").title).toBe("Elternabend");
+  });
+
+  test("eine unverändert zurückgeschickte Regel lässt die Exception stehen (Fall 2)", async () => {
+    const master = withOverride({ title: "Elternabend Raum 2" });
+    const projected = await project(master, {
+      changes: formChanges({ title: "Neu" }),
+      recurrence: sameRule(),
+    });
+    const out = showOver(master, [seriesEntry(projected)]);
+    expect(at(out, "2026-10-08").title).toBe("Elternabend Raum 2");
+    expect(at(out, "2026-10-15").title).toBe("Neu");
+  });
+
+  test('„Alle" mit neuem Titel: ein Titel-Override bleibt, auch auf der bearbeiteten Occurrence (Fall 3)', async () => {
+    const master = withOverride({ title: "Elternabend Raum 2" });
+    const projected = await project(master, {
+      occurrenceKey: "2026-10-08",
+      changes: formChanges({
+        title: "Neu",
+        start_at: "2026-10-08T17:00:00.000Z", // 19:00 Europe/Berlin
+        end_at: "2026-10-08T18:30:00.000Z",
+      }),
+    });
+    const out = showOver(master, [seriesEntry(projected)]);
+    expect(out.map((o) => [o.occurrenceKey, o.title])).toEqual([
+      ["2026-10-01", "Neu"],
+      ["2026-10-08", "Elternabend Raum 2"],
+      ["2026-10-15", "Neu"],
+      ["2026-10-22", "Neu"],
+      ["2026-10-29", "Neu"],
+    ]);
+  });
+
+  test('„Alle" mit neuem Titel: eine auf Freitag verschobene Occurrence bleibt Freitag (Review Focus 1)', async () => {
+    const master = withOverride({
+      start_at: "2026-10-09T17:00:00.000Z", // Freitag, 19:00 Europe/Berlin
+      end_at: "2026-10-09T18:30:00.000Z",
+    });
+    const projected = await project(master, { changes: formChanges({ title: "Neu" }) });
+    const moved = at(showOver(master, [seriesEntry(projected)]), "2026-10-08");
+    expect(moved.title).toBe("Neu");
+    expect(wall(moved).toISOString().slice(0, 10)).toBe("2026-10-09");
+  });
+
+  test('„Alle" mit Zeit auf einem anderen Tag: alle bleiben donnerstags, um 18:00 (Fall 4)', async () => {
+    const master = seriesMaster();
+    const projected = await project(master, {
+      changes: formChanges({
+        start_at: "2026-10-13T16:00:00.000Z", // Dienstag, 18:00 Europe/Berlin
+        end_at: "2026-10-13T17:00:00.000Z", // 19:00 Europe/Berlin
+      }),
+    });
+    const out = showOver(master, [seriesEntry(projected)]);
+    expect(keys(out)).toEqual(ALL5);
+    for (const o of out) {
+      expect(wall(o).getUTCDay()).toBe(4);
+      expect(wall(o).getUTCHours()).toBe(18);
+    }
+  });
+
+  test("… auch am 29.10., nach der Zeitumstellung (Review Focus 3)", async () => {
+    const master = seriesMaster();
+    const projected = await project(master, {
+      changes: formChanges({
+        start_at: "2026-10-13T16:00:00.000Z", // Dienstag, 18:00 Europe/Berlin
+        end_at: "2026-10-13T17:00:00.000Z",
+      }),
+    });
+    const late = at(showOver(master, [seriesEntry(projected)]), "2026-10-29");
+    expect(wall(late).getUTCHours()).toBe(18);
+    expect(late.startAt.toISOString()).toBe("2026-10-29T17:00:00.000Z"); // 18:00 MEZ
+  });
+
+  test("Serie → Einzeltermin an einem neuen Tag zeigt genau diesen (Fall 5a)", async () => {
+    const master = seriesMaster();
+    const projected = await project(master, {
+      changes: formChanges({
+        start_at: "2026-10-12T17:00:00.000Z", // Montag, 19:00 Europe/Berlin
+        end_at: "2026-10-12T18:30:00.000Z",
+      }),
+      recurrence: {
+        rrule_freq: null,
+        rrule_interval: 1,
+        rrule_byweekday: null,
+        rrule_count: null,
+        rrule_until: null,
+      },
+    });
+    expect(keys(showOver(master, [seriesEntry(projected)]))).toEqual(["2026-10-12"]);
+  });
+
+  test("Einzeltermin → wöchentlich, dreimal, zeigt drei Occurrences (Fall 5b)", async () => {
+    const master = seriesMaster({ rrule_freq: null, rrule_byweekday: null, rrule_count: null });
+    const projected = await project(master, {
+      isRecurring: false,
+      recurrence: sameRule({ rrule_count: 3 }),
+    });
+    expect(keys(showOver(master, [seriesEntry(projected)]))).toEqual([
+      "2026-10-01",
+      "2026-10-08",
+      "2026-10-15",
+    ]);
+  });
+
+  test("ersetzt auch die Overlay-Zeilen eines Creates mit derselben Server-Id (Fall 7)", async () => {
+    // Angelegt und gespeichert, in einer anderen Ansicht als Serie bearbeitet;
+    // diese hier kennt die Serverzeile noch nicht. Sonst verwürfe schon
+    // `appliesToView` das Create.
+    const master = seriesMaster();
+    const projected = await project(master, { changes: formChanges({ title: "Neu" }) });
+    const created: OptimisticEvent = {
+      id: "o1",
+      kind: "create",
+      row: seriesMaster({ id: "optimistic-1" }),
+      serverId: "e9",
+      savedAt: SAVED_AT,
+    };
+    const out = show({ dataUpdatedAt: OLDER, rows: [] }, [created, seriesEntry(projected)]);
+    expect(keys(out)).toEqual(ALL5);
+    expect(out.every((o) => o.eventId === "e9")).toBe(true);
+    expect(titles(out)).toEqual(["Neu", "Neu", "Neu", "Neu", "Neu"]);
+  });
+
+  test("ein Update vor dem `series`-Eintrag patcht nicht mehr (Fall 8)", async () => {
+    const master = seriesMaster();
+    const projected = await project(master, { recurrence: sameRule({ rrule_interval: 2 }) });
+    const out = showOver(master, [titleUpdate("o2", "Vorher"), seriesEntry(projected)]);
+    expect(keys(out)).toEqual(BIWEEKLY);
+    expect(titles(out)).not.toContain("Vorher");
+  });
+
+  test("ein Update nach dem `series`-Eintrag patcht wie gewohnt (Fall 8)", async () => {
+    const master = seriesMaster();
+    const projected = await project(master, { recurrence: sameRule({ rrule_interval: 2 }) });
+    const out = showOver(master, [seriesEntry(projected), titleUpdate("o5", "Nachher")]);
+    expect(at(out, "2026-10-01").title).toBe("Nachher");
+    expect(at(out, "2026-10-15").title).toBe("Elternabend");
+  });
+
+  test("eine offene Löschung und ein `delete`-Eintrag gewinnen gegen `series` (Fall 8)", async () => {
+    const master = seriesMaster();
+    const projected = await project(master, { recurrence: sameRule({ rrule_interval: 2 }) });
+    const rest = ["2026-10-15", "2026-10-29"];
+    const pending = [{ eventId: "e9", occurrenceKey: "2026-10-01", scope: "this" as const }];
+    expect(keys(showOver(master, [seriesEntry(projected)], pending))).toEqual(rest);
+    expect(keys(showOver(master, [seriesEntry(projected), deleteEntry()]))).toEqual(rest);
+  });
+
+  test("gespeichert gilt er nur in Ansichten mit älteren Daten (Review Focus 4)", async () => {
+    const master = seriesMaster();
+    const projected = await project(master, { recurrence: sameRule({ rrule_interval: 2 }) });
+    const saved = seriesEntry(projected, { savedAt: SAVED_AT });
+    expect(keys(show({ dataUpdatedAt: NEWER, rows: [master] }, [saved]))).toEqual(ALL5);
+    expect(keys(show({ dataUpdatedAt: OLDER, rows: [master] }, [saved]))).toEqual(BIWEEKLY);
+  });
+});
+
 describe("useOptimisticEventsStore", () => {
   // Über `clear()` statt `setState`: das räumt auch die Watchdog-Timer ab, die
   // sonst als offene Handles im Testlauf stehen blieben.
@@ -1040,6 +1329,34 @@ describe("Watchdog", () => {
       );
       useOptimisticEventsStore.getState().remove(id);
       await new Promise((resolve) => setTimeout(resolve, 30));
+      expect(spy).not.toHaveBeenCalled();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  test("ein `series`-Eintrag verfällt wie ein Update (Review Focus 5)", async () => {
+    const spy = spyOn(console, "error").mockImplementation(() => {});
+    try {
+      useOptimisticEventsStore.getState().add({ kind: "series", eventId: "e9", row: row() }, 10);
+      expect(useOptimisticEventsStore.getState().entries).toHaveLength(1);
+      await new Promise((resolve) => setTimeout(resolve, 40));
+      expect(useOptimisticEventsStore.getState().entries).toHaveLength(0);
+      expect(spy).toHaveBeenCalled();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  test("`remove` nimmt einen `series`-Eintrag samt Timer heraus (Review Focus 5)", async () => {
+    const spy = spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const id = useOptimisticEventsStore
+        .getState()
+        .add({ kind: "series", eventId: "e9", row: row() }, 10);
+      useOptimisticEventsStore.getState().remove(id);
+      expect(useOptimisticEventsStore.getState().entries).toHaveLength(0);
+      await new Promise((resolve) => setTimeout(resolve, 40));
       expect(spy).not.toHaveBeenCalled();
     } finally {
       spy.mockRestore();
