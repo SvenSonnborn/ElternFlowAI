@@ -2122,3 +2122,29 @@ Zwei Lücken aus ADR-014 blieben offen. Der Negations-Guard räumte ein Vorkomme
 - **Die Edge Function muss stempeln und zurücksetzen.** Sie setzt `allergens_classified_at` beim Klassifizieren und setzt es zurück, sobald sich die Zutaten eines Rezepts ändern; offen in [TODO.md](./TODO.md).
 - **Clients können den Stempel schreiben, wie sie vorher `'{none}'` schreiben konnten.** Die Insert-Policy auf `recipes` erlaubt jeder angemeldeten Familie ein globales Rezept (`created_by_family_id is null`), die Update-Policy ändert eigene private Rezepte; damit kann ein Client `allergens_classified_at` setzen und `safe` erzeugen. Das ist keine Regression. Die Abhilfe gehört zur Edge Function: Sobald sie den Stempel besitzt, verlieren Clients das Schreibrecht darauf.
 - **Die Begriffslisten bleiben ein lebender Korpus** (ADR-014); Nachschärfen an echten gustar.io-Daten ist weiter offen.
+
+## ADR-062 — Radiogruppen über `RadioGroup` mit einem Tab-Stopp und Pfeiltasten auf Web; Avatare ansagbar als Standard (2026-11-30)
+
+### Status
+
+Accepted. Schließt Schritt 6 der Roadmap ab. Ergänzt [ADR-054](#adr-054--a11y-nativ-inlinerem-16-inter-auf-allen-plattformen-aria--statt-accessibilitystate-gate-deckfläche-nativ-2026-11-04) (`SelectionPressable`, `aria-*`), ersetzt nichts davon. Spec: [2026-11-30-a11y-theming-design.md](./superpowers/specs/2026-11-30-a11y-theming-design.md).
+
+### Context
+
+Auf Web war jede Option einer Radiogruppe ein eigener Tab-Stopp, und Pfeiltasten taten nichts. Das ARIA-Muster für Radiogruppen verlangt einen Tab-Stopp je Gruppe und Pfeiltasten zum Wechseln. Die App hat neun Gruppen, jede mit eigenem Optionslayout: Chips, Farbfelder, Avatare, Listenzeilen. Unabhängig davon stand das Initialen-Kürzel eines Avatars in der Ansage ganzer Zeilen („SV, Sven“).
+
+### Decisions
+
+1. **`RadioGroup` stellt einen Kontext, die Optionen bleiben, wie sie sind.** [RadioGroup.tsx](../app-sections/shared/RadioGroup.tsx) rendert die Hülle mit Rolle `radiogroup`; ein `SelectionPressable` mit Rolle `radio` darin meldet sich an und bekommt von der Gruppe Tab-Stopp und Tastensteuerung. Verworfen: die Tastenlogik in jeder Gruppe (neunmal derselbe Code) und eine `RadioGroup`, die ihre Optionen aus `options`/`renderOption` selbst rendert (alle neun Optionslayouts hätten umgeschrieben werden müssen).
+2. **Nur auf Web.** Nativ führen VoiceOver und TalkBack selbst durch die Gruppe; dort setzt die Gruppe weder `tabIndex` noch einen Tastatur-Handler.
+3. **Tab-Stopp ist die gewählte Option, die nicht deaktiviert ist; gibt es keine, die erste freie.** Ein Pfeil setzt Fokus und Auswahl, läuft am Ende um, überspringt deaktivierte Optionen und verhindert das Scrollen der Seite. Leertaste und Enter bleiben, wie sie waren.
+4. **Die Reihenfolge folgt dem DOM, nicht der Anmeldung.** Eine später eingehängte Option meldet sich zuletzt an, steht aber womöglich vorn; die Gruppe sortiert deshalb nach `compareDocumentPosition`. Unter Jest fehlt die Methode, dort gilt die Anmeldereihenfolge.
+5. **Eine ESLint-Regel meldet die Rolle `radiogroup` außerhalb von `RadioGroup`.** Ohne sie fiele eine neue Gruppe still auf eine Gruppe ohne Pfeiltasten zurück, nach dem Vorbild der `SelectionPressable`-Regel aus ADR-054.
+6. **Ein Avatar sagt standardmäßig den vollen Namen an, `decorative` lässt ihn schweigen.** `decorative` setzt, wer den Namen schon daneben zeigt oder im Label des umgebenden Bedienelements trägt. Andersherum (stumm als Standard) verschwiege eine neue Verwendung ohne Namen daneben die Person; eine doppelte Ansage schadet weniger als eine fehlende.
+
+### Consequences
+
+- **Native Radiogruppen bleiben unverändert.** Pfeiltasten und ein einziger Tab-Stopp gelten nur auf Web.
+- **Wer `decorative` vergisst, erzeugt eine doppelte Ansage, keine fehlende.** Keine Regel erzwingt die Prop.
+- **Die Auswahl einer Kalender-Tageszelle hören Web-Screenreader nicht.** Sie trägt `aria-selected` an Rolle `button`; der Browser wertet das dort nicht aus, VoiceOver und TalkBack sagen „ausgewählt“. Die Alternativen hätten neue Copy („ausgewählt“ im Label) oder eine Radiogruppe mit 42 Tagen gebraucht.
+- **Statusleiste und die neuen Ansagen sind nur unter Jest und auf Web geprüft.** Der Gerätelauf steht in [TODO.md](./TODO.md) und gehört zu Roadmap-Schritt 10.
