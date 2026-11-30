@@ -877,12 +877,17 @@ describe("EventEditScreen: Datumsformat folgt der Sprache", () => {
     expect(startDateButton("Do., 1. Okt. 2026")).toBeTruthy();
   });
 
-  /** Fremd verschoben auf 19:00; der Nutzer ändert nur den Titel. */
+  /**
+   * Fremd verschoben auf 13:00; der Nutzer ändert nur den Titel. Nur eine
+   * Stunde nach dem Original, damit beide Starts in jeder Leserzone (außer
+   * UTC−9) am selben Berliner Tag liegen: Der Konflikt-Dialog sucht die fremde
+   * Occurrence über ihren `occurrenceKey`.
+   */
   async function conflictOnStart(language: "de" | "en") {
     const theirs: EventWithRelations = {
       ...localEvent,
-      start_at: new Date(2026, 9, 1, 19, 0).toISOString(),
-      end_at: new Date(2026, 9, 1, 20, 0).toISOString(),
+      start_at: new Date(2026, 9, 1, 13, 0).toISOString(),
+      end_at: new Date(2026, 9, 1, 14, 0).toISOString(),
       updated_at: "2026-10-01T09:00:00.000Z",
     };
     mockUpdateEvent.mockRejectedValueOnce(new EventConflictError(theirs));
@@ -896,12 +901,12 @@ describe("EventEditScreen: Datumsformat folgt der Sprache", () => {
   it("Englisch: Konfliktzeile mit Monat vor dem Tag und Uhrzeit", async () => {
     const rows = await conflictOnStart("en");
     const start = rows.find((row) => row.label === i18n.t("cal.edit.fieldStart"));
-    expect(start?.theirs).toContain("Thu, Oct 1, 2026, 19:00");
+    expect(start?.theirs).toContain("Thu, Oct 1, 2026, 13:00");
   });
 
   it("Deutsch: Konfliktzeile behält den Punkt nach dem Tag", async () => {
     const rows = await conflictOnStart("de");
     const start = rows.find((row) => row.label === i18n.t("cal.edit.fieldStart"));
-    expect(start?.theirs).toContain("Do., 1. Okt. 2026, 19:00");
+    expect(start?.theirs).toContain("Do., 1. Okt. 2026, 13:00");
   });
 });
