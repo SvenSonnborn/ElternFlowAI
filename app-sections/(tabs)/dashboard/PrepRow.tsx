@@ -1,4 +1,6 @@
-import { Pressable, View } from "react-native";
+import type { Ref } from "react";
+
+import { Pressable, View, type HostInstance } from "react-native";
 
 import type { IconName } from "@/app-sections/shared";
 
@@ -23,6 +25,11 @@ interface PrepRowProps {
    * verlangt, dass die Zeile echt aussieht, bis der Refetch etwas anderes sagt.
    */
   disabled?: boolean;
+  /**
+   * Ref auf die `Pressable` (React 19: Ref als Prop). Der Dashboard-Screen
+   * setzt den Fokus damit auf die erste Zeile, die „+X weitere" aufklappt.
+   */
+  ref?: Ref<HostInstance>;
 }
 
 /**
@@ -41,10 +48,12 @@ export function PrepRow({
   accessibilityLabel,
   onPress,
   disabled,
+  ref,
 }: PrepRowProps) {
   const { theme } = useTheme();
   return (
     <Pressable
+      ref={ref}
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
