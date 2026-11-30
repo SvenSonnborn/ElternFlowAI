@@ -23,7 +23,9 @@ import { mergeDateAndTimeOfDay, zonedDateKey } from "./timezone";
  *
  * Was hier steht, ist deshalb bewusst eine **Näherung** (Decision 3 von ADR-027):
  * Sie muss gut aussehen, nicht exakt sein — das erste Laden nach dem Speichern
- * korrigiert sie, online innerhalb einer Sekunde.
+ * korrigiert sie, online innerhalb einer Sekunde. Die Eintragsart `series`
+ * nähert nicht, sondern ersetzt die ganze Serie, siehe
+ * [seriesProjection.ts](./seriesProjection.ts) und ADR-063.
  */
 
 /**
@@ -250,7 +252,9 @@ export interface OptimisticDelete extends PendingEventDelete {
 /**
  * Eine bearbeitete Serie als Ganzes: `row` ist die Master-Zeile, wie der
  * Server sie nach dem Speichern hält, vorausgerechnet von `projectSeries`
- * ([seriesProjection.ts](./seriesProjection.ts), Spec 2026-11-30 §1). Wo der
+ * ([seriesProjection.ts](./seriesProjection.ts), Spec 2026-11-30 §1,
+ * [ADR-027](../../docs/decision-log.md), [ADR-051](../../docs/decision-log.md),
+ * ADR-063). Wo der
  * Eintrag gilt, **ersetzt** `expand([row])` alle Occurrences dieser `eventId`
  * (`visibleOccurrences`). Für die Fälle, in denen ein Patch der vorhandenen
  * Occurrences nicht reicht: eine geänderte Regel, eine neue Uhrzeit unter
@@ -313,7 +317,7 @@ export interface EventsView {
  *    Gleichstand zählt als „älter": Daten, die in derselben Millisekunde
  *    landen, stammen aus einem Laden, das vorher begann.
  *
- * Für Update und Delete gibt es kein Gegenstück zu 1: Ihre Serverzeile gab es
+ * Für Update, Series und Delete gibt es kein Gegenstück zu 1: Ihre Serverzeile gab es
  * schon vorher, ihr Vorhandensein sagt nichts darüber, ob die Änderung darin
  * steckt. Ab 4 gilt deshalb allein der Server, auch wenn danach jemand anderes
  * den Termin geändert oder gelöscht hat (ADR-051 Decision 2).
