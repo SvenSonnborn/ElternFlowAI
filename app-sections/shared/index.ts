@@ -33,6 +33,7 @@ export {
   type SelectedMember,
 } from "./MemberPicker";
 export { Pill, type PillTone } from "./Pill";
+export { RadioGroup, type RadioGroupProps } from "./RadioGroup";
 export { recipeA11yLabel } from "./recipeA11y";
 export { SectionHeader } from "./SectionHeader";
 export { SelectionPressable, type SelectionPressableProps } from "./SelectionPressable";
