@@ -121,7 +121,7 @@ module.exports = [
         },
         {
           selector:
-            "JSXAttribute[name.name=/^(accessibilityRole|role)$/] > Literal[value='radiogroup']",
+            "JSXAttribute[name.name=/^(accessibilityRole|role)$/] Literal[value='radiogroup']",
           message:
             "Radiogruppen über RadioGroup aus @/app-sections/shared — sonst fehlen auf Web Tab-Stopp und Pfeiltasten (ADR-062).",
         },
