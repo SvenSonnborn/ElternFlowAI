@@ -2,7 +2,7 @@ import { format, parseISO } from "date-fns";
 import { de as deLocale, enUS as enLocale } from "date-fns/locale";
 import { useRouter } from "expo-router";
 import { type TFunction } from "i18next";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 import { Calendar } from "react-native-calendars";
@@ -63,9 +63,10 @@ export function KalenderScreen() {
   const [selectedDate, setSelectedDate] = useState(() => format(new Date(), "yyyy-MM-dd"));
   const [visibleMonth, setVisibleMonth] = useState(() => new Date());
 
-  useEffect(() => {
-    setCalendarLocale(lang);
-  }, [lang]);
+  // Synchron im Render, nicht im Effekt: `LocaleConfig` ist global, und der
+  // `key` des `Calendar` ändert sich beim ersten Öffnen nicht — ein später
+  // gesetztes `en` erreichte den schon gezeichneten Kalender nie.
+  setCalendarLocale(lang);
 
   const { segments } = useFamilyEvents(visibleMonth);
   const markedDates = useMarkedDates(segments, selectedDate, theme.primarySoft);
@@ -87,7 +88,11 @@ export function KalenderScreen() {
   const monthName = format(visibleMonth, "LLLL", { locale: dateLocale });
   const year = format(visibleMonth, "yyyy");
   const monthLabel = t("cal.title.month", { monthName, year });
-  const selectedDayLabel = format(parseISO(selectedDate), "EEEE, d. MMMM", { locale: dateLocale });
+  const selectedDayLabel = format(
+    parseISO(selectedDate),
+    lang === "de" ? "EEEE, d. MMMM" : "EEEE, MMMM d",
+    { locale: dateLocale },
+  );
 
   const calendarTheme = useMemo(() => buildCalendarTheme(theme), [theme]);
 

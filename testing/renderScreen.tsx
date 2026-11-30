@@ -42,17 +42,18 @@ export function createTestQueryClient(): QueryClient {
 
 /**
  * Rendert einen Screen in den App-Providern (SafeArea → Query → Theme) mit
- * deutscher Sprache. Die Sprache wird explizit gesetzt: i18n wählt beim Import
- * aus `expo-localization`, und dessen Mock unter jest-expo meldet Englisch.
+ * deutscher Sprache, mit `options.language: "en"` auf Englisch. Die Sprache wird
+ * explizit gesetzt: i18n wählt beim Import aus `expo-localization`, und dessen
+ * Mock unter jest-expo meldet Englisch.
  * Ohne `options.queryClient` entsteht ein frischer Client pro Aufruf, damit
  * kein Cache von Test zu Test mitläuft.
  */
 export async function renderScreen(
   ui: ReactElement,
-  options: { queryClient?: QueryClient } = {},
+  options: { queryClient?: QueryClient; language?: "de" | "en" } = {},
 ): Promise<RenderResult & { queryClient: QueryClient }> {
   const queryClient = options.queryClient ?? createTestQueryClient();
-  await i18n.changeLanguage("de");
+  await i18n.changeLanguage(options.language ?? "de");
   const result = await render(
     <SafeAreaProvider initialMetrics={initialMetrics}>
       <QueryClientProvider client={queryClient}>

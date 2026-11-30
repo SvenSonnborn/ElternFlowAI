@@ -88,6 +88,9 @@ export function EventDetailScreen() {
   const insets = useSafeAreaInsets();
   const lang = i18n.language.startsWith("de") ? "de" : "en";
   const dateLocale = lang === "de" ? deLocale : enLocale;
+  // Das Muster hängt an der Sprache: der Punkt nach dem Tag ist deutsche Konvention.
+  const multiDayPattern = lang === "de" ? "E, d. MMM" : "E, MMM d";
+  const singleDayPattern = lang === "de" ? "EEEE, d. MMMM" : "EEEE, MMMM d";
 
   const { data, isLoading, error } = useEvent(id ?? "", occ);
   const parent = useCurrentParent();
@@ -351,8 +354,8 @@ export function EventDetailScreen() {
               <Icon name="clock" size={14} color={theme.inkSecondary} />
               <Text variant="caption" tone="inkSecondary">
                 {isMultiDay(data)
-                  ? `${format(data.startAt, "E, d. MMM", { locale: dateLocale })} – ${format(data.endAt, "E, d. MMM", { locale: dateLocale })}`
-                  : format(data.startAt, "EEEE, d. MMMM", { locale: dateLocale })}
+                  ? `${format(data.startAt, multiDayPattern, { locale: dateLocale })} – ${format(data.endAt, multiDayPattern, { locale: dateLocale })}`
+                  : format(data.startAt, singleDayPattern, { locale: dateLocale })}
                 {" · "}
                 {data.allDay
                   ? "—"

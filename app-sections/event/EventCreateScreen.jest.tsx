@@ -195,3 +195,29 @@ describe("EventCreateScreen: Kollisionsprüfung lädt bis zum Ende", () => {
     expect(last.getTime()).toBe(first.getTime());
   });
 });
+
+describe("EventCreateScreen: Datumsformat folgt der Sprache", () => {
+  beforeEach(() => {
+    // Do 01.10.2026 mittags: das Formular startet mit `new Date()`.
+    jest.useFakeTimers({ now: new Date(2026, 9, 1, 12), advanceTimers: true });
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  /** Der sichtbare Wert des Startdatum-Felds, abgelesen am Namen der Schaltfläche. */
+  const startDateButton = (value: string) =>
+    screen.getByRole("button", {
+      name: `${i18n.t("cal.edit.fieldStartDate")}, ${value}`,
+    });
+
+  it("Englisch: Startdatum ohne deutschen Punkt, Monat vor dem Tag", async () => {
+    await renderScreen(<EventCreateScreen />, { language: "en" });
+    expect(startDateButton("Thu, Oct 1, 2026")).toBeTruthy();
+  });
+
+  it("Deutsch: Startdatum behält den Punkt nach dem Tag", async () => {
+    await renderScreen(<EventCreateScreen />);
+    expect(startDateButton("Do., 1. Okt. 2026")).toBeTruthy();
+  });
+});
