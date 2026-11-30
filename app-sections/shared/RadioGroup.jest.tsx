@@ -95,6 +95,35 @@ describe("RadioGroup auf Web", () => {
     expect(radio("Blau")).toBeChecked();
   });
 
+  it("Pfeil wählt die einzige Option, wenn nichts gewählt ist", async () => {
+    await render(<Farben initial={null} options={["Rot"]} />);
+    await fireEvent(radio("Rot"), "keyDown", keyDown("ArrowRight"));
+    expect(radio("Rot")).toBeChecked();
+  });
+
+  it("Pfeil wählt die erste Option, wenn alle anderen deaktiviert sind", async () => {
+    await render(<Farben initial={null} disabled={["Grün"]} options={["Rot", "Grün"]} />);
+    await fireEvent(radio("Rot"), "keyDown", keyDown("ArrowRight"));
+    expect(radio("Rot")).toBeChecked();
+  });
+
+  it("Pfeil löst bei einer schon gewählten einzigen Option kein onPress aus", async () => {
+    const onPress = jest.fn();
+    await render(
+      <RadioGroup accessibilityLabel="Farbe">
+        <SelectionPressable
+          accessibilityRole="radio"
+          accessibilityLabel="Rot"
+          aria-checked
+          onPress={onPress}
+        />
+      </RadioGroup>,
+    );
+    await fireEvent(radio("Rot"), "keyDown", keyDown("ArrowRight"));
+    expect(radio("Rot")).toBeChecked();
+    expect(onPress).not.toHaveBeenCalled();
+  });
+
   it("ein Pfeil bleibt in seiner Gruppe", async () => {
     await render(
       <>
