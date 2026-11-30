@@ -965,7 +965,7 @@ describe("Serie vorausrechnen", () => {
     expect(keys(showOver(master, [seriesEntry(projected)]))).toEqual(BIWEEKLY);
   });
 
-  test("eine Regeländerung verwirft die Exception (Fall 2)", async () => {
+  test("eine Regeländerung zeigt den Exception-Titel nirgends mehr (Fall 2)", async () => {
     const master = withOverride({ title: "Elternabend Raum 2" });
     const projected = await project(master, { recurrence: sameRule({ rrule_interval: 2 }) });
     expect(titles(showOver(master, [seriesEntry(projected)]))).not.toContain("Elternabend Raum 2");
@@ -1034,6 +1034,7 @@ describe("Serie vorausrechnen", () => {
     for (const o of out) {
       expect(wall(o).getUTCDay()).toBe(4);
       expect(wall(o).getUTCHours()).toBe(18);
+      expect(instantToFloating(o.endAt, "Europe/Berlin").getUTCHours()).toBe(19);
     }
   });
 
@@ -1112,6 +1113,7 @@ describe("Serie vorausrechnen", () => {
     const master = seriesMaster();
     const projected = await project(master, { recurrence: sameRule({ rrule_interval: 2 }) });
     const out = showOver(master, [seriesEntry(projected), titleUpdate("o5", "Nachher")]);
+    expect(keys(out)).toEqual(BIWEEKLY);
     expect(at(out, "2026-10-01").title).toBe("Nachher");
     expect(at(out, "2026-10-15").title).toBe("Elternabend");
   });

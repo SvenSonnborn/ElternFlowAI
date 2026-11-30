@@ -814,6 +814,7 @@ describe("EventEditScreen: unter „Alle“ nur Geändertes in die Serie", () =>
   it("Konflikt nur am Override der geöffneten Occurrence: speichert still nach", async () => {
     // Fremd geändert ist allein der Override des 22.06.; die Serie bleibt. „Alle“ schreibt den
     // Master, der Override wird davon nicht erreicht: Es gibt nichts zu fragen.
+    expect(klavier.event_exceptions).toHaveLength(1);
     const theirs: EventWithRelations = {
       ...klavier,
       event_exceptions: (klavier.event_exceptions ?? []).map((exception) => ({
