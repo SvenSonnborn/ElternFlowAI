@@ -1,0 +1,48 @@
+import type { DateData } from "react-native-calendars";
+
+import { act, screen } from "@testing-library/react-native";
+
+import i18n from "@/features/i18n";
+import { renderScreen } from "@/testing/renderScreen";
+
+import { CalendarDay } from "./CalendarDay";
+
+const date: DateData = {
+  year: 2026,
+  month: 11,
+  day: 4,
+  dateString: "2026-11-04",
+  timestamp: Date.UTC(2026, 10, 4),
+};
+
+describe("CalendarDay", () => {
+  afterEach(async () => {
+    await act(() => i18n.changeLanguage("de"));
+  });
+
+  it("sagt das Datum in der App-Sprache an", async () => {
+    await renderScreen(<CalendarDay date={date} />);
+    expect(screen.getByRole("button", { name: "Mittwoch, 4. November" })).toBeTruthy();
+  });
+
+  it("sagt nach Sprachwechsel Englisch an", async () => {
+    await renderScreen(<CalendarDay date={date} />);
+    await act(() => i18n.changeLanguage("en"));
+    expect(screen.getByRole("button", { name: "Wednesday, November 4" })).toBeTruthy();
+  });
+
+  it("markiert den gewählten Tag als ausgewählt", async () => {
+    await renderScreen(<CalendarDay date={date} marking={{ selected: true }} />);
+    expect(screen.getByRole("button")).toBeSelected();
+    await screen.unmount();
+    await renderScreen(<CalendarDay date={date} />);
+    expect(screen.getByRole("button")).not.toBeSelected();
+  });
+
+  it("nimmt den Wochentag aus dateString, nicht aus timestamp", async () => {
+    await renderScreen(
+      <CalendarDay date={{ ...date, timestamp: Date.UTC(2026, 10, 4) - 5 * 3600_000 }} />,
+    );
+    expect(screen.getByRole("button", { name: "Mittwoch, 4. November" })).toBeTruthy();
+  });
+});

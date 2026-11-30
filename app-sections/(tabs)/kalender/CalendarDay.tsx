@@ -1,6 +1,9 @@
 import type { DateData } from "react-native-calendars";
 import type { MarkingProps } from "react-native-calendars/src/calendar/day/marking";
 
+import { format, parseISO } from "date-fns";
+import { de as deLocale, enUS as enLocale } from "date-fns/locale";
+import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 
 import type { SpanBar } from "@/features/calendar";
@@ -22,8 +25,22 @@ interface CalendarDayProps {
   onPress?: (date?: DateData) => void;
 }
 
+/**
+ * Eine Tageszelle des Monatsrasters (`dayComponent` von react-native-calendars).
+ * Das Label entsteht aus `date.dateString`, nicht aus `timestamp`: der
+ * Timestamp ist UTC-Mitternacht und fällt westlich von UTC auf den Vortag.
+ * `useTranslation` hängt die Zelle an den Sprachwechsel, sonst bliebe das Label
+ * in der alten Sprache stehen.
+ */
 export function CalendarDay({ date, state, marking, onPress }: CalendarDayProps) {
   const { theme } = useTheme();
+  const { i18n } = useTranslation();
+  const isGerman = i18n.language.startsWith("de");
+  const label = date
+    ? format(parseISO(date.dateString), isGerman ? "EEEE, d. MMMM" : "EEEE, MMMM d", {
+        locale: isGerman ? deLocale : enLocale,
+      })
+    : undefined;
   const isToday = state === "today";
   const isSelected = !!marking?.selected;
   const isDisabled = state === "disabled" || state === "inactive";
@@ -47,7 +64,10 @@ export function CalendarDay({ date, state, marking, onPress }: CalendarDayProps)
     <Pressable
       onPress={() => onPress?.(date)}
       accessibilityRole="button"
-      accessibilityLabel={date?.dateString}
+      accessibilityLabel={label}
+      // Web wertet aria-selected an der Rolle `button` nicht aus; nativ sagen
+      // VoiceOver und TalkBack „ausgewählt“.
+      aria-selected={isSelected}
       className="items-center justify-start"
       // Die Zelle ist selbst die Tippfläche: 44 breit, aber nie breiter als
       // ihre Spalte. Bei 320 pt passen sieben 44er nicht in die Karte; dort
