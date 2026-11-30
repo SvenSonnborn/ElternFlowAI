@@ -22,7 +22,8 @@ export type SelectionPressableProps = Omit<PressableProps, "onPress"> & {
  *
  * Mit Rolle `radio` in einer `RadioGroup` bekommt sie auf Web zusätzlich den
  * Tab-Stopp der Gruppe (`tabIndex`) und die Pfeiltasten; beide Tasten hängen am
- * selben `onKeyDown`. Ein `ref` des Aufrufers erreicht den Knoten weiterhin.
+ * selben `onKeyDown`. Pfeile mit Alt, Strg, Cmd oder Umschalt bewegen nichts:
+ * Alt+Links und Cmd+Links sind im Browser „Zurück“. Ein `ref` des Aufrufers erreicht den Knoten weiterhin.
  */
 export function SelectionPressable({ onPress, ref, ...props }: SelectionPressableProps) {
   const radio = useRadioOption(
@@ -47,12 +48,16 @@ export function SelectionPressable({ onPress, ref, ...props }: SelectionPressabl
       onKeyDown={
         spaceSelects || arrowsMove
           ? (e) => {
-              const { key, repeat } = e.nativeEvent;
+              const { key, repeat, altKey, ctrlKey, metaKey, shiftKey } = e.nativeEvent;
               if (spaceSelects && key === " ") {
                 if (repeat) return;
                 e.preventDefault();
                 onPress();
-              } else if (arrowsMove && radio.move(key)) {
+              } else if (
+                arrowsMove &&
+                !(altKey || ctrlKey || metaKey || shiftKey) &&
+                radio.move(key)
+              ) {
                 e.preventDefault();
               }
             }
