@@ -2148,3 +2148,47 @@ Auf Web war jede Option einer Radiogruppe ein eigener Tab-Stopp, und Pfeiltasten
 - **Wer `decorative` vergisst, erzeugt eine doppelte Ansage, keine fehlende.** Keine Regel erzwingt die Prop.
 - **Die Auswahl einer Kalender-Tageszelle hören Web-Screenreader nicht.** Sie trägt `aria-selected` an Rolle `button`; der Browser wertet das dort nicht aus, VoiceOver und TalkBack sagen „ausgewählt“. Die Alternativen hätten neue Copy („ausgewählt“ im Label) oder eine Radiogruppe mit 42 Tagen gebraucht.
 - **Statusleiste und die neuen Ansagen sind nur unter Jest und auf Web geprüft.** Der Gerätelauf steht in [TODO.md](./TODO.md) und gehört zu Roadmap-Schritt 10.
+
+## ADR-063 — Serienänderungen optimistisch: die Masterzeile vorausrechnen und ersetzen (2026-11-30)
+
+### Status
+
+Accepted. Schließt Schritt 7 der Roadmap ab. Löst [ADR-027](#adr-027--optimistische-kalender-updates-ein-occurrence-overlay-auf-der-anzeige-keine-cache-patches-2026-08-31) an zwei Grenzen ab: Regeländerungen und die bearbeitete verschobene Occurrence waren dort ausgenommen. [ADR-026](#adr-026--rückgängig-nach-dem-löschen-verzögern-statt-wiederherstellen-2026-08-31) (Löschen gewinnt) und [ADR-051](#adr-051--kalender-cache-overlay-einträge-leben-bis-zur-bestätigten-serverprojektion-jeder-ansicht-2026-10-30) (Lebensdauer der Einträge) gelten unverändert. Spec: [2026-11-30-kalender-komfort-design.md](./superpowers/specs/2026-11-30-kalender-komfort-design.md).
+
+### Context
+
+Der Occurrence-Patch aus ADR-027 kann zwei Dinge nicht zeigen. Eine geänderte Regel verschiebt die Occurrences selbst, und unter „Alle“ trifft der Patch die bearbeitete verschobene Occurrence mit Master-Werten, bis der Refetch den Override zurückbringt. In beiden Fällen sah der Nutzer kurz den alten Stand seiner gerade gespeicherten Änderung. ADR-027 Decision 1 hatte einen Patch auf Master-Ebene verworfen, weil er `applyEditScope` im Client hätte nachbauen müssen.
+
+### Decisions
+
+1. **Die Masterzeile wird über dieselben aufgezeichneten Schritte vorausgerechnet.** `projectSeries` in [seriesProjection.ts](../features/calendar/seriesProjection.ts) führt `applyEditScope` gegen den aufzeichnenden `createRecordingEventOps` aus und wendet die gesammelten Schritte auf eine Kopie der Masterzeile an. Anker, Regelvergleich und das Löschen der Exceptions kommen aus derselben Rechnung wie das Schreiben; nachgebaut wird nichts, der Einwand aus ADR-027 trifft nicht mehr zu.
+2. **Eine neue Eintragsart `series` ersetzt, statt zu patchen.** Wo ein gültiger Eintrag gilt, ersetzt `expand([row])` alle Occurrences seiner `eventId` in `visibleOccurrences`, die Overlay-Zeilen eines Creates mit dieser `serverId` eingeschlossen. Die Zeile durchläuft dasselbe `expandEvents` wie Serverdaten, samt den Exceptions, die nach dem Speichern noch stehen.
+3. **Die Store-Reihenfolge entscheidet.** Ein Update derselben Id, das vor dem `series`-Eintrag steht, patcht nicht mehr, denn die Serie ist danach neu gerechnet; ein Update danach patcht wie gewohnt. Gilt mehr als ein `series`-Eintrag, zählt der letzte.
+4. **Rückfall auf den bisherigen Weg.** `useUpdateEvent` legt keinen `series`-Eintrag an, wenn die Masterzeile nicht im Cache liegt, ihre Version nicht zur Basis des Formulars passt oder die Schritte einen anderen Schritt als `update_master` und `delete_all_exceptions` enthalten (`projectSeriesRow` ergibt dann `null`). Dann gilt der Patch aus ADR-027, und ohne `canApplyOptimistically` gar kein Eintrag.
+
+### Consequences
+
+- **Der Konfliktpfad bekommt keine Vorausrechnung.** Nach einem Konflikt landet die Serverzeile nie im Cache unter `calendarKeys.one`; ein veralteter Master projizierte die falsche Serie, darum fällt die Versionsprüfung aus Decision 4 dort auf den Patch zurück.
+- **„Diesen und alle folgenden“ bleibt beim Patch.** Es spaltet die Serie in zwei Zeilen; eine Zeile, die das nur halb abbildete, zeigte etwas, das der Server nicht schreibt.
+- **Ein spät bestätigter Eintrag kann ein neueres Update verdecken.** Meldet der Server den Erfolg erst nach dem Watchdog, legt `confirm` den Eintrag am Ende des Stores neu an; steht er dann hinter einem Update derselben Serie, das tatsächlich später kam, patcht dieses nach Decision 3 nicht, bis die bestätigte Serverprojektion beide Einträge abräumt. Der Refetch heilt das.
+
+## ADR-064 — „+X weitere“ klappt in der Karte auf, statt in einen Tab zu führen (2026-11-30)
+
+### Status
+
+Accepted. Löst [ADR-019](#adr-019--morgen-vorbereiten-zeigt-aufgaben-und-termine-von-morgen-nicht-abgeleitete-handlungen-2026-08-25) Decision 5 ab, soweit sie die Overflow-Zeile betrifft; die Zeilen selbst führen weiter ins Detail. Spec: [2026-11-30-kalender-komfort-design.md](./superpowers/specs/2026-11-30-kalender-komfort-design.md), §5.
+
+### Context
+
+Der verborgene Rest der „Morgen vorbereiten“-Karte mischt Aufgaben und Termine, und ein Zieltab zeigt nur eine der beiden Arten. ADR-019 wählte den Aufgaben-Tab, sobald im Rest eine Aufgabe steckt, sonst den Kalender; bei gemischtem Rest blieb damit eine Hälfte hinter dem falschen Tab. Ein Ziel, das beides zeigt, gibt es nicht: Weder der Kalender noch der Aufgaben-Tab nimmt ein Datum entgegen.
+
+### Decisions
+
+1. **Die Overflow-Zeile klappt die Karte auf.** Sie hebt das Limit von drei Zeilen für die Karte auf; `overflowTarget` und `PrepOverflowTarget` entfallen. Alle Zeilen stehen dort, wo der Nutzer schon ist.
+2. **Der Fokus wandert auf den ersten neu sichtbaren Eintrag.** Die gedrückte Zeile verschwindet beim Aufklappen; ohne Umzug fiele der Tastatur- und Screenreader-Fokus ins Leere.
+3. **Die Karte klappt wieder zu, wenn der Tab den Fokus verliert** (`useFocusEffect` in [DashboardScreen.tsx](<../app-sections/(tabs)/dashboard/DashboardScreen.tsx>)). Expo Router hält besuchte Tabs montiert; ohne das käme das Dashboard nach einem Abstecher aufgeklappt zurück.
+
+### Consequences
+
+- **Es gibt kein Zurückklappen auf der Karte.** Das Zuklappen geschieht über den Tabwechsel; eine eigene Zeile dafür war nicht verlangt.
+- **Der Eintrag „Der Overflow-Link kann nur einen Tab treffen“ in [TODO.md](./TODO.md) entfällt.** Die Lücke besteht nicht mehr.
