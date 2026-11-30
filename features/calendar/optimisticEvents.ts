@@ -254,11 +254,10 @@ export interface OptimisticDelete extends PendingEventDelete {
  * Server sie nach dem Speichern hält, vorausgerechnet von `projectSeries`
  * ([seriesProjection.ts](./seriesProjection.ts), Spec 2026-11-30 §1,
  * [ADR-027](../../docs/decision-log.md), [ADR-051](../../docs/decision-log.md),
- * ADR-063). Wo der
- * Eintrag gilt, **ersetzt** `expand([row])` alle Occurrences dieser `eventId`
- * (`visibleOccurrences`). Für die Fälle, in denen ein Patch der vorhandenen
- * Occurrences nicht reicht: eine geänderte Regel, eine neue Uhrzeit unter
- * „Alle", Exceptions, die mit der Regel fallen.
+ * ADR-063). Wo der Eintrag gilt, **ersetzt** `expand([row])` alle Occurrences
+ * dieser `eventId` (`visibleOccurrences`). Für die Fälle, in denen ein Patch der
+ * vorhandenen Occurrences nicht reicht: eine geänderte Regel, eine neue Uhrzeit
+ * unter „Alle", Exceptions, die mit der Regel fallen.
  *
  * Phasen, Watchdog und `appliesToView` wie beim Update: Die Serverzeile gab es
  * schon vorher, ihr Vorhandensein sagt nichts darüber, ob die Änderung darin
