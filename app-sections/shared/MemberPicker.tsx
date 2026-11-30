@@ -88,6 +88,7 @@ export function MemberPicker({
                   short={member.short}
                   color={member.color}
                   size="md"
+                  decorative
                 />
               </View>
               <Text variant="caption" tone="inkSecondary" className="mt-1">

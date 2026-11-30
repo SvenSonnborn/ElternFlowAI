@@ -376,7 +376,7 @@ export function EventDetailScreen() {
               if (!person) return null;
               return (
                 <View className="mt-1 flex-row items-center gap-2">
-                  <ChildAvatar name={person.name} color={person.color} size="sm" />
+                  <ChildAvatar name={person.name} color={person.color} size="sm" decorative />
                   <Text variant="caption" tone="inkSecondary">
                     {person.name}
                   </Text>

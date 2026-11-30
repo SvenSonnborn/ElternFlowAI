@@ -288,7 +288,7 @@ export function ChildProfileScreen() {
       ) : (
         <>
           <View className="mb-5 items-center">
-            <ChildAvatar name={name || "+"} color={color} size="xl" />
+            <ChildAvatar name={name || "+"} color={color} size="xl" decorative />
             {/* Each swatch sits centred in its own 44x44 tap area, the areas
                 abut without gaps. `hitSlop` on the 28 px swatch would reach 44
                 too, but the overhang of neighbouring swatches would meet in the
