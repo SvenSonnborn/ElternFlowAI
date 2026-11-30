@@ -233,6 +233,16 @@ Grenze. Getestet wird die Datenbankseite gegen eine lokale Supabase
 ([supabase/SETUP.md](../supabase/SETUP.md) §7): pgTAP und Integrationstests mit zwei Clients über
 `bun run test:db`.
 
+Die Anzeige wartet nicht auf den Server: Ein Overlay über den Range-Queries (`visibleOccurrences` in
+[optimisticEvents.ts](../features/calendar/optimisticEvents.ts)) legt Einträge der Arten `create`,
+`update`, `series` und `delete` über die expandierten Occurrences. Ein Eintrag lebt, bis die
+bestätigte Serverprojektion jeder Ansicht ihn überholt hat, nicht bis zum ersten Refetch
+([ADR-051](./decision-log.md)). Wo ein Patch der Occurrences nicht reicht, ersetzt `series` die
+ganze Serie durch eine vorausgerechnete Masterzeile (`projectSeries` in
+[seriesProjection.ts](../features/calendar/seriesProjection.ts)); warum das Overlay die
+Occurrence-Ebene modelliert, steht in [ADR-027](./decision-log.md), warum die Serie ersetzt wird,
+in [ADR-063](./decision-log.md).
+
 ## What's not here yet
 
 See [decision-log.md](./decision-log.md) for the full out-of-scope list. The

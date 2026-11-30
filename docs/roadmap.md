@@ -27,7 +27,6 @@ entscheiden oder besorgen müssen, um sie zu entblocken.
 
 | Schritt                                                                               | Aufwand | Vorher nötig                                       |
 | ------------------------------------------------------------------------------------- | ------- | -------------------------------------------------- |
-| [7. Kalender-Komfort](#7-kalender-komfort)                                            | M       | —                                                  |
 | [8. Live-Sync des Essensplans](#8-live-sync-des-essensplans)                          | L       | —                                                  |
 | [9. Werkzeug und Renovate](#9-werkzeug-und-renovate)                                  | S–M     | —                                                  |
 | [10. Geräte-Runde iOS und Android](#10-geräte-runde-ios-und-android)                  | M       | —                                                  |
@@ -60,22 +59,6 @@ entscheiden oder besorgen müssen, um sie zu entblocken.
 
 Kein Blocker. Jeder Schritt ist ein eigener Branch; die Reihenfolge folgt dem Schaden, den der
 offene Punkt heute anrichten kann.
-
-### 7. Kalender-Komfort
-
-**M** · Kein Datenverlust mehr, aber im Alltag spürbar.
-
-- [Calendar](./TODO.md#calendar-v1--siehe-adr-008)
-  - Datumsformat in den Termin-Formularen ist Deutsch-geprägt für beide Sprachen
-- [Calendar Optimistic UI](./TODO.md#calendar-optimistic-ui-siehe-adr-027)
-  - Eine Regeländerung wird nicht optimistisch abgebildet
-  - Unter „Alle“ ohne Regeländerung zeigt die bearbeitete verschobene Occurrence kurz Master-Werte
-- [Conflict-Detection](./TODO.md#conflict-detection-siehe-adr-031)
-  - Unter „Alle“ auf einer Occurrence mit Override beschreibt der Konflikt-Dialog einen Schreibvorgang, der sie nicht erreicht
-- [Weitere](./TODO.md#weitere-out-of-scope-items)
-  - Auf Englisch zeigt der Kalender beim ersten Öffnen deutsche Wochentage
-- [Dashboard](./TODO.md#dashboard)
-  - Der Overflow-Link kann nur einen Tab treffen
 
 ### 8. Live-Sync des Essensplans
 
