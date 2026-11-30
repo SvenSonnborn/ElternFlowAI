@@ -2153,7 +2153,7 @@ Auf Web war jede Option einer Radiogruppe ein eigener Tab-Stopp, und Pfeiltasten
 
 ### Status
 
-Accepted. Schließt Schritt 7 der Roadmap ab. Löst [ADR-027](#adr-027--optimistische-kalender-updates-ein-occurrence-overlay-auf-der-anzeige-keine-cache-patches-2026-08-31) an zwei Grenzen ab: Regeländerungen und die bearbeitete verschobene Occurrence waren dort ausgenommen. [ADR-026](#adr-026--rückgängig-nach-dem-löschen-verzögern-statt-wiederherstellen-2026-08-31) (Löschen gewinnt) und [ADR-051](#adr-051--kalender-cache-overlay-einträge-leben-bis-zur-bestätigten-serverprojektion-jeder-ansicht-2026-10-30) (Lebensdauer der Einträge) gelten unverändert. Spec: [2026-11-30-kalender-komfort-design.md](./superpowers/specs/2026-11-30-kalender-komfort-design.md).
+Accepted. Schließt Roadmap-Schritt 7 („Kalender-Komfort“) ab. Löst [ADR-027](#adr-027--optimistische-kalender-updates-ein-occurrence-overlay-auf-der-anzeige-keine-cache-patches-2026-08-31) an zwei Grenzen ab: Regeländerungen und die bearbeitete verschobene Occurrence waren dort ausgenommen. [ADR-026](#adr-026--rückgängig-nach-dem-löschen-verzögern-statt-wiederherstellen-2026-08-31) (Löschen gewinnt) und [ADR-051](#adr-051--kalender-cache-overlay-einträge-leben-bis-zur-bestätigten-serverprojektion-jeder-ansicht-2026-10-30) (Lebensdauer der Einträge) gelten unverändert. Spec: [2026-11-30-kalender-komfort-design.md](./superpowers/specs/2026-11-30-kalender-komfort-design.md).
 
 ### Context
 
@@ -2168,7 +2168,7 @@ Der Occurrence-Patch aus ADR-027 kann zwei Dinge nicht zeigen. Eine geänderte R
 
 ### Consequences
 
-- **Der Konfliktpfad bekommt keine Vorausrechnung.** Nach einem Konflikt landet die Serverzeile nie im Cache unter `calendarKeys.one`; ein veralteter Master projizierte die falsche Serie, darum fällt die Versionsprüfung aus Decision 4 dort auf den Patch zurück.
+- **Der Konfliktpfad rechnet nur auf frischem Master voraus.** `err.row` schreibt niemand nach `calendarKeys.one`; hat der Refetch (Realtime oder `confirmEventSave`) den Master dort noch nicht erneuert, passt seine Version nicht zu `theirs.version`, und die Versionsprüfung aus Decision 4 fällt auf den Patch zurück.
 - **„Diesen und alle folgenden“ bleibt beim Patch.** Es spaltet die Serie in zwei Zeilen; eine Zeile, die das nur halb abbildete, zeigte etwas, das der Server nicht schreibt.
 - **Ein spät bestätigter Eintrag kann ein neueres Update verdecken.** Meldet der Server den Erfolg erst nach dem Watchdog, legt `confirm` den Eintrag am Ende des Stores neu an; steht er dann hinter einem Update derselben Serie, das tatsächlich später kam, patcht dieses nach Decision 3 nicht, bis die bestätigte Serverprojektion beide Einträge abräumt. Der Refetch heilt das.
 
@@ -2186,9 +2186,8 @@ Der verborgene Rest der „Morgen vorbereiten“-Karte mischt Aufgaben und Termi
 
 1. **Die Overflow-Zeile klappt die Karte auf.** Sie hebt das Limit von drei Zeilen für die Karte auf; `overflowTarget` und `PrepOverflowTarget` entfallen. Alle Zeilen stehen dort, wo der Nutzer schon ist.
 2. **Der Fokus wandert auf den ersten neu sichtbaren Eintrag.** Die gedrückte Zeile verschwindet beim Aufklappen; ohne Umzug fiele der Tastatur- und Screenreader-Fokus ins Leere.
-3. **Die Karte klappt wieder zu, wenn der Tab den Fokus verliert** (`useFocusEffect` in [DashboardScreen.tsx](<../app-sections/(tabs)/dashboard/DashboardScreen.tsx>)). Expo Router hält besuchte Tabs montiert; ohne das käme das Dashboard nach einem Abstecher aufgeklappt zurück.
+3. **Die Karte klappt beim Tabwechsel wieder zu, nicht beim Öffnen einer Zeile** (`blur`-Listener in [DashboardScreen.tsx](<../app-sections/(tabs)/dashboard/DashboardScreen.tsx>)). Expo Router hält besuchte Tabs montiert; ohne das käme das Dashboard nach einem Abstecher aufgeklappt zurück. Ein Detail (`/task/edit/[id]`, `/event/[id]`) legt sich über die Tabs und entzieht dem Dashboard ebenfalls den Fokus; der Listener klappt nur zu, wenn der Tab-Zustand einen anderen Tab als aktiv zeigt. Wer eine Zeile öffnet und zurückkommt, findet die Karte offen.
 
 ### Consequences
 
 - **Es gibt kein Zurückklappen auf der Karte.** Das Zuklappen geschieht über den Tabwechsel; eine eigene Zeile dafür war nicht verlangt.
-- **Der Eintrag „Der Overflow-Link kann nur einen Tab treffen“ in [TODO.md](./TODO.md) entfällt.** Die Lücke besteht nicht mehr.
