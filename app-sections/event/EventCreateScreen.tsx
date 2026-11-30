@@ -342,7 +342,9 @@ export function EventCreateScreen() {
             <Field
               label={t("cal.edit.fieldStartDate")}
               iconName="calendar"
-              value={format(startAt, "E, d. MMM yyyy", { locale: dateLocale })}
+              value={format(startAt, lang === "de" ? "E, d. MMM yyyy" : "E, MMM d, yyyy", {
+                locale: dateLocale,
+              })}
               onPress={() => setPicker("startDate")}
             />
           </View>
@@ -350,7 +352,9 @@ export function EventCreateScreen() {
             <Field
               label={t("cal.edit.fieldEndDate")}
               iconName="calendar"
-              value={format(endAt, "E, d. MMM yyyy", { locale: dateLocale })}
+              value={format(endAt, lang === "de" ? "E, d. MMM yyyy" : "E, MMM d, yyyy", {
+                locale: dateLocale,
+              })}
               onPress={() => setPicker("endDate")}
               error={dateError}
             />

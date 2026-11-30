@@ -51,7 +51,7 @@ jest.mock("expo-router", () => ({
   Stack: { Screen: () => null },
 }));
 
-/** Einzeltermin "Elternabend". */
+/** Einzeltermin "Elternabend", mittags in Ortszeit, damit der Tag in jeder Zone der 1. 10. bleibt. */
 const event: EventWithRelations = {
   id: "e1",
   family_id: "f1",
@@ -61,8 +61,8 @@ const event: EventWithRelations = {
   title: "Elternabend",
   description: null,
   location: null,
-  start_at: "2026-10-01T17:00:00.000Z",
-  end_at: "2026-10-01T18:30:00.000Z",
+  start_at: new Date(2026, 9, 1, 12, 0).toISOString(),
+  end_at: new Date(2026, 9, 1, 13, 30).toISOString(),
   all_day: false,
   timezone: "Europe/Berlin",
   rrule_freq: null,
@@ -116,5 +116,38 @@ describe("EventDetailScreen: gesperrte Erinnerung", () => {
     expect(within(row).getByRole("switch", { includeHiddenElements: true })).toHaveStyle({
       opacity: 0.5,
     });
+  });
+});
+
+describe("EventDetailScreen: Datumsformat folgt der Sprache", () => {
+  const multiDay: EventWithRelations = {
+    ...event,
+    end_at: new Date(2026, 9, 3, 13, 30).toISOString(),
+  };
+
+  async function renderEvent(row: EventWithRelations, language: "de" | "en") {
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(calendarKeys.one("e1"), row);
+    await renderScreen(<EventDetailScreen />, { queryClient, language });
+  }
+
+  it("Englisch, eintägig: Monat vor dem Tag", async () => {
+    await renderEvent(event, "en");
+    expect(screen.getByText(/^Thursday, October 1 · /)).toBeTruthy();
+  });
+
+  it("Englisch, mehrtägig: beide Enden im Muster Thu, Oct 1", async () => {
+    await renderEvent(multiDay, "en");
+    expect(screen.getByText(/^Thu, Oct 1 – Sat, Oct 3 · /)).toBeTruthy();
+  });
+
+  it("Deutsch, eintägig: Punkt nach dem Tag", async () => {
+    await renderEvent(event, "de");
+    expect(screen.getByText(/^Donnerstag, 1. Oktober · /)).toBeTruthy();
+  });
+
+  it("Deutsch, mehrtägig: Punkt nach dem Tag", async () => {
+    await renderEvent(multiDay, "de");
+    expect(screen.getByText(/^Do., 1. Okt. – Sa., 3. Okt. · /)).toBeTruthy();
   });
 });

@@ -401,9 +401,21 @@ export function EventEditScreen() {
       case "title":
         return source.title || "—";
       case "start_at":
-        return format(source.startAt, "E, d. MMM yyyy, HH:mm", { locale: dateLocale });
+        return format(
+          source.startAt,
+          lang === "de" ? "E, d. MMM yyyy, HH:mm" : "E, MMM d, yyyy, HH:mm",
+          {
+            locale: dateLocale,
+          },
+        );
       case "end_at":
-        return format(source.endAt, "E, d. MMM yyyy, HH:mm", { locale: dateLocale });
+        return format(
+          source.endAt,
+          lang === "de" ? "E, d. MMM yyyy, HH:mm" : "E, MMM d, yyyy, HH:mm",
+          {
+            locale: dateLocale,
+          },
+        );
       case "location":
         return source.location?.trim() || "—";
       case "description":
@@ -853,7 +865,9 @@ export function EventEditScreen() {
                 <Field
                   label={t("cal.edit.fieldStartDate")}
                   iconName="calendar"
-                  value={format(startAt, "E, d. MMM yyyy", { locale: dateLocale })}
+                  value={format(startAt, lang === "de" ? "E, d. MMM yyyy" : "E, MMM d, yyyy", {
+                    locale: dateLocale,
+                  })}
                   onPress={() => setPicker("startDate")}
                 />
               </View>
@@ -861,7 +875,9 @@ export function EventEditScreen() {
                 <Field
                   label={t("cal.edit.fieldEndDate")}
                   iconName="calendar"
-                  value={format(endAt, "E, d. MMM yyyy", { locale: dateLocale })}
+                  value={format(endAt, lang === "de" ? "E, d. MMM yyyy" : "E, MMM d, yyyy", {
+                    locale: dateLocale,
+                  })}
                   onPress={() => setPicker("endDate")}
                   error={dateError}
                 />

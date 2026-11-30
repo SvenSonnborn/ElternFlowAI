@@ -840,3 +840,67 @@ describe("EventEditScreen: unter „Alle“ nur Geändertes in die Serie", () =>
     expect(useConflictStore.getState().queue).toHaveLength(0);
   });
 });
+
+describe("EventEditScreen: Datumsformat folgt der Sprache", () => {
+  /** Do 01.10.2026 12:00–13:00 in Ortszeit, damit Tag und Uhrzeit in jeder Zone gelten. */
+  const localEvent: EventWithRelations = {
+    ...versionA,
+    start_at: new Date(2026, 9, 1, 12, 0).toISOString(),
+    end_at: new Date(2026, 9, 1, 13, 0).toISOString(),
+  };
+
+  beforeEach(() => {
+    mockUpdateEvent.mockReset();
+    mockNavState = stackedOverDetail();
+    useConflictStore.setState({ queue: [] });
+  });
+
+  async function renderLoaded(language: "de" | "en") {
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(calendarKeys.one("e1"), localEvent);
+    await renderScreen(<EventEditScreen />, { queryClient, language });
+  }
+
+  const startDateButton = (value: string) =>
+    screen.getByRole("button", {
+      name: `${i18n.t("cal.edit.fieldStartDate")}, ${value}`,
+    });
+
+  it("Englisch: Startdatum ohne deutschen Punkt, Monat vor dem Tag", async () => {
+    await renderLoaded("en");
+    expect(startDateButton("Thu, Oct 1, 2026")).toBeTruthy();
+  });
+
+  it("Deutsch: Startdatum behält den Punkt nach dem Tag", async () => {
+    await renderLoaded("de");
+    expect(startDateButton("Do., 1. Okt. 2026")).toBeTruthy();
+  });
+
+  /** Fremd verschoben auf 19:00; der Nutzer ändert nur den Titel. */
+  async function conflictOnStart(language: "de" | "en") {
+    const theirs: EventWithRelations = {
+      ...localEvent,
+      start_at: new Date(2026, 9, 1, 19, 0).toISOString(),
+      end_at: new Date(2026, 9, 1, 20, 0).toISOString(),
+      updated_at: "2026-10-01T09:00:00.000Z",
+    };
+    mockUpdateEvent.mockRejectedValueOnce(new EventConflictError(theirs));
+    await renderLoaded(language);
+    await fireEvent.changeText(screen.getByLabelText(i18n.t("cal.edit.fieldTitle")), "Neu");
+    await fireEvent.press(screen.getByRole("button", { name: i18n.t("cal.edit.save") }));
+    await waitFor(() => expect(useConflictStore.getState().queue).toHaveLength(1));
+    return useConflictStore.getState().queue[0].rows;
+  }
+
+  it("Englisch: Konfliktzeile mit Monat vor dem Tag und Uhrzeit", async () => {
+    const rows = await conflictOnStart("en");
+    const start = rows.find((row) => row.label === i18n.t("cal.edit.fieldStart"));
+    expect(start?.theirs).toContain("Thu, Oct 1, 2026, 19:00");
+  });
+
+  it("Deutsch: Konfliktzeile behält den Punkt nach dem Tag", async () => {
+    const rows = await conflictOnStart("de");
+    const start = rows.find((row) => row.label === i18n.t("cal.edit.fieldStart"));
+    expect(start?.theirs).toContain("Do., 1. Okt. 2026, 19:00");
+  });
+});
