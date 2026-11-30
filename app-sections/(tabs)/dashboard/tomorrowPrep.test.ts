@@ -102,7 +102,7 @@ function build(
 
 describe("buildTomorrowPrep · Auswahl", () => {
   test("nothing to prepare yields an empty list", () => {
-    expect(build()).toEqual({ visible: [], overflow: 0, overflowTarget: null });
+    expect(build()).toEqual({ visible: [], overflow: 0 });
   });
 
   test("keeps only tasks due on the requested day", () => {
@@ -215,7 +215,7 @@ describe("buildTomorrowPrep · Deckel", () => {
   test("shows every entry while they fit the limit", () => {
     const tasks = [1, 2, 3].map((n) => makeTask({ id: `t${n}`, due_time: `0${n}:00:00` }));
 
-    expect(build({ tasks })).toMatchObject({ overflow: 0, overflowTarget: null });
+    expect(build({ tasks })).toMatchObject({ overflow: 0 });
     expect(build({ tasks }).visible).toHaveLength(3);
   });
 
@@ -234,27 +234,13 @@ describe("buildTomorrowPrep · Deckel", () => {
     expect(build({ tasks, limit: 1 })).toMatchObject({ overflow: 2 });
   });
 
-  test("sends the overflow row to the calendar when only events are hidden", () => {
-    const segments = segmentsOf(
-      ...[1, 2, 3, 4].map((n) =>
-        makeOccurrence(`2026-06-11T0${n}:00:00`, `2026-06-11T0${n}:30:00`, { eventId: `e${n}` }),
-      ),
-    );
+  test("limit Infinity shows everything and leaves no overflow", () => {
+    const tasks = [1, 2, 3, 4, 5].map((n) => makeTask({ id: `t${n}`, due_time: `0${n}:00:00` }));
 
-    expect(build({ segments })).toMatchObject({ overflow: 1, overflowTarget: "/kalender" });
-  });
+    const result = build({ tasks, limit: Infinity });
 
-  test("sends the overflow row to the tasks tab as soon as a task is hidden", () => {
-    // Sichtbar bleiben drei Events, verborgen sind ein Event und eine Aufgabe:
-    // die Aufgabe entscheidet, weil sie das ist, was man abhaken kann.
-    const segments = segmentsOf(
-      ...[1, 2, 3, 4].map((n) =>
-        makeOccurrence(`2026-06-11T0${n}:00:00`, `2026-06-11T0${n}:30:00`, { eventId: `e${n}` }),
-      ),
-    );
-    const tasks = [makeTask({ id: "spät", due_time: "23:00:00" })];
-
-    expect(build({ segments, tasks })).toMatchObject({ overflow: 2, overflowTarget: "/aufgaben" });
+    expect(result.overflow).toBe(0);
+    expect(result.visible.map((e) => e.id)).toEqual(["t1", "t2", "t3", "t4", "t5"]);
   });
 });
 

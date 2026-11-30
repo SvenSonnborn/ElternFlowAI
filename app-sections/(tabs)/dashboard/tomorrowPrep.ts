@@ -63,13 +63,10 @@ export interface PrepEventEntry extends PrepEntryBase {
  */
 export type PrepEntry = PrepTaskEntry | PrepEventEntry;
 
-export type PrepOverflowTarget = "/aufgaben" | "/kalender";
-
 export interface TomorrowPrep {
   visible: PrepEntry[];
+  /** Wie viele Einträge hinter `limit` fallen; die „+X weitere"-Zeile klappt sie in der Karte auf. */
   overflow: number;
-  /** Wohin die „+X weitere"-Zeile führt — `null`, solange es keine gibt. */
-  overflowTarget: PrepOverflowTarget | null;
 }
 
 export interface TomorrowPrepArgs {
@@ -82,6 +79,7 @@ export interface TomorrowPrepArgs {
   theme: Theme;
   lang: "de" | "en";
   t: TFunction;
+  /** `Infinity` zeigt alles — so klappt die Karte auf. */
   limit?: number;
 }
 
@@ -203,14 +201,5 @@ export function buildTomorrowPrep(args: TomorrowPrepArgs): TomorrowPrep {
   return {
     visible: ranked.slice(0, limit).map((r) => r.entry),
     overflow: hidden.length,
-    // Steckt im Rest eine Aufgabe, führt die Zeile in den Aufgaben-Tab: eine
-    // Aufgabe ist das, was man abhaken kann, ein Termin nur das, was
-    // stattfindet. Ohne Rest gibt es keine Zeile und damit kein Ziel — `null`
-    // statt eines Vorgabewerts, den niemand je anspringt.
-    overflowTarget: hidden.length
-      ? hidden.some((r) => r.entry.kind === "task")
-        ? "/aufgaben"
-        : "/kalender"
-      : null,
   };
 }

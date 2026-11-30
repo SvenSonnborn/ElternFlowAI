@@ -1,7 +1,10 @@
-import { screen } from "@testing-library/react-native";
+import { act, fireEvent, screen } from "@testing-library/react-native";
+import { router } from "expo-router";
+import { AccessibilityInfo } from "react-native";
 
 import type { DaySegment } from "@/features/calendar";
 import type { EventWithRelations } from "@/features/calendar/expand";
+import type { TaskWithType } from "@/features/tasks/types";
 
 import { themes } from "@/design-system";
 import { toDaySegments, useFamilyEvents } from "@/features/calendar";
@@ -56,8 +59,19 @@ jest.mock("@/features/shared", () => ({
   },
 }));
 
+// `useFocusEffect` läuft hier einmal nach dem Mount; den Cleanup — „Tab verlassen“ —
+// hält der Mock, damit ein Test ihn auslösen kann.
+const mockFocusCleanups: (() => void)[] = [];
 jest.mock("expo-router", () => ({
   router: { push: jest.fn() },
+  useFocusEffect: (cb: () => void | (() => void)) => {
+    const { useEffect } = jest.requireActual<typeof import("react")>("react");
+
+    useEffect(() => {
+      const cleanup = cb();
+      if (cleanup) mockFocusCleanups.push(cleanup);
+    }, [cb]);
+  },
 }));
 
 jest.mock("@/app-sections/shared", () => ({
@@ -167,5 +181,67 @@ describe("DashboardScreen: Prep-Karte", () => {
     await renderScreen(<DashboardScreen />);
 
     expect(screen.queryByText(i18n.t("dash.tomorrow.empty"))).toBeNull();
+  });
+
+  describe("fünf Aufgaben für morgen", () => {
+    const five: TaskWithType[] = [1, 2, 3, 4, 5].map((n) => ({
+      id: `t${n}`,
+      title: `Aufgabe ${n}`,
+      due_date: "2026-10-31",
+      due_time: `0${n}:00:00`,
+      is_done: false,
+      child_id: null,
+      completed_at: null,
+      completed_by: null,
+      created_at: "2026-10-01T08:00:00Z",
+      created_by: null,
+      description: null,
+      family_id: "f1",
+      subject: null,
+      type_id: "ty1",
+      updated_at: "2026-10-01T08:00:00Z",
+      task_types: null,
+    }));
+    const moreName = () => i18n.t("dash.a11y.prepMore", { count: 2 });
+
+    beforeEach(() => {
+      mockFocusCleanups.length = 0;
+      jest.mocked(router.push).mockClear();
+      jest.mocked(useFamilyEvents).mockReturnValue({ data: [], segments: [], hasData: true });
+      jest.mocked(useFamilyTasks).mockReturnValue({ ...tasksResult, data: five });
+    });
+
+    it("+2 weitere zeigt alle fünf und navigiert nicht", async () => {
+      await renderScreen(<DashboardScreen />);
+
+      expect(screen.getByText("Aufgabe 3")).toBeTruthy();
+      expect(screen.queryByText("Aufgabe 4")).toBeNull();
+      await fireEvent.press(screen.getByRole("button", { name: moreName() }));
+
+      for (const n of [1, 2, 3, 4, 5]) expect(screen.getByText(`Aufgabe ${n}`)).toBeTruthy();
+      expect(screen.queryByRole("button", { name: moreName() })).toBeNull();
+      expect(router.push).not.toHaveBeenCalled();
+    });
+
+    it("Fokus springt auf den ersten neu sichtbaren Eintrag", async () => {
+      const spy = jest.spyOn(AccessibilityInfo, "sendAccessibilityEvent");
+      await renderScreen(<DashboardScreen />);
+
+      await fireEvent.press(screen.getByRole("button", { name: moreName() }));
+
+      expect(spy).toHaveBeenCalledWith(expect.anything(), "focus");
+      spy.mockRestore();
+    });
+
+    it("Verlassen des Tabs klappt wieder zu", async () => {
+      await renderScreen(<DashboardScreen />);
+      await fireEvent.press(screen.getByRole("button", { name: moreName() }));
+      expect(screen.getByText("Aufgabe 5")).toBeTruthy();
+
+      await act(() => mockFocusCleanups.forEach((cleanup) => cleanup()));
+
+      expect(screen.queryByText("Aufgabe 4")).toBeNull();
+      expect(screen.getByRole("button", { name: moreName() })).toBeTruthy();
+    });
   });
 });

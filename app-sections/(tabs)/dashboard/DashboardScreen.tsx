@@ -1,9 +1,9 @@
 import { addDays, format } from "date-fns";
 import { de as deLocale, enUS as enLocale } from "date-fns/locale";
-import { router } from "expo-router";
-import { useMemo } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, View } from "react-native";
+import { AccessibilityInfo, Platform, Pressable, View, type HostInstance } from "react-native";
 
 import {
   ChildAvatar,
@@ -46,7 +46,7 @@ import { MealHeroEmptyCard } from "./MealHeroEmptyCard";
 import { OnboardingResumeCard } from "./OnboardingResumeCard";
 import { PrepRow } from "./PrepRow";
 import { swapMeal } from "./swapMeal";
-import { buildTomorrowPrep } from "./tomorrowPrep";
+import { buildTomorrowPrep, TOMORROW_PREP_LIMIT } from "./tomorrowPrep";
 
 /**
  * Der populated Dashboard aus [patterns/dashboard.md](../../../patterns/dashboard.md),
@@ -142,6 +142,8 @@ export function DashboardScreen() {
       })),
     [familyParents.data, familyChildren.data],
   );
+  const [expanded, setExpanded] = useState(false);
+  const firstRevealedRef = useRef<HostInstance>(null);
   const prep = useMemo(
     () =>
       buildTomorrowPrep({
@@ -152,12 +154,25 @@ export function DashboardScreen() {
         theme,
         lang,
         t,
+        limit: expanded ? Infinity : TOMORROW_PREP_LIMIT,
       }),
-    [tasks.data, segments, tomorrowKey, prepPeople, theme, lang, t],
+    [tasks.data, segments, tomorrowKey, prepPeople, theme, lang, t, expanded],
   );
-  // Aus dem Objekt gelöst, damit TypeScript die Null-Prüfung bis in den
-  // `onPress`-Closure trägt.
-  const { overflowTarget } = prep;
+  // Tab verlassen klappt die Karte wieder zu; die Tab-Screens bleiben gemountet,
+  // ein bloßer Unmount-Reset griffe nicht.
+  useFocusEffect(useCallback(() => () => setExpanded(false), []));
+  // Die gedrückte „+X weitere"-Zeile verschwindet beim Aufklappen — ohne Ziel
+  // fiele der Fokus auf den Seitenanfang. Er geht auf den ersten neuen Eintrag.
+  useEffect(() => {
+    const node = firstRevealedRef.current;
+    if (!expanded || !node) return;
+    if (Platform.OS === "web") {
+      // react-native-web: die Instanz ist das DOM-Element (wie in `RadioGroup`).
+      (node as unknown as HTMLElement).focus();
+    } else {
+      AccessibilityInfo.sendAccessibilityEvent(node, "focus");
+    }
+  }, [expanded]);
   const prepPending = !hasData || !tasks.hasData;
 
   return (
@@ -342,7 +357,7 @@ export function DashboardScreen() {
       ) : (
         <Card>
           <View className="gap-1">
-            {prep.visible.map((entry) => {
+            {prep.visible.map((entry, index) => {
               // Siehe `isOptimisticEventId`: Die synthetische Id eines noch
               // nicht gespeicherten Termins führte im Detail-Screen in einen
               // rohen `22P02`-Datenbankfehler. Derselbe Guard steht in der
@@ -352,6 +367,7 @@ export function DashboardScreen() {
               return (
                 <PrepRow
                   key={entry.key}
+                  ref={index === TOMORROW_PREP_LIMIT ? firstRevealedRef : undefined}
                   title={entry.title}
                   meta={entry.meta}
                   iconName={entry.iconName}
@@ -375,9 +391,9 @@ export function DashboardScreen() {
                 />
               );
             })}
-            {overflowTarget ? (
+            {prep.overflow > 0 ? (
               <Pressable
-                onPress={() => router.push(overflowTarget)}
+                onPress={() => setExpanded(true)}
                 accessibilityRole="button"
                 accessibilityLabel={t("dash.a11y.prepMore", { count: prep.overflow })}
                 className="min-h-11 flex-row items-center justify-between border-t border-line pt-2 active:opacity-70"
@@ -385,7 +401,7 @@ export function DashboardScreen() {
                 <Text variant="caption" tone="primaryStrong">
                   {t("dash.tomorrow.more", { count: prep.overflow })}
                 </Text>
-                <Icon name="chevron-right" size={16} color={theme.inkTertiary} />
+                <Icon name="chevron-down" size={16} color={theme.inkTertiary} />
               </Pressable>
             ) : null}
           </View>
