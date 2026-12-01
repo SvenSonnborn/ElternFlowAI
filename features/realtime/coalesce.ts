@@ -31,3 +31,35 @@ export function mergeInvalidationKeys(keys: readonly QueryKey[]): QueryKey[] {
   }
   return out;
 }
+
+/**
+ * Teilt die Schlüssel eines Sammelfensters in „jetzt invalidieren“ und
+ * „zurückstellen, solange eine eigene Mutation darauf läuft“ (Spec §3).
+ *
+ * Zurückstellen statt verwerfen: Das `onSettled`-Nachladen der eigenen
+ * Mutation reicht nicht immer. Sein `select` kann vor dem Commit einer fremden
+ * Änderung gelaufen sein, deren Broadcast dann erst währenddessen ankommt —
+ * verworfen bliebe sie bis zum nächsten Laden unsichtbar. Zurückgestellt
+ * kostet sie höchstens ein zusätzliches Nachladen, und ein Nachladen mitten im
+ * Schreibvorgang kann den optimistischen Cache-Patch nicht mehr überschreiben.
+ *
+ * Im Hook ist das Prädikat `qc.isMutating({ mutationKey: key }) > 0`. TanStack
+ * vergleicht dort per Präfix in einer Richtung: Der Invalidierungsschlüssel ist
+ * der Filter und muss Präfix des `mutationKey` der Mutation sein, nicht
+ * umgekehrt. Deshalb tragen die Schreib-Hooks genau die Wurzel, die der Mapper
+ * liefert, oder einen längeren Schlüssel darunter.
+ *
+ * Reihenfolge bleibt erhalten, dedupliziert wird nicht — das erledigt der
+ * Aufrufer per {@link mergeInvalidationKeys}.
+ */
+export function splitByPendingMutations(
+  keys: readonly QueryKey[],
+  isMutating: (key: QueryKey) => boolean,
+): { now: QueryKey[]; deferred: QueryKey[] } {
+  const now: QueryKey[] = [];
+  const deferred: QueryKey[] = [];
+  for (const key of keys) {
+    (isMutating(key) ? deferred : now).push(key);
+  }
+  return { now, deferred };
+}
