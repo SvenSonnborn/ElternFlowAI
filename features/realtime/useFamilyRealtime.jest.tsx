@@ -352,6 +352,26 @@ describe("useFamilyRealtime", () => {
       expect(invalidatedKeys()).toEqual([]);
     });
 
+    it("verwirft beim Wechsel zurückgestellte Schlüssel der alten Familie", async () => {
+      const { queryClient, rerender, invalidatedKeys } = await mount();
+      await connect(channels[0]);
+      const mutation = startMutation(queryClient, mealKeys.plansRoot);
+      await deliver(channels[0], mealChange());
+      await advance(COALESCE_WINDOW_MS);
+      expect(invalidatedKeys()).toEqual([]);
+
+      mockFamilyId = "f2";
+      await rerender({});
+      await connect(channels[1]);
+      await mutation.resolve();
+
+      await send(channels[1], "e1");
+      await advance(COALESCE_WINDOW_MS);
+
+      expect(invalidatedKeys().length).toBeGreaterThan(0);
+      expect(invalidatedKeys()).not.toContainEqual(mealKeys.plansRoot);
+    });
+
     it("stellt die Frist für den neuen Kanal, auch bei gleichem Status wie zuletzt", async () => {
       const { rerender } = await mount();
       await report(channels[0], "subscribing");
