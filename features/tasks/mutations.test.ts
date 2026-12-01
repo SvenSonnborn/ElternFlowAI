@@ -129,7 +129,7 @@ describe("updateTask", () => {
     expect((error as TaskConflictError).row).toBe(theirs);
   });
 
-  test("das CAS verfehlt und die Zeile ist weg: Wurf, der auf hw.error.generic mappt", async () => {
+  test("das CAS verfehlt und die Zeile ist weg: TaskGoneError, der auf hw.notFound mappt", async () => {
     const ops = makeOps({
       updateRow: mock(() => Promise.resolve(false)),
       fetchRow: mock(() => Promise.resolve(null)),
@@ -137,11 +137,11 @@ describe("updateTask", () => {
 
     const error = await updateTask(UPDATE_VARS, ops).catch((err: unknown) => err);
 
-    expect(error).toBeInstanceOf(Error);
+    expect(error).toBeInstanceOf(TaskGoneError);
     expect(error).not.toBeInstanceOf(TaskConflictError);
     // Bewusst nicht `hw.error.staleReference` — der Key benennt ein totes Kind
     // oder einen toten Aufgabentyp, nicht die verschwundene Zeile selbst.
-    expect(mapTaskError(error)).toBe("hw.error.generic");
+    expect(mapTaskError(error)).toBe("hw.notFound");
   });
 });
 

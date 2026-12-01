@@ -168,7 +168,10 @@ export function TaskEditScreen() {
 
   function onSave() {
     const changes = toTaskChanges(state);
-    if (!changes || !taskId || !task || saving || baseVersion == null) return;
+    // `baseTask` statt der lebenden `task`: Live-Updates können die Zeile
+    // entfernen, während das Formular offen ist. Der Server soll das melden
+    // (`TaskGoneError` → `hw.notFound`), nicht ein stilles Zurückkehren.
+    if (!changes || !taskId || !baseTask || saving || baseVersion == null) return;
     Keyboard.dismiss();
     submit({ taskId, changes, baseVersion });
   }
@@ -391,7 +394,9 @@ export function TaskEditScreen() {
     // schiebt `task.updated_at` weiter, ohne dass der Nutzer etwas davon
     // sieht — das CAS träfe dann anstandslos und prüfte genau die
     // Fremdänderung nicht, gegen die es gebaut ist.
-    if (!taskId || !task || baseVersion == null) return;
+    // `baseTask` statt der lebenden `task`, wie in `onSave`: eine fremd
+    // gelöschte Zeile meldet der Server, die Absicht „löschen" bleibt gültig.
+    if (!taskId || !baseTask || baseVersion == null) return;
     const confirmed = await confirmDestructive({
       title: t("hw.delete.confirmTitle"),
       body: t("hw.delete.confirmBody"),
@@ -406,7 +411,7 @@ export function TaskEditScreen() {
       kind: "task",
       target: { taskId },
       title: t("hw.delete.undoTitle"),
-      message: task.title,
+      message: baseTask.title,
       run: () => deleteMutation.mutateAsync({ taskId, baseVersion }),
       errorTitle: t("hw.delete.error"),
       formatError: (err) => t(mapTaskError(err)),

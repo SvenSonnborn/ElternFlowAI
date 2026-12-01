@@ -234,11 +234,10 @@ export async function updateTask(vars: UpdateTaskVars, deps: TaskOps): Promise<v
   // Null Zeilen heißt eines von zwei Dingen. Erst *jetzt* wird gelesen.
   const current = await deps.fetchRow(vars.taskId);
   if (!current) {
-    // `hw.error.staleReference` names a stale *child or task type* reference
-    // specifically — using it here (the task row itself is gone) would
-    // misdescribe the failure. A plain Error falls through mapTaskError's
-    // classification to `hw.error.generic`, which is the closer fit.
-    throw new Error("Task no longer exists");
+    // Zeile weg ergibt `TaskGoneError` und damit `hw.notFound`, wie bei
+    // Abhaken und Löschen. `hw.error.staleReference` meint ein Kind oder
+    // einen Aufgabentyp und passt deshalb nicht.
+    throw new TaskGoneError();
   }
   throw new TaskConflictError(current);
 }

@@ -111,6 +111,18 @@ async function foreignRefetch(queryClient: ReturnType<typeof seededClient>) {
   expect(lists[0].getObserversCount()).toBeGreaterThan(0);
 }
 
+/** Entfernt die Zeile aus der beobachteten Liste, wie ein Live-Update nach fremdem Löschen. */
+async function foreignDelete(queryClient: ReturnType<typeof seededClient>) {
+  let updated: ReturnType<typeof queryClient.setQueriesData> = [];
+  await act(() => {
+    updated = queryClient.setQueriesData({ queryKey: taskKeys.familyRoot }, []);
+  });
+  expect(updated).toHaveLength(1);
+  const lists = queryClient.getQueryCache().findAll({ queryKey: taskKeys.familyRoot });
+  expect(lists).toHaveLength(1);
+  expect(lists[0].getObserversCount()).toBeGreaterThan(0);
+}
+
 function savedVars(): SaveVars {
   expect(mockUpdateTask).toHaveBeenCalledTimes(1);
   return mockUpdateTask.mock.calls[0][0] as SaveVars;
@@ -193,6 +205,28 @@ describe("TaskEditScreen: baseVersion bleibt die der Hydration", () => {
     const vars = deletedVars();
     expect(vars).toEqual({ taskId: "t1", baseVersion: taskA.updated_at });
     expect(vars.baseVersion).not.toBe(taskB.updated_at);
+  });
+
+  it("Speichern, nachdem die Aufgabe fremd gelöscht wurde: geht trotzdem zum Server", async () => {
+    const queryClient = seededClient();
+    await renderScreen(<TaskEditScreen />, { queryClient });
+    await foreignDelete(queryClient);
+
+    await fireEvent.press(screen.getByRole("button", { name: i18n.t("hw.edit.save") }));
+
+    const vars = savedVars();
+    expect(vars.taskId).toBe("t1");
+    expect(vars.baseVersion).toBe(taskA.updated_at);
+  });
+
+  it("Löschen, nachdem die Aufgabe fremd gelöscht wurde: geht trotzdem zum Server", async () => {
+    const queryClient = seededClient();
+    await renderScreen(<TaskEditScreen />, { queryClient });
+    await foreignDelete(queryClient);
+
+    await confirmDeleteAndRun();
+
+    expect(deletedVars()).toEqual({ taskId: "t1", baseVersion: taskA.updated_at });
   });
 });
 
