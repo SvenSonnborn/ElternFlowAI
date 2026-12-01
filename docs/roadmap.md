@@ -27,7 +27,6 @@ entscheiden oder besorgen müssen, um sie zu entblocken.
 
 | Schritt                                                                               | Aufwand | Vorher nötig                                       |
 | ------------------------------------------------------------------------------------- | ------- | -------------------------------------------------- |
-| [8. Live-Sync des Essensplans](#8-live-sync-des-essensplans)                          | L       | —                                                  |
 | [9. Werkzeug und Renovate](#9-werkzeug-und-renovate)                                  | S–M     | —                                                  |
 | [10. Geräte-Runde iOS und Android](#10-geräte-runde-ios-und-android)                  | M       | —                                                  |
 | [11. E2E-Lauf mit Konto](#11-e2e-lauf-mit-konto)                                      | L       | —                                                  |
@@ -60,13 +59,6 @@ entscheiden oder besorgen müssen, um sie zu entblocken.
 Kein Blocker. Jeder Schritt ist ein eigener Branch; die Reihenfolge folgt dem Schaden, den der
 offene Punkt heute anrichten kann.
 
-### 8. Live-Sync des Essensplans
-
-**L** · Zwei-Client-Durchgang nach dem Vorbild des Kalenders ([ADR-030](./decision-log.md)).
-
-- [Essen](./TODO.md#essen--meal-planner-daten-layer-v1)
-  - Kein Live-Sync des Essensplans
-
 ### 9. Werkzeug und Renovate
 
 **S–M** · Mehrere kleine Commits in einem Branch; jeder spätere Schritt profitiert davon.
@@ -83,6 +75,8 @@ offene Punkt heute anrichten kann.
   - Tests hängen an der Leserzone
 - [Calendar Optimistic UI](./TODO.md#calendar-optimistic-ui-siehe-adr-027)
   - `features/calendar/hooks.ts` ist unter `bun test` nicht ladbar
+- [Aufgaben](./TODO.md#aufgaben--tasks-daten-layer-v1)
+  - Zwei schnelle Aufgaben-Schreibzugriffe lassen den Haken kurz flackern
 
 ### 10. Geräte-Runde iOS und Android
 
@@ -186,6 +180,7 @@ sie nicht.
   - Die neuen Undo-Copy-Keys fehlen in `docs/COPY.md`
 - [Realtime](./TODO.md#realtime-siehe-adr-030)
   - Der Debug-Screen steht nicht in `docs/COPY.md`
+  - 🎨 Essen und Aufgaben laden live nach, zeigen aber keinen `<SyncNotice />`
 - [Weitere](./TODO.md#weitere-out-of-scope-items)
   - Die EN-Fassung der Sample-Copy ist von uns, nicht vom Designer
 

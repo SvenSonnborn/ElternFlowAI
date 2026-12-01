@@ -159,6 +159,7 @@ Wie Kalender, Realtime und Konflikterkennung zusammenspielen, beschreibt [docs/a
 - **Der Vertrag von `event_exceptions.override`** lebt in [features/calendar/override.ts](features/calendar/override.ts) — dort erweitern, nicht daneben ([ADR-035](docs/decision-log.md)).
 - **Eine neue Familien-Query trägt `enabled: useIsSignedIn()`** aus `@/features/auth/session` (nicht aus dem Barrel), sonst fragt sie ohne Sitzung anonym ab und bleibt im `42501`-Fehler ([ADR-059](docs/decision-log.md)).
 - **Realtime läuft über Broadcast** auf dem privaten Topic `family:<familyId>`, nicht über die Publikation `supabase_realtime`; der eine Mountpunkt ist `useFamilyRealtime()` ([ADR-030](docs/decision-log.md)).
+- **Eine Mutation, die eine Familien-Query per Cache-Patch ändert, trägt deren Wurzel als `mutationKey`** (`mealKeys.plansRoot`, `taskKeys.familyRoot`), sonst überschreibt ein Live-Update ihre sofortige Anzeige ([ADR-065](docs/decision-log.md)).
 
 ## MCP-Server
 
