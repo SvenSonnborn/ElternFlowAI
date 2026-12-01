@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 
 import { calendarKeys } from "@/features/calendar/queries";
+import { mealKeys } from "@/features/meals/queries";
+import { taskKeys } from "@/features/tasks/keys";
 
 import type { FamilyChange } from "./normalize";
 
@@ -37,13 +39,35 @@ describe("invalidationKeysFor", () => {
   });
 
   test("Änderungen fremder Tabellen fallen heraus", () => {
-    expect(invalidationKeysFor([change("tasks", "task-1")])).toEqual([]);
+    expect(invalidationKeysFor([change("reminders", "rem-1")])).toEqual([]);
+  });
+
+  test("ein gemischtes Fenster aus allen vier Tabellen", () => {
+    const keys = invalidationKeysFor([
+      change("events", "e1"),
+      change("event_exceptions", "exc-1", "e1"),
+      change("meal_plan_entries", "m1"),
+      change("meal_plan_entries", "m2"),
+      change("tasks", "t1"),
+      change("tasks", "t2"),
+    ]);
+    expect(keys).toEqual([
+      calendarKeys.eventsRoot,
+      calendarKeys.one("e1"),
+      mealKeys.plansRoot,
+      taskKeys.familyRoot,
+    ]);
   });
 });
 
 describe("reconnectInvalidationKeys", () => {
-  test("deckt beide Kalender-Wurzeln ab, aber nicht types oder reminders", () => {
+  test("deckt die Wurzeln von Kalender, Essensplan und Aufgaben ab, aber nicht types oder reminders", () => {
     const keys = reconnectInvalidationKeys();
-    expect(keys).toEqual([calendarKeys.eventsRoot, calendarKeys.oneRoot]);
+    expect(keys).toEqual([
+      calendarKeys.eventsRoot,
+      calendarKeys.oneRoot,
+      mealKeys.plansRoot,
+      taskKeys.familyRoot,
+    ]);
   });
 });

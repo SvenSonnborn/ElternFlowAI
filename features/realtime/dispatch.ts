@@ -9,19 +9,30 @@
  * Änderung veraltet, weiß nur das besitzende Feature. Die Alternative — eine
  * Registry, bei der jedes Feature sich beim Modul-Laden anmeldet — wäre ein
  * impliziter Seiteneffekt beim Import und in Tests schwerer zu fassen als
- * dieser explizite Aufruf. Aufgaben oder Essen anzuschließen heißt: eine Zeile
- * mehr in `MAPPERS`.
+ * dieser explizite Aufruf.
+ *
+ * Jeder Mapper-Schlüssel muss gleich der `mutationKey`-Wurzel der eigenen
+ * Mutationen oder ein Präfix davon sein, sonst greift die Rückstellung
+ * eigener Echos nicht (Spec §3).
  */
 import type { QueryKey } from "@tanstack/react-query";
 
 import { calendarKeys } from "@/features/calendar/queries";
 import { calendarInvalidationKeys } from "@/features/calendar/realtimeKeys";
+import { mealKeys } from "@/features/meals/queries";
+import { mealPlanInvalidationKeys } from "@/features/meals/realtimeKeys";
+import { taskKeys } from "@/features/tasks/keys";
+import { taskInvalidationKeys } from "@/features/tasks/realtimeKeys";
 
 import type { FamilyChange } from "./normalize";
 
 import { mergeInvalidationKeys } from "./coalesce";
 
-const MAPPERS: ((change: FamilyChange) => QueryKey[])[] = [calendarInvalidationKeys];
+const MAPPERS: ((change: FamilyChange) => QueryKey[])[] = [
+  calendarInvalidationKeys,
+  mealPlanInvalidationKeys,
+  taskInvalidationKeys,
+];
 
 /**
  * Fasst ein Sammelfenster eingehender Änderungen zu den Query-Keys zusammen,
@@ -40,5 +51,10 @@ export function invalidationKeysFor(changes: readonly FamilyChange[]): QueryKey[
  * und ausdrücklich nicht `calendarKeys.all`.
  */
 export function reconnectInvalidationKeys(): QueryKey[] {
-  return mergeInvalidationKeys([calendarKeys.eventsRoot, calendarKeys.oneRoot]);
+  return mergeInvalidationKeys([
+    calendarKeys.eventsRoot,
+    calendarKeys.oneRoot,
+    mealKeys.plansRoot,
+    taskKeys.familyRoot,
+  ]);
 }
