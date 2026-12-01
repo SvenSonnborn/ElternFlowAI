@@ -217,8 +217,7 @@ mit passendem `mutationKey` läuft — im Sammelfenster wie nach dem
 Wiederverbinden, ohne Obergrenze. Die Aufteilung ist die reine Funktion
 `splitByPendingMutations` in [coalesce.ts](../features/realtime/coalesce.ts).
 Kalender-Mutationen haben keinen `mutationKey` und werden nie zurückgehalten
-(siehe [ADR-065](./decision-log.md)). Nur Kalender und Dashboard zeigen
-`<SyncNotice />`.
+(siehe [ADR-065](./decision-log.md)).
 
 ## Schreibpfad Kalender
 

@@ -10,11 +10,11 @@ import { mealKeys } from "./queries";
  * Die Wurzel `plansRoot` statt der Woche der Zeile: Eine Verschiebung wechselt
  * die Woche, und ein DELETE trägt nur die alte Zeile — die Wochen-Zuordnung
  * wäre Rechnerei für nichts, offene Wochen laden ohnehin nur, wenn sichtbar
- * (Spec §2). Nicht `mealKeys.all`: Das zöge den langlebigen Rezept-Cache mit.
+ * (ADR-065). Nicht `mealKeys.all`: Das zöge den langlebigen Rezept-Cache mit.
  *
  * Der Schlüssel muss gleich der `mutationKey`-Wurzel der Plan-Mutationen oder
  * ein Präfix davon sein, sonst greift die Rückstellung eigener Echos nicht
- * (Spec §3).
+ * (ADR-065).
  */
 export function mealPlanInvalidationKeys(change: FamilyChange): QueryKey[] {
   return change.table === "meal_plan_entries" ? [mealKeys.plansRoot] : [];

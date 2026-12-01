@@ -14,7 +14,7 @@ import { taskKeys } from "./keys";
  *
  * Der Schlüssel muss gleich der `mutationKey`-Wurzel der Aufgaben-Mutationen
  * oder ein Präfix davon sein, sonst greift die Rückstellung eigener Echos
- * nicht (Spec §3).
+ * nicht (ADR-065).
  */
 export function taskInvalidationKeys(change: FamilyChange): QueryKey[] {
   return change.table === "tasks" ? [taskKeys.familyRoot] : [];
