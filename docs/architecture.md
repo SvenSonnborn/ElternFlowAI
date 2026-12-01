@@ -188,7 +188,7 @@ fehlt (siehe [docs/TODO.md](./TODO.md)).
 
 ## Realtime
 
-Änderungen an `events` und `event_exceptions` gehen **nicht** mehr über die
+Änderungen an `events`, `event_exceptions`, `meal_plan_entries` und `tasks` gehen **nicht** über die
 Publikation `supabase_realtime`, sondern über _Broadcast from Database_: Ein
 `after`-Trigger ruft `realtime.broadcast_changes()` auf das private Topic
 `family:<familyId>`, autorisiert durch eine RLS-Policy auf `realtime.messages`
@@ -205,6 +205,20 @@ kein Feature, allein `dispatch.ts` bildet Änderungen auf Query-Keys ab.
 und invalidiert dann gebündelt. Nach einem Verbindungsverlust lädt es den
 Zustand nach (verpasste Broadcasts kommen nicht nach); hält der Verlust über
 zehn Sekunden an, zeigen Kalender und Dashboard `<SyncNotice />`.
+
+Die Zuordnung Tabelle → Query-Key liegt je Feature in einem Mapper
+(`features/{calendar,meals,tasks}/realtimeKeys.ts`); Essen und Aufgaben
+invalidieren ihre Wurzel (`mealKeys.plansRoot`, `taskKeys.familyRoot`), nicht
+eine Woche oder `taskKeys.all`. Beide patchen den Query-Cache optimistisch, ein
+Nachladen mitten im Schreibvorgang würde den Patch überschreiben: Darum trägt
+jeder Schreib-Hook dieser Features die Wurzel als `mutationKey`, und
+`useFamilyRealtime` stellt einen Schlüssel zurück, solange eine eigene Mutation
+mit passendem `mutationKey` läuft — im Sammelfenster wie nach dem
+Wiederverbinden, ohne Obergrenze. Die Aufteilung ist die reine Funktion
+`splitByPendingMutations` in [coalesce.ts](../features/realtime/coalesce.ts).
+Kalender-Mutationen haben keinen `mutationKey` und werden nie zurückgehalten
+(siehe [ADR-065](./decision-log.md)). Nur Kalender und Dashboard zeigen
+`<SyncNotice />`.
 
 ## Schreibpfad Kalender
 

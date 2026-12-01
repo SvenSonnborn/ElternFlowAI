@@ -86,11 +86,13 @@ features/                Cross-cutting feature logic
 ├─ tasks/                Queries · Mutations · Filter · Stats · Pending-Deletes
 │                        · mutations.ts (TaskOps-Schnitt, reine updateTask/deleteTask: CAS beim Speichern, ADR-036; `delete_task` beim Löschen, ADR-044)
 │                        · conflict.ts (Feldvergleich, ADR-031)
+│                        · keys.ts (`taskKeys`, ohne Importe — ladbar unter `bun test`, ADR-065) · realtimeKeys.ts (Änderung → Query-Keys, ADR-065)
 ├─ children/             Kinderprofile
 ├─ meals/                Meal-Planner-Daten-Layer (Queries · JSONB-Normalisierung · Wochenlogik
 │                        · Ausweichgericht-Auswahl)
 │                        · mutations.ts (MealOps-Schnitt, Schutz über die gesehene `recipe_id`, ADR-043)
 │                        · useMealMutations.ts (Hooks mit Wochen-Patch) · planningSteps.ts (Dialog-Abfolge)
+│                        · realtimeKeys.ts (Änderung → Query-Keys, ADR-065)
 │  └─ allergens/         EU-14-Vokabular · DE/EN-Begriffslisten · Zutaten-Klassifizierer · Urteil (ADR-014)
 ├─ shared/               Feature-übergreifende Hooks + Typen (useToday · Translate
 │                        · pendingDeletes — verzögerte Löschungen mit Undo-Fenster)

@@ -141,6 +141,19 @@ reviews:
         Fehlschlag ab. Flagge Assertions, die nur Rückgabewerte prüfen, wo
         es um die Wirkung in der Datenbank geht.
 
+    # --- Datenschicht: Live-Sync ---
+    - path: "features/**/*.ts"
+      instructions: >-
+        Eine Mutation, die eine Familien-Query per Cache-Patch ändert
+        (`onMutate` mit `setQueryData`), muss deren Wurzel als `mutationKey`
+        tragen (`mealKeys.plansRoot`, `taskKeys.familyRoot`), sonst überschreibt
+        ein Live-Update vom Familien-Topic ihre sofortige Anzeige. Die Prüfung
+        in `useFamilyRealtime` vergleicht per Präfix: der Invalidierungsschlüssel
+        des Mappers muss Präfix des `mutationKey` sein, nicht umgekehrt. Flagge
+        neue Schreib-Hooks in `features/meals` und `features/tasks` ohne
+        `mutationKey` (ADR-065). Kalender-Mutationen tragen keinen, ihre
+        Anzeige läuft über ein Overlay.
+
     # --- Doku-Disziplin ---
     - path: "docs/decision-log.md"
       instructions: >-
