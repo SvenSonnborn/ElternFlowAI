@@ -93,13 +93,15 @@ select bag_eq(
 );
 
 -- Beleg, dass der Zweig für event_exceptions weiter über event_id nachschlägt. Der Seed hat
--- die Exception angelegt (INSERT) und Nachrichten dazu hinterlassen; gezählt wird nur das UPDATE.
+-- die Exception angelegt (INSERT) und Nachrichten dazu hinterlassen; gezählt wird nur das UPDATE
+-- dieser Transaktion (`inserted_at` ist `timestamp` ohne Zone, `now()` der Transaktionsbeginn).
 select bag_eq(
   $$ select m.topic, m.event, m.payload ->> 'table'
      from realtime.messages m
      where coalesce(m.payload -> 'record' ->> 'id', m.payload -> 'old_record' ->> 'id')
            = 'd1d1d1d1-0000-4000-8000-000000000001'
-       and m.event = 'UPDATE' $$,
+       and m.event = 'UPDATE'
+       and m.inserted_at >= now()::timestamp $$,
   $$ values ('family:f1f1f1f1-0000-4000-8000-000000000001'::text, 'UPDATE'::text, 'event_exceptions'::text) $$,
   'event_exceptions: UPDATE → Nachricht auf family:<id> über den Lookup per event_id'
 );
