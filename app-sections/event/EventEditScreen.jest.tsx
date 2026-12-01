@@ -877,12 +877,7 @@ describe("EventEditScreen: Datumsformat folgt der Sprache", () => {
     expect(startDateButton("Do., 1. Okt. 2026")).toBeTruthy();
   });
 
-  /**
-   * Fremd verschoben auf 13:00; der Nutzer ändert nur den Titel. Nur eine
-   * Stunde nach dem Original, damit beide Starts in jeder Leserzone (außer
-   * UTC−9) am selben Berliner Tag liegen: Der Konflikt-Dialog sucht die fremde
-   * Occurrence über ihren `occurrenceKey`.
-   */
+  /** Fremd verschoben auf 13:00; der Nutzer ändert nur den Titel. */
   async function conflictOnStart(language: "de" | "en") {
     const theirs: EventWithRelations = {
       ...localEvent,
@@ -908,5 +903,46 @@ describe("EventEditScreen: Datumsformat folgt der Sprache", () => {
     const rows = await conflictOnStart("de");
     const start = rows.find((row) => row.label === i18n.t("cal.edit.fieldStart"));
     expect(start?.theirs).toContain("Do., 1. Okt. 2026, 13:00");
+  });
+});
+
+describe("EventEditScreen: Konflikt an einem fremd verschobenen Einzeltermin", () => {
+  beforeEach(() => {
+    mockUpdateEvent.mockReset();
+    mockNavState = stackedOverDetail();
+    useConflictStore.setState({ queue: [] });
+  });
+
+  /**
+   * Die andere Seite schiebt den Termin um einen Tag, der Nutzer ändert nur
+   * den Titel. Mit dem Starttag wandert auch der `occurrenceKey` — die
+   * einzige Occurrence muss trotzdem als fremde Fassung erscheinen, nicht als
+   * Absage. Ortszeiten, damit die erwartete Zeile in jeder Leserzone gilt.
+   */
+  it("zeigt den neuen Starttag als fremde Fassung", async () => {
+    const mine: EventWithRelations = {
+      ...versionA,
+      start_at: new Date(2026, 9, 1, 12, 0).toISOString(),
+      end_at: new Date(2026, 9, 1, 13, 0).toISOString(),
+    };
+    const theirs: EventWithRelations = {
+      ...mine,
+      start_at: new Date(2026, 9, 2, 12, 0).toISOString(),
+      end_at: new Date(2026, 9, 2, 13, 0).toISOString(),
+      updated_at: "2026-10-01T09:00:00.000Z",
+    };
+    mockUpdateEvent.mockRejectedValueOnce(new EventConflictError(theirs));
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(calendarKeys.one("e1"), mine);
+    await renderScreen(<EventEditScreen />, { queryClient });
+
+    await fireEvent.changeText(screen.getByLabelText(i18n.t("cal.edit.fieldTitle")), "Neu");
+    await fireEvent.press(screen.getByRole("button", { name: i18n.t("cal.edit.save") }));
+    await waitFor(() => expect(useConflictStore.getState().queue).toHaveLength(1));
+
+    const start = useConflictStore
+      .getState()
+      .queue[0].rows.find((row) => row.label === i18n.t("cal.edit.fieldStart"));
+    expect(start?.theirs).toContain("Fr., 2. Okt. 2026, 12:00");
   });
 });

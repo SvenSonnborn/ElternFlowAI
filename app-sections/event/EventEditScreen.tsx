@@ -29,6 +29,7 @@ import {
   mapEventError,
   occurrenceVersion,
   parseRecurrenceCount,
+  pickOccurrence,
   pickRuleOccurrence,
   rangeFieldLabelKey,
   toAllDayRange,
@@ -496,12 +497,13 @@ export function EventEditScreen() {
       // Wochentag-Anker der fremden Regel (`ruleAnchor`, in beiden Zweigen
       // unten).
       const expanded = expandEvents([row], windowStart, windowEnd, theme);
-      // Match auf `occurrenceKey`: Nur der Schlüssel identifiziert dieselbe
-      // Occurrence zuverlässig, wenn eine Verschiebung ihn vom aufgelösten
-      // Anzeigedatum hat auseinanderlaufen lassen (ADR-034) — derselbe Grund
-      // wie bei `pickOccurrence` (`features/calendar/eventWindow.ts`).
-      const theirs: CalendarOccurrence | null =
-        expanded.find((o) => o.occurrenceKey === vars.occurrenceKey) ?? null;
+      // Dieselbe Auswahl wie beim Öffnen (`useEvent`): In einer Serie zählt
+      // nur der Treffer auf `occurrenceKey`, weil eine Verschiebung ihn vom
+      // aufgelösten Anzeigedatum hat auseinanderlaufen lassen (ADR-034). Ein
+      // Einzeltermin hat genau eine Occurrence; verschiebt die andere Seite
+      // ihn auf einen anderen Tag, wandert sein Schlüssel mit, und ein
+      // Schlüsselvergleich hielte ihn für abgesagt.
+      const theirs: CalendarOccurrence | null = pickOccurrence(expanded, vars.occurrenceKey);
       // Unter „Alle" schreibt `vars.changes` die Werte des Masters
       // (`seriesChanges`), nicht die der geöffneten Occurrence. Verglichen wird
       // dann auf derselben Seite: die eingefrorene Regel-Occurrence gegen die
