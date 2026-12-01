@@ -29,7 +29,7 @@ import { mealKeys } from "./queries";
 /**
  * Jeder Schreib-Hook dieser Datei trägt `mutationKey: mealKeys.plansRoot`:
  * Live-Updates warten, solange eine Mutation mit dieser Wurzel läuft, sonst
- * überschriebe ein Nachladen den optimistischen Stand (Spec §3). Ein neuer
+ * überschriebe ein Nachladen den optimistischen Stand (ADR-065). Ein neuer
  * Hook braucht dieselbe Zeile.
  *
  * Zurückgegeben, nicht abgefeuert: `isPending` fällt erst, wenn die

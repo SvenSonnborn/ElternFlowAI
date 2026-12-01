@@ -86,7 +86,7 @@ function restoreTaskCaches(qc: QueryClient, snapshot: TasksSnapshot | undefined)
 /**
  * Jeder Schreib-Hook dieser Datei trägt `mutationKey: taskKeys.familyRoot`:
  * Live-Updates warten, solange eine Mutation mit dieser Wurzel läuft, sonst
- * überschriebe ein Nachladen den optimistischen Stand (Spec §3). Ein neuer
+ * überschriebe ein Nachladen den optimistischen Stand (ADR-065). Ein neuer
  * Hook braucht dieselbe Zeile.
  *
  * Returned, not fired-and-forgotten: React Query keeps the mutation pending
@@ -226,6 +226,9 @@ export function createSupabaseTaskOps(client: SupabaseClient<Database>): TaskOps
  * ein Pre-Flight kostete einen Roundtrip pro Speichern. Gelesen wird erst,
  * **wenn** das CAS verfehlt — im Normalfall kostet der Guard damit keinen
  * zusätzlichen Roundtrip (ADR-031).
+ *
+ * Ist die Zeile nach dem verfehlten CAS weg, wirft das `TaskGoneError` (→
+ * `hw.notFound`); anders als bei `deleteTask`, wo „weg“ als Erfolg zählt.
  */
 export async function updateTask(vars: UpdateTaskVars, deps: TaskOps): Promise<void> {
   const hit = await deps.updateRow(vars.taskId, vars.changes, vars.baseVersion);

@@ -34,7 +34,7 @@ export function mergeInvalidationKeys(keys: readonly QueryKey[]): QueryKey[] {
 
 /**
  * Teilt die Schlüssel eines Sammelfensters in „jetzt invalidieren“ und
- * „zurückstellen, solange eine eigene Mutation darauf läuft“ (Spec §3).
+ * „zurückstellen, solange eine eigene Mutation darauf läuft“ (ADR-065).
  *
  * Zurückstellen statt verwerfen: Das `onSettled`-Nachladen der eigenen
  * Mutation reicht nicht immer. Sein `select` kann vor dem Commit einer fremden

@@ -13,7 +13,7 @@
  *
  * Jeder Mapper-Schlüssel muss gleich der `mutationKey`-Wurzel der eigenen
  * Mutationen oder ein Präfix davon sein, sonst greift die Rückstellung
- * eigener Echos nicht (Spec §3).
+ * eigener Echos nicht (ADR-065).
  */
 import type { QueryKey } from "@tanstack/react-query";
 

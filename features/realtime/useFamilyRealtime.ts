@@ -31,7 +31,7 @@ import { subscribeToFamilyChanges } from "./subscribe";
  * stellen, den `<SyncNotice />` anzeigt, und einen Schlüssel zurückstellen,
  * solange eine eigene Mutation mit passendem `mutationKey` läuft — sonst
  * überschriebe ein Nachladen mitten im Schreibvorgang deren optimistischen
- * Cache-Patch (Spec §3).
+ * Cache-Patch (ADR-065).
  */
 export function useFamilyRealtime(): void {
   const qc = useQueryClient();
@@ -84,7 +84,7 @@ export function useFamilyRealtime(): void {
     // Nachladen nach einer Unterbrechung. Was zurückbleibt, prüft das nächste
     // Fenster erneut — über denselben `flushTimer`, also nur, solange eine
     // eigene Mutation läuft, und ohne Obergrenze: Auch eine pausierte Mutation
-    // hält zurück, eine Frist brächte das Flackern zurück (Spec §3).
+    // hält zurück, eine Frist brächte das Flackern zurück (ADR-065).
     const release = (keys: QueryKey[]) => {
       const { now, deferred: rest } = splitByPendingMutations(
         mergeInvalidationKeys([...deferred.current, ...keys]),
