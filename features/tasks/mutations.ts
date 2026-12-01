@@ -84,6 +84,11 @@ function restoreTaskCaches(qc: QueryClient, snapshot: TasksSnapshot | undefined)
 }
 
 /**
+ * Jeder Schreib-Hook dieser Datei trägt `mutationKey: taskKeys.familyRoot`:
+ * Live-Updates warten, solange eine Mutation mit dieser Wurzel läuft, sonst
+ * überschriebe ein Nachladen den optimistischen Stand (Spec §3). Ein neuer
+ * Hook braucht dieselbe Zeile.
+ *
  * Returned, not fired-and-forgotten: React Query keeps the mutation pending
  * until the promise settles, so `isPending` only drops once the refetched rows
  * are in. Otherwise a screen would flip out of its saving state and then jump
@@ -308,6 +313,7 @@ export function useCreateTask() {
   const { data: parent } = useCurrentParent();
 
   return useMutation({
+    mutationKey: taskKeys.familyRoot,
     mutationFn: async (vars: CreateTaskVars): Promise<TaskRow> => {
       if (!parent) throw new MissingParentError();
 
@@ -337,6 +343,7 @@ export function useUpdateTask() {
   const qc = useQueryClient();
 
   return useMutation({
+    mutationKey: taskKeys.familyRoot,
     mutationFn: (vars: UpdateTaskVars) => updateTask(vars, createSupabaseTaskOps(supabase)),
     onMutate: (vars) => {
       const types = qc.getQueryData<TaskTypeRow[]>(taskKeys.types);
@@ -351,6 +358,7 @@ export function useDeleteTask() {
   const qc = useQueryClient();
 
   return useMutation({
+    mutationKey: taskKeys.familyRoot,
     mutationFn: (vars: DeleteTaskVars) => deleteTask(vars, createSupabaseTaskOps(supabase)),
     onMutate: (vars) => patchTaskCaches(qc, (tasks) => applyDelete(tasks, vars.taskId)),
     onError: (_err, _vars, snapshot) => restoreTaskCaches(qc, snapshot),
@@ -373,6 +381,7 @@ export function useToggleTaskDone() {
   const { data: parent } = useCurrentParent();
 
   return useMutation({
+    mutationKey: taskKeys.familyRoot,
     mutationFn: async (vars: ToggleTaskDoneVars): Promise<void> => {
       if (!parent) throw new MissingParentError();
 

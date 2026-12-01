@@ -27,6 +27,11 @@ import {
 import { mealKeys } from "./queries";
 
 /**
+ * Jeder Schreib-Hook dieser Datei trägt `mutationKey: mealKeys.plansRoot`:
+ * Live-Updates warten, solange eine Mutation mit dieser Wurzel läuft, sonst
+ * überschriebe ein Nachladen den optimistischen Stand (Spec §3). Ein neuer
+ * Hook braucht dieselbe Zeile.
+ *
  * Zurückgegeben, nicht abgefeuert: `isPending` fällt erst, wenn die
  * nachgeladenen Zeilen da sind, sonst spränge der Screen nach dem Speichern
  * noch einmal um.
@@ -52,6 +57,7 @@ export function usePlanMeal() {
   const { data: parent } = useCurrentParent();
 
   return useMutation({
+    mutationKey: mealKeys.plansRoot,
     mutationFn: (vars: PlanMealVars): Promise<MealPlanEntryWithRecipe> => {
       if (!parent) return Promise.reject(new MissingParentError());
       return planMeal(vars, parent, createSupabaseMealOps(supabase));
@@ -74,6 +80,7 @@ export function useReplaceMeal() {
   const { data: parent } = useCurrentParent();
 
   return useMutation({
+    mutationKey: mealKeys.plansRoot,
     mutationFn: (vars: ReplaceMealVars): Promise<void> => {
       if (!parent) return Promise.reject(new MissingParentError());
       return replaceMeal(vars, parent, createSupabaseMealOps(supabase));
@@ -98,6 +105,7 @@ export function useRemoveMeal() {
   const qc = useQueryClient();
 
   return useMutation({
+    mutationKey: mealKeys.plansRoot,
     mutationFn: (vars: RemoveMealVars): Promise<void> =>
       removeMeal(vars, createSupabaseMealOps(supabase)),
     onMutate: (vars) =>
