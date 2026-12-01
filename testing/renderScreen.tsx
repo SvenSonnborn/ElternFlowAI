@@ -35,7 +35,9 @@ export function createTestQueryClient(): QueryClient {
     }),
     defaultOptions: {
       queries: { retry: false, staleTime: Infinity, gcTime: Infinity },
-      mutations: { retry: false },
+      // Ohne `gcTime: Infinity` startet jede Mutation einen 5-Minuten-GC-Timer und
+      // hält einen Einzellauf von jest offen ("keine offenen Timer", jest.setup.ts).
+      mutations: { retry: false, gcTime: Infinity },
     },
   });
 }

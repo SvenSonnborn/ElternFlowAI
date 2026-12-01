@@ -44,6 +44,10 @@ describe("renderScreen", () => {
       staleTime: Infinity,
       gcTime: Infinity,
     });
+    expect(a.queryClient.getDefaultOptions().mutations).toMatchObject({
+      retry: false,
+      gcTime: Infinity,
+    });
   });
 
   it("lässt jeden Supabase-Zugriff laut scheitern", () => {
