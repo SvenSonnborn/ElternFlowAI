@@ -1,9 +1,12 @@
+import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
-import { QueryClientProvider } from "@tanstack/react-query";
+import { MutationObserver, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook } from "@testing-library/react-native";
 
 import { calendarKeys } from "@/features/calendar/queries";
+import { mealKeys } from "@/features/meals/queries";
+import { taskKeys } from "@/features/tasks/keys";
 import { createTestQueryClient } from "@/testing/renderScreen";
 
 import type { FamilyChange } from "./normalize";
@@ -64,7 +67,7 @@ async function mount() {
     ),
   });
   const invalidatedKeys = () => invalidate.mock.calls.map(([filters]) => filters?.queryKey);
-  return { ...view, invalidatedKeys };
+  return { ...view, queryClient, invalidatedKeys };
 }
 
 /** Schließt den Aufbau des Kanals ab und meldet ihn als abonniert. */
@@ -78,7 +81,11 @@ async function report(channel: FakeChannel | undefined, status: RealtimeStatus) 
 }
 
 async function send(channel: FakeChannel | undefined, rowId: string) {
-  await act(() => channel?.args.onChange(eventChange(rowId)));
+  await deliver(channel, eventChange(rowId));
+}
+
+async function deliver(channel: FakeChannel | undefined, change: FamilyChange) {
+  await act(() => channel?.args.onChange(change));
 }
 
 async function advance(ms: number) {
@@ -87,6 +94,59 @@ async function advance(ms: number) {
 
 function eventChange(rowId: string): FamilyChange {
   return { table: "events", type: "UPDATE", rowId, record: null, oldRecord: null, receivedAt: 0 };
+}
+
+function mealChange(): FamilyChange {
+  return {
+    table: "meal_plan_entries",
+    type: "UPDATE",
+    rowId: "m1",
+    record: null,
+    oldRecord: null,
+    receivedAt: 0,
+  };
+}
+
+function taskChange(): FamilyChange {
+  return {
+    table: "tasks",
+    type: "UPDATE",
+    rowId: "t1",
+    record: null,
+    oldRecord: null,
+    receivedAt: 0,
+  };
+}
+
+/**
+ * Startet eine Mutation, die läuft, bis der Test sie abschließt — so, wie ein
+ * Schreib-Hook mit `mutationKey` sie stellt. Der Hook sieht sie nur über
+ * `isMutating`, also braucht es keinen Hook, nur den Cache. `pending` ist sie
+ * gleich nach `mutate()`: TanStack setzt den Status synchron.
+ */
+function startMutation(queryClient: QueryClient, mutationKey: QueryKey) {
+  let resolve: () => void = () => {};
+  let reject: (error: Error) => void = () => {};
+  const outcome = new Promise<void>((res, rej) => {
+    resolve = () => res();
+    reject = rej;
+  });
+  const observer = new MutationObserver(queryClient, { mutationKey, mutationFn: () => outcome });
+  // `mutate()` lehnt nach `reject()` ab. Der Test wartet darauf nur, bis die
+  // Mutation sich gesetzt hat; ohne `catch` wäre das eine unbehandelte Ablehnung.
+  const settled = observer.mutate().catch(() => {});
+  return {
+    resolve: () =>
+      act(async () => {
+        resolve();
+        await settled;
+      }),
+    reject: () =>
+      act(async () => {
+        reject(new Error("Schreiben gescheitert"));
+        await settled;
+      }),
+  };
 }
 
 const store = () => useRealtimeStatusStore.getState();
@@ -164,6 +224,109 @@ describe("useFamilyRealtime", () => {
       await report(channels[0], "subscribed");
 
       expect(invalidatedKeys()).toEqual(reconnectInvalidationKeys());
+    });
+  });
+
+  describe("Zurückstellen während eines eigenen Schreibvorgangs", () => {
+    it("eine Essen-Änderung wartet auf die laufende Essen-Mutation und invalidiert danach genau einmal", async () => {
+      const { queryClient, invalidatedKeys } = await mount();
+      await connect(channels[0]);
+      const mutation = startMutation(queryClient, mealKeys.plansRoot);
+
+      await deliver(channels[0], mealChange());
+      await advance(COALESCE_WINDOW_MS);
+      await deliver(channels[0], mealChange());
+      await advance(COALESCE_WINDOW_MS);
+      await deliver(channels[0], mealChange());
+      await advance(5 * COALESCE_WINDOW_MS);
+      expect(invalidatedKeys()).toEqual([]);
+
+      await mutation.resolve();
+      await advance(COALESCE_WINDOW_MS);
+      expect(invalidatedKeys()).toEqual([mealKeys.plansRoot]);
+    });
+
+    it("eine Kalender-Änderung im selben Fenster geht sofort durch", async () => {
+      const { queryClient, invalidatedKeys } = await mount();
+      await connect(channels[0]);
+      const mutation = startMutation(queryClient, mealKeys.plansRoot);
+
+      await send(channels[0], "e1");
+      await deliver(channels[0], mealChange());
+      await advance(COALESCE_WINDOW_MS);
+      expect(invalidatedKeys()).toEqual([calendarKeys.eventsRoot, calendarKeys.one("e1")]);
+
+      await mutation.resolve();
+      await advance(COALESCE_WINDOW_MS);
+      expect(invalidatedKeys()).toEqual([
+        calendarKeys.eventsRoot,
+        calendarKeys.one("e1"),
+        mealKeys.plansRoot,
+      ]);
+    });
+
+    it("eine Essen-Mutation hält eine Aufgaben-Änderung nicht zurück", async () => {
+      const { queryClient, invalidatedKeys } = await mount();
+      await connect(channels[0]);
+      startMutation(queryClient, mealKeys.plansRoot);
+
+      await deliver(channels[0], taskChange());
+      await advance(COALESCE_WINDOW_MS);
+      expect(invalidatedKeys()).toEqual([taskKeys.familyRoot]);
+    });
+
+    it("nach dem Wiederverbinden wartet nur die Aufgaben-Wurzel", async () => {
+      const { queryClient, invalidatedKeys } = await mount();
+      await connect(channels[0]);
+      const mutation = startMutation(queryClient, taskKeys.familyRoot);
+
+      await report(channels[0], "closed");
+      await report(channels[0], "subscribed");
+      expect(invalidatedKeys()).toEqual([
+        calendarKeys.eventsRoot,
+        calendarKeys.oneRoot,
+        mealKeys.plansRoot,
+      ]);
+
+      await mutation.resolve();
+      await advance(COALESCE_WINDOW_MS);
+      expect(invalidatedKeys()).toEqual(reconnectInvalidationKeys());
+    });
+
+    it("eine gescheiterte Mutation gibt die Schlüssel ebenso frei", async () => {
+      // Der Test-Client meldet jede gescheiterte Mutation in die Konsole.
+      jest.spyOn(console, "error").mockImplementation(() => {});
+      const { queryClient, invalidatedKeys } = await mount();
+      await connect(channels[0]);
+      const mutation = startMutation(queryClient, mealKeys.plansRoot);
+
+      await deliver(channels[0], mealChange());
+      await advance(COALESCE_WINDOW_MS);
+      await deliver(channels[0], mealChange());
+      await advance(COALESCE_WINDOW_MS);
+      await deliver(channels[0], mealChange());
+      await advance(5 * COALESCE_WINDOW_MS);
+      expect(invalidatedKeys()).toEqual([]);
+
+      await mutation.reject();
+      await advance(COALESCE_WINDOW_MS);
+      expect(invalidatedKeys()).toEqual([mealKeys.plansRoot]);
+    });
+
+    // Kein Blick auf `jest.getTimerCount()`: Eine beendete Mutation stellt
+    // TanStacks eigenen Aufräum-Timer.
+    it("nach dem Unmount invalidiert nichts mehr", async () => {
+      const { queryClient, invalidatedKeys, unmount } = await mount();
+      await connect(channels[0]);
+      const mutation = startMutation(queryClient, mealKeys.plansRoot);
+
+      await deliver(channels[0], mealChange());
+      await advance(COALESCE_WINDOW_MS);
+      await unmount();
+      await mutation.resolve();
+      await advance(5 * COALESCE_WINDOW_MS);
+
+      expect(invalidatedKeys()).toEqual([]);
     });
   });
 
