@@ -84,9 +84,10 @@ Eine neue, idempotente Migration erweitert `public.broadcast_family_change()` pe
   `anon`/`authenticated`. Die bestehenden Prüfungen in `supabase/tests/database/security.test.sql`
   (§1 und §2) müssen unverändert grün bleiben.
 - Der Kommentar der Funktion verliert den Satz, dass Aufgaben und Essen später angeschlossen werden.
-- **Live einspielen** nach Svens ausdrücklicher Freigabe, auf dem Weg aus
-  [supabase/SETUP.md](../../../supabase/SETUP.md). Die Datei trägt die Version, die das Einspielen
-  vergibt.
+- **Reihenfolge:** Die Datei bekommt jetzt einen echten Zeitstempel. Lokal und in CI läuft sie unter
+  diesem Namen. **Live** wird sie nach Svens ausdrücklicher Freigabe eingespielt, auf dem Weg aus
+  [supabase/SETUP.md](../../../supabase/SETUP.md). Danach wird sie auf die Version umbenannt, die das
+  Einspielen vergibt (SETUP.md §3), und zwar noch vor dem Merge.
 
 Der Payload trägt die volle Zeile (`record`/`old_record`). Die Lese-Policy auf `realtime.messages`
 (`family:<current_family_id()>`) bleibt die einzige Grenze, wie für Termine.
@@ -126,6 +127,17 @@ sie den Schlüssel zurück, bis keine mehr läuft, und invalidiert ihn dann einm
   nicht immer. Sein `select` kann vor dem Commit der fremden Änderung gelaufen sein, deren Broadcast
   dann während dieses Nachladens ankommt. Verworfen wäre die fremde Änderung bis zum nächsten Laden
   unsichtbar. Zurückgestellt kostet es höchstens ein zusätzliches Nachladen.
+- **Wie lange (meine Wahl): so lange die Mutation läuft, ohne Obergrenze.** Das schließt die Zeit
+  ein, in der ihr `onSettled`-Nachladen noch läuft (die Hooks geben dessen Promise zurück), und eine
+  pausierte Mutation. Auf Web pausiert TanStack Schreibvorgänge, solange der Browser offline ist.
+  Auf Native nicht, weil `onlineManager` nicht an NetInfo hängt. Nach dem Wiederverbinden ist das
+  Zurückstellen genau richtig: Erst muss der gepufferte Schreibvorgang beim Server sein, sonst
+  überschreibt das Nachladen seine Anzeige. Offline kommen ohnehin keine Broadcasts an. Eine
+  Obergrenze brächte genau das Flackern zurück, das §3 verhindert. Die fremde Änderung kommt später,
+  aber sie geht nicht verloren.
+- **Das Rückgängig-Fenster beim Löschen ist kein Fall für §3.** In diesem Fenster läuft keine
+  Mutation, `pendingDeletes` blendet die Zeile per Filter über den Cache aus. Ein Nachladen ändert
+  daran nichts. Erst danach läuft `useDeleteTask`/`useRemoveMeal`, und die tragen den `mutationKey`.
 - **Mechanik (meine Wahl):** Zurückgestellte Schlüssel liegen in einer eigenen Ref neben `buffer`.
   Bleibt nach einem `flush` etwas zurückgestellt, stellt er sein Fenster neu (`COALESCE_WINDOW_MS`)
   und prüft dann wieder. Das ist ein kurzes Nachfragen, nur solange ein eigener Schreibvorgang läuft.
@@ -142,9 +154,14 @@ sie den Schlüssel zurück, bis keine mehr läuft, und invalidiert ihn dann einm
 prüfen aber die **lebende** Zeile (`if (… !task …) return`). Löscht jemand anderes die Aufgabe,
 während das Formular offen ist, entfernt das Live-Update sie aus dem Cache. „Speichern“ tut dann
 nichts, ohne Meldung. Die Wächter prüfen künftig den eingefrorenen Stand (`baseTask`). Das Speichern
-geht zum Server, der meldet `TaskGoneError`, und der vorhandene Fehlerweg zeigt den Text dazu.
-Neue Copy ist nicht nötig. Den Hinweis „Aufgabe nicht gefunden“ bei `!task && !hydrated` berührt das
-nicht.
+geht zum Server, und der vorhandene Fehlerweg zeigt die Meldung.
+
+**`updateTask` wirft dann `TaskGoneError` (meine Wahl).** Heute wirft es einen schlichten `Error`, und
+`mapTaskError` zeigt „Etwas ist schiefgelaufen“. Der Kommentar dort wägt nur `staleReference` gegen
+`generic` ab. `TaskGoneError` gab es damals noch nicht. Inzwischen werfen Abhaken und Löschen ihn,
+und `mapTaskError` legt ihn auf `hw.notFound` („Aufgabe nicht gefunden“). Der Satz stimmt hier
+wörtlich. Der Kommentar und `features/tasks/mutations.test.ts` ziehen mit. Neue Copy ist nicht
+nötig. Den Hinweis bei `!task && !hydrated` berührt das nicht.
 
 Der Termin-Editor hat das schon (`initial` statt `occurrence`, `canSave` verlangt `hydrated`). Das
 Essen braucht es nicht: `replaceMeal` fängt „Eintrag weg“ über `planIfGone` beim Schreiben ab.
@@ -171,14 +188,14 @@ ADR-030 Decision 15 hatte die Keys schon familienweit benannt.
   Eine Kalender-Änderung während derselben Mutation invalidiert sofort. Drittens: Ein Wiederverbinden
   während einer Aufgaben-Mutation stellt nur `taskKeys.familyRoot` zurück. `TaskEditScreen.jest.tsx`
   prüft: hydriertes Formular, Aufgabe verschwindet aus dem Cache, „Speichern“ ruft den Schreibpfad
-  auf und zeigt den Fehler.
+  auf und zeigt `hw.notFound`.
 - **Zwei-Client-Durchgang** gegen `Web (lokal)` mit `a@test.local` und `b@test.local`
   (Testfamilie), per Playwright:
   1. A plant, ersetzt und entfernt eine Mahlzeit. B sieht jede Änderung im Essen-Tab und auf der
      Dashboard-Karte ohne Neuladen.
   2. A legt eine Aufgabe an, bearbeitet sie, hakt sie ab und löscht sie. B sieht jede Änderung.
-  3. B hat das Formular einer Aufgabe offen, A löscht sie, B tippt „Speichern“. Erwartet ist eine
-     Fehlermeldung, kein stummes Nichts.
+  3. B hat das Formular einer Aufgabe offen, A löscht sie, B tippt „Speichern“. Erwartet ist
+     „Aufgabe nicht gefunden“, kein stummes Nichts.
   4. A hakt eine Aufgabe ab, während As Schreibantwort künstlich verzögert ist (abgefangene Antwort).
      B hakt in dieser Zeit eine andere ab. As Haken bleibt durchgehend sichtbar, Bs Haken erscheint
      bei A nach dem Ende.
