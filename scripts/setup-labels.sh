@@ -20,5 +20,6 @@ create "test" "fbca04" "Tests (Branch: test/)"
 create "dependencies" "0366d6" "Dependency-Update (Renovate)"
 create "security" "b60205" "Sicherheitsrelevant / CVE-Fix"
 create "expo-sdk" "000020" "Expo-SDK-Sprung — expo-sdk-sync.yml zieht nach"
+create "lockfile-maintenance" "006b75" "Lockfile-Wartung (Renovate) — expo-sdk-sync.yml zieht nach"
 
 echo "✓ Labels angelegt/aktualisiert."
