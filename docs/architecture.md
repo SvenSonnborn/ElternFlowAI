@@ -217,7 +217,10 @@ mit passendem `mutationKey` läuft — im Sammelfenster wie nach dem
 Wiederverbinden, ohne Obergrenze. Die Aufteilung ist die reine Funktion
 `splitByPendingMutations` in [coalesce.ts](../features/realtime/coalesce.ts).
 Kalender-Mutationen haben keinen `mutationKey` und werden nie zurückgehalten
-(siehe [ADR-065](./decision-log.md)).
+(siehe [ADR-065](./decision-log.md)). Aus demselben Grund lädt nach eigenen
+Schreibvorgängen nur die zuletzt fertige Mutation einer Wurzel nach: Die Helfer
+`invalidateTasks` und `invalidatePlans` überspringen das Nachladen, solange
+eine weitere Mutation mit derselben Wurzel läuft ([ADR-066](./decision-log.md)).
 
 ## Schreibpfad Kalender
 

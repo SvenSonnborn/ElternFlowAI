@@ -152,7 +152,21 @@ reviews:
         des Mappers muss Präfix des `mutationKey` sein, nicht umgekehrt. Flagge
         neue Schreib-Hooks in `features/meals` und `features/tasks` ohne
         `mutationKey` (ADR-065). Kalender-Mutationen tragen keinen, ihre
-        Anzeige läuft über ein Overlay.
+        Anzeige läuft über ein Overlay. Flagge ebenso einen Schreib-Hook auf
+        diesen Wurzeln, der im `onSettled` an `invalidatePlans` bzw.
+        `invalidateTasks` vorbei nachlädt: Nur über den Helfer lädt allein die
+        zuletzt fertige Mutation einer Wurzel nach (ADR-066).
+
+    # --- Strenge Typprüfung ---
+    - path: "{app,app-sections,features,design-system/ui}/**/*.{ts,tsx}"
+      instructions: >-
+        `noUncheckedIndexedAccess` und `no-unnecessary-condition` sind an.
+        Ein `!` im Produktionscode braucht einen Kommentar, der die Invariante
+        nennt; kann der Fall eintreten, gehört eine echte Prüfung hin. In
+        Tests (`*.test.ts`, `*.jest.ts(x)`) ist `!` am Index-Zugriff ohne
+        Kommentar üblich. Flagge das Entfernen einer Prüfung gegen Daten von
+        außen (Netz, Storage, Route-Parameter, Geräte-APIs), nur weil der Typ
+        sie für unnötig hält — dann ist der Typ zu korrigieren (ADR-066).
 
     # --- Doku-Disziplin ---
     - path: "docs/decision-log.md"

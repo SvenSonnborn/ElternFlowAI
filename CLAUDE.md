@@ -125,6 +125,7 @@ bun run test:db              # pgTAP + Integrationstests gegen die lokale Supaba
 
 - **Never `npx jest`.** Test files import from `bun:test`; `bun test` is the runner. Tests that render React Native components or hooks are the exception: named `*.jest.tsx` / `*.jest.ts`, next to the code they test, run via `bun run test:rn`, setup and `renderScreen` in [testing/](testing/) ([ADR-042](docs/decision-log.md)). Never put one under `app/` — Expo Router treats every `.tsx` there as a route.
 - **`bun run test:db`** needs the running local stack and only talks to `127.0.0.1`/`localhost`. `bun test` does not collect `*.db.ts`; a new integration test must be added to the `test:db` script by name ([ADR-044](docs/decision-log.md)).
+- **Beide Test-Runner laufen fest in `Europe/Berlin`**, egal welche Zone Shell oder CI haben: `TZ` kommt aus `bun.test.preload.ts` und `jest.config.js`, je ein Wächtertest unter [testing/](testing/) hält das ([ADR-066](docs/decision-log.md)).
 
 Web-bundle smoke check end-to-end:
 
@@ -159,7 +160,7 @@ Wie Kalender, Realtime und Konflikterkennung zusammenspielen, beschreibt [docs/a
 - **Der Vertrag von `event_exceptions.override`** lebt in [features/calendar/override.ts](features/calendar/override.ts) — dort erweitern, nicht daneben ([ADR-035](docs/decision-log.md)).
 - **Eine neue Familien-Query trägt `enabled: useIsSignedIn()`** aus `@/features/auth/session` (nicht aus dem Barrel), sonst fragt sie ohne Sitzung anonym ab und bleibt im `42501`-Fehler ([ADR-059](docs/decision-log.md)).
 - **Realtime läuft über Broadcast** auf dem privaten Topic `family:<familyId>`, nicht über die Publikation `supabase_realtime`; der eine Mountpunkt ist `useFamilyRealtime()` ([ADR-030](docs/decision-log.md)).
-- **Eine Mutation, die eine Familien-Query per Cache-Patch ändert, trägt deren Wurzel als `mutationKey`** (`mealKeys.plansRoot`, `taskKeys.familyRoot`), sonst überschreibt ein Live-Update ihre sofortige Anzeige ([ADR-065](docs/decision-log.md)).
+- **Eine Mutation, die eine Familien-Query per Cache-Patch ändert, trägt deren Wurzel als `mutationKey`** (`mealKeys.plansRoot`, `taskKeys.familyRoot`), sonst überschreibt ein Live-Update ihre sofortige Anzeige ([ADR-065](docs/decision-log.md)). Im `onSettled` lädt sie über den Helfer der Wurzel nach (`invalidatePlans`, `invalidateTasks`), sonst zieht sie eine laufende zweite Mutation auf den Serverstand zurück ([ADR-066](docs/decision-log.md)).
 
 ## MCP-Server
 
@@ -210,6 +211,8 @@ Path alias `@/*` → repo root (see [tsconfig.json](tsconfig.json)).
 **Tippflächen über die Box, nicht über `hitSlop` — und das Maß als Zahl.** Ein Bedienelement, das kleiner als 44×44 aussehen soll, bekommt ein `Pressable` mit `touchTarget.min` aus `@/design-system` im `style` und trägt seine Optik in einer inneren `View` — Vorbild: [FilterChipRow.tsx](app-sections/shared/FilterChipRow.tsx). `hitSlop` wirkt auf Web gar nicht, React Native beschneidet es an den Grenzen des Elternteils, und eine ESLint-Regel verbietet es. `h-11` ist kein Ersatz für die Zahl: `touchTarget.min` ist die eine Quelle für 44, eine rem-Klasse hängt an `inlineRem` in `metro.config.js`, das neben dem `Pressable` niemand sieht ([ADR-041](docs/decision-log.md), [ADR-054](docs/decision-log.md)).
 
 **Zustände für Screenreader über `aria-*`, nicht über `accessibilityState`** — react-native-web reicht `accessibilityState` nicht ans DOM durch; `aria-checked`/`aria-selected`/`aria-expanded` wirken auf allen Plattformen, „deaktiviert" geht über die `disabled`-Prop des `Pressable`. Ein Bedienelement mit Rolle `radio`, `checkbox` oder `switch` ist ein `SelectionPressable` aus `@/app-sections/shared`, sonst wählt die Leertaste auf Web nichts. Eine Radiogruppe ist ein `RadioGroup` von dort, sonst fehlen auf Web Tab-Stopp und Pfeiltasten. ESLint-Regeln halten alle drei ([ADR-054](docs/decision-log.md), [ADR-062](docs/decision-log.md)).
+
+**`noUncheckedIndexedAccess` und `no-unnecessary-condition` sind an.** In Tests steht `!` am Index-Zugriff. Im Produktionscode prüft ein Zugriff, wenn der Fall eintreten kann, sonst trägt sein `!` einen Kommentar mit der Invariante. Eine Prüfung gegen Daten von außen (Netz, Storage, Route-Parameter) wird nicht gelöscht, weil der Linter sie für unnötig hält — dann ist der Typ falsch, Beispiel `RowsResponse` in [rows.ts](features/supabase/rows.ts) ([ADR-066](docs/decision-log.md)).
 
 **Wer an `Text` vorbei rendert, setzt `fontFamily.sans` aus `@/design-system` selbst** (`TextInput`, Web-`<input>`, Navigator- und Bibliotheks-Styles), sonst steht die Stelle nicht in Inter ([ADR-054](docs/decision-log.md)).
 

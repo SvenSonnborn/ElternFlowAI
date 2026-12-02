@@ -27,7 +27,6 @@ entscheiden oder besorgen müssen, um sie zu entblocken.
 
 | Schritt                                                                               | Aufwand | Vorher nötig                                       |
 | ------------------------------------------------------------------------------------- | ------- | -------------------------------------------------- |
-| [9. Werkzeug und Renovate](#9-werkzeug-und-renovate)                                  | S–M     | —                                                  |
 | [10. Geräte-Runde iOS und Android](#10-geräte-runde-ios-und-android)                  | M       | —                                                  |
 | [11. E2E-Lauf mit Konto](#11-e2e-lauf-mit-konto)                                      | L       | —                                                  |
 | [12. Entscheidungsrunde](#12-entscheidungsrunde)                                      | S       | sieben Antworten von dir                           |
@@ -58,25 +57,6 @@ entscheiden oder besorgen müssen, um sie zu entblocken.
 
 Kein Blocker. Jeder Schritt ist ein eigener Branch; die Reihenfolge folgt dem Schaden, den der
 offene Punkt heute anrichten kann.
-
-### 9. Werkzeug und Renovate
-
-**S–M** · Mehrere kleine Commits in einem Branch; jeder spätere Schritt profitiert davon.
-
-- [Renovate](./TODO.md#renovate--dependencies-siehe-adr-013)
-  - Workaround für den AssetRegistry-Mock entfernen
-  - Der Maestro-Pin des Startchecks hat keinen Update-Pfad
-  - Die Lockfile-Maintenance kennt kein Mindestalter
-  - Die Lockfile-Wartung zieht exakt gepinnte SDK-Pakete nicht nach
-- [Weitere](./TODO.md#weitere-out-of-scope-items)
-  - Der Linter meldet keine überflüssigen Null-Prüfungen
-  - Die ältere `SelectionPressable`-Regel erkennt die Klammerform und `role` nicht
-- [Calendar](./TODO.md#calendar-v1--siehe-adr-008)
-  - Tests hängen an der Leserzone
-- [Calendar Optimistic UI](./TODO.md#calendar-optimistic-ui-siehe-adr-027)
-  - `features/calendar/hooks.ts` ist unter `bun test` nicht ladbar
-- [Aufgaben](./TODO.md#aufgaben--tasks-daten-layer-v1)
-  - Zwei schnelle Aufgaben-Schreibzugriffe lassen den Haken kurz flackern
 
 ### 10. Geräte-Runde iOS und Android
 
@@ -471,6 +451,7 @@ Datenpunkt zu raten; die rechte Spalte nennt das Signal.
 | **Erledigte Tasks sind nur 7 Tage weit sichtbar** ([Aufgaben](./TODO.md#aufgaben--tasks-daten-layer-v1))                                                        | ein Verlauf-/Archiv-Screen entsteht (braucht eigene paginierte Query)                                                                                                                                     |
 | **`useCreateTask` ist nicht optimistisch** ([Aufgaben](./TODO.md#aufgaben--tasks-daten-layer-v1))                                                               | ein Screen die Latenz beim Anlegen spürbar macht                                                                                                                                                          |
 | **Ein verlorenes Broadcast ist stumm** ([Realtime](./TODO.md#realtime-siehe-adr-030))                                                                           | es serverseitige Beobachtbarkeit gibt (Alert auf die `WARNING`-Logzeile) oder einen Client-Heartbeat                                                                                                      |
+| **`expo-sdk-sync.yml` führt Paketcode im Job mit Schreib-Token aus** ([Renovate](./TODO.md#renovate--dependencies-siehe-adr-013))                               | der nächste Expo-SDK-Sprung ansteht — dann läuft der Sync mit `--minimum-release-age 0`                                                                                                                   |
 
 ---
 
