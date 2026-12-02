@@ -67,20 +67,38 @@ jobs:
       - name: Install
         run: bun install
 
-      # `--minimum-release-age 0` nach `--`: Expo gibt diese Versionen für das SDK
-      # vor und hat sie geprüft; das Mindestalter aus bunfig.toml würde ein
-      # frisches SDK-Patch sonst ablehnen.
+      # Die Umgehung des Mindestalters aus bunfig.toml (`--minimum-release-age 0`,
+      # bei `expo install --fix` nach `--`) gilt nur im SDK-Sprung: Expo gibt
+      # diese Versionen für das SDK vor und hat sie geprüft. Sie hebt die Grenze
+      # für alles, was Bun dabei auflöst, auch Transitives. In der wöchentlichen
+      # Lockfile-Wartung soll der Job mit Schreib-Token deshalb keine Pakete
+      # unter drei Tagen nehmen; ein zu junges Patch lässt den Schritt scheitern,
+      # die nächste Wartung holt es nach.
       - name: expo install --fix
-        run: bunx expo install --fix -- --minimum-release-age 0
+        env:
+          SDK_BUMP: ${{ contains(github.event.pull_request.labels.*.name, 'expo-sdk') }}
+        run: |
+          if [ "$SDK_BUMP" = true ]; then
+            bunx expo install --fix -- --minimum-release-age 0
+          else
+            bunx expo install --fix
+          fi
 
       # `@react-native/jest-preset` muss exakt zur react-native-Version passen
       # (jest-expo peert darauf; ein älteres Preset kennt die `exports`-Einstiege
       # des neuen react-native nicht), aber `expo install --fix` kennt das Paket
       # nicht, und Renovate hebt den exakten Pin unter `in-range-only` nie.
-      # Deshalb hier auf die Version, die der Schritt davor installiert hat —
-      # ohne Mindestalter, denn Expo hat diese Version für das SDK geprüft.
+      # Deshalb hier auf die Version, die der Schritt davor installiert hat.
+      # Mindestalter-Umgehung nur im SDK-Sprung, Grund wie bei `expo install --fix`.
       - name: "@react-native/jest-preset an react-native angleichen"
-        run: bun add --dev --exact --minimum-release-age 0 "@react-native/jest-preset@$(bun --print 'require("react-native/package.json").version')"
+        env:
+          SDK_BUMP: ${{ contains(github.event.pull_request.labels.*.name, 'expo-sdk') }}
+        run: |
+          if [ "$SDK_BUMP" = true ]; then
+            bun add --dev --exact --minimum-release-age 0 "@react-native/jest-preset@$(bun --print 'require("react-native/package.json").version')"
+          else
+            bun add --dev --exact "@react-native/jest-preset@$(bun --print 'require("react-native/package.json").version')"
+          fi
 
       - name: Lockfile nachziehen
         run: bun install
