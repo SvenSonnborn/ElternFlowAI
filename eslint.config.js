@@ -115,7 +115,7 @@ module.exports = [
         },
         {
           selector:
-            "JSXOpeningElement[name.name='Pressable'] > JSXAttribute[name.name='accessibilityRole'] > Literal[value=/^(radio|checkbox|switch)$/]",
+            "JSXOpeningElement[name.name='Pressable'] > JSXAttribute[name.name=/^(accessibilityRole|role)$/] Literal[value=/^(radio|checkbox|switch)$/]",
           message:
             "Pressable nimmt auf Web die Leertaste nur bei Rolle button an — für radio/checkbox/switch SelectionPressable aus @/app-sections/shared nehmen (ADR-054).",
         },
