@@ -30,6 +30,15 @@
 
   labels: ["chore", "dependencies"],
 
+  // Das Label erkennt expo-sdk-sync.yml am Lockfile-Wartungs-PR: Hebt die
+  // Wartung `expo` innerhalb seiner Range, kann ein neueres Patch eines exakt
+  // gepinnten SDK-Pakets nötig werden. `labels` ersetzt die Liste von oben,
+  // deshalb vollständig; `enabled` und `schedule` aus config:best-practices
+  // bleiben, Objekte werden zusammengeführt.
+  lockFileMaintenance: {
+    labels: ["chore", "dependencies", "lockfile-maintenance"],
+  },
+
   // Renovate installiert für Lockfile-Updates sonst die neueste Bun-Version.
   // Schreibt die ein Lockfile-Format, das die Bun-Version der CI noch nicht
   // liest, scheitert dort `bun install --frozen-lockfile`. Muss deshalb gleich
