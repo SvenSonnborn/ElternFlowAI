@@ -110,7 +110,11 @@ export interface MealWeekSnapshot {
  * Patcht nur die Woche, in der `date` liegt. Der Key wird wie in
  * `useMealPlans` gebildet (Montag der Woche); eine nicht geladene Woche bleibt
  * unberührt statt mit einem Teilstand angelegt zu werden. `cancelQueries`
- * läuft vorher, damit ein laufender Refetch den Patch nicht überschreibt.
+ * läuft vorher, damit ein laufender Refetch den Patch nicht überschreibt — und
+ * zwar über die ganze Wurzel, nicht nur über diese Woche: Hinge das Nachladen
+ * einer anderen Woche weiter, bliebe dessen Mutation offen, `invalidatePlans`
+ * übersprünge das Nachladen dieser Mutation, und ihre Woche bekäme nach dem
+ * Schreiben keinen Serverstand mehr (ADR-066).
  */
 export async function patchMealWeek(
   qc: QueryClient,
@@ -118,7 +122,7 @@ export async function patchMealWeek(
   updater: (entries: MealPlanEntryWithRecipe[]) => MealPlanEntryWithRecipe[],
 ): Promise<MealWeekSnapshot> {
   const key = mealKeys.plan(toDateKey(weekStartFor(parseISO(date))));
-  await qc.cancelQueries({ queryKey: key });
+  await qc.cancelQueries({ queryKey: mealKeys.plansRoot });
   const entries = qc.getQueryData<MealPlanEntryWithRecipe[]>(key);
   if (entries) qc.setQueryData<MealPlanEntryWithRecipe[]>(key, updater(entries));
   return { key, entries };
