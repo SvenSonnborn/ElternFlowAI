@@ -18,8 +18,8 @@ const FALLBACK = "Europe/Berlin";
  * Modul-Mock laufen.
  */
 export function deviceTimeZone(): string {
-  // Als Liste gelesen, nicht als Tupel: Dass sie nicht leer ist, sagt nur die
-  // Signatur des nativen Moduls zu; der Test mit leerer Liste deckt den Fall ab.
+  // Als Liste gelesen, nicht als Tupel: Der Wert kommt von außen (eine
+  // Geräte-API), und die Liste kann leer sein, etwa im Web.
   const calendars: Calendar[] = getCalendars();
   const fromExpo = calendars[0]?.timeZone;
   if (fromExpo) return fromExpo;
