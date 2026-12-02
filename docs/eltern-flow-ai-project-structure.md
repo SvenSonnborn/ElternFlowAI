@@ -98,7 +98,8 @@ features/                Cross-cutting feature logic
 │                        · pendingDeletes — verzögerte Löschungen mit Undo-Fenster)
 ├─ sample-data/          Mock-Daten für noch nicht verdrahtete Screens (Copy aus `sample.*`)
 ├─ voice-assistant/      (placeholder)
-├─ supabase/             client.ts (createClient + AsyncStorage session) + barrel
+├─ supabase/             client.ts (createClient + AsyncStorage session) · rows.ts (`RowsResponse`,
+│                        Listen-Antwort mit `data: null` ohne Body, ADR-066) + barrel
 └─ notifications/        (placeholder)
 
 scripts/                 Shell-Werkzeuge für CI und Repo-Pflege
@@ -112,6 +113,7 @@ scripts/                 Shell-Werkzeuge für CI und Repo-Pflege
 └─ startcheck.yaml       startet die Release-App, bestanden, sobald `login-screen` sichtbar ist (ADR-057)
 
 testing/                 Jest-Setup + renderScreen für Komponenten-Tests (*.jest.tsx, ADR-042)
+└─ timeZone.{test,jest}.ts Wächter der festen Testzone `Europe/Berlin`, je Runner einer (ADR-066)
 
 supabase/                Schema + lokale Supabase (ADR-044; Ablauf in SETUP.md)
 ├─ migrations/           Schema mit RLS — Dateinamen tragen die Versionen von live
