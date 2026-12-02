@@ -1,2 +1,6 @@
 [test]
 preload = ["./bun.test.preload.ts"]
+
+[install]
+# Drei Tage, so lang wie Renovates Vorgabe aus config:best-practices; wirkt nur beim Neuauflösen.
+minimumReleaseAge = 259200
