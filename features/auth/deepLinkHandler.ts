@@ -128,7 +128,8 @@ export function initDeepLinkHandler(): () => void {
       // `app/+native-intent.tsx` den Link auf `/` um, bei laufender App
       // bleibt der Screen stehen. Den Rest erledigen `AuthGate` (ohne
       // Familie → Schritt 2) und `InviteLinkHost` (Registrierung oder Rückfrage).
-      await stashPendingInvite(parsed.token);
+      const invite: Extract<ParsedDeepLink, { kind: "invite" }> = parsed;
+      await stashPendingInvite(invite.token);
     } catch (e) {
       // Any unexpected throw (network blip, native bridge, router) is logged
       // and swallowed — a failed deep-link must not crash the app; AuthGate

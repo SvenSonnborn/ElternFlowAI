@@ -66,6 +66,9 @@ export function TaskRow({ task, child, urgency }: TaskRowProps) {
         // `invalidateTasks` returns its promise, so `isPending` only clears
         // once the refetched rows are in — the row stays locked until the
         // server state is on screen, which is what rules out a double write.
+        // If another task write is still running, the lock ends when this
+        // write settles instead; the last write to finish reloads for all of
+        // them (ADR-066).
         className="h-11 w-11 items-center justify-center"
         style={{ opacity: toggle.isPending ? 0.5 : 1 }}
       >
