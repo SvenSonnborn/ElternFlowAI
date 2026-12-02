@@ -155,7 +155,9 @@ reviews:
         Anzeige läuft über ein Overlay. Flagge ebenso einen Schreib-Hook auf
         diesen Wurzeln, der im `onSettled` an `invalidatePlans` bzw.
         `invalidateTasks` vorbei nachlädt: Nur über den Helfer lädt allein die
-        zuletzt fertige Mutation einer Wurzel nach (ADR-066).
+        zuletzt fertige Mutation einer Wurzel nach. Ein Hook auf diesen
+        Wurzeln ohne Cache-Patch muss im `onMutate` `cancelQueries` auf die
+        Wurzel aufrufen (ADR-066).
 
     # --- Strenge Typprüfung ---
     - path: "{app,app-sections,features,design-system/ui}/**/*.{ts,tsx}"
