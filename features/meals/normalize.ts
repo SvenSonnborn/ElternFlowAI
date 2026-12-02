@@ -18,7 +18,7 @@ function asScalar(value: Json | undefined): string | null {
 
 /** Trim-aware wie `asScalar` und `localize`s `primary?.trim()` — Whitespace zählt als leer. */
 function isEmpty(text: LocalizedText): boolean {
-  return !text.de?.trim() && !text.en?.trim();
+  return !text.de.trim() && !text.en?.trim();
 }
 
 /**

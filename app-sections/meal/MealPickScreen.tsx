@@ -58,7 +58,7 @@ export function MealPickScreen() {
     if (!valid) close();
   }, [valid]);
 
-  if (!valid || !parsed || !slot) return null;
+  if (!valid) return null;
 
   const waiting = allergiesLoading || busy;
 

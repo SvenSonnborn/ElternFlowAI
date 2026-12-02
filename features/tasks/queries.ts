@@ -2,6 +2,8 @@ import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { subDays } from "date-fns";
 import { useMemo } from "react";
 
+import type { RowsResponse } from "@/features/supabase/rows";
+
 import { useCurrentParent, useFamilyChildren } from "@/features/auth";
 import { useIsSignedIn } from "@/features/auth/session";
 import { useToday } from "@/features/shared";
@@ -48,7 +50,7 @@ const DONE_WINDOW_DAYS = 7;
  * second one, free to drift.
  */
 export async function fetchFamilyTasks(doneSince: string): Promise<TaskWithType[]> {
-  const { data, error } = await supabase
+  const { data, error }: RowsResponse<TaskWithType> = await supabase
     .from("tasks")
     .select(TASK_SELECT)
     .or(`is_done.eq.false,completed_at.gte.${doneSince}`)
@@ -211,7 +213,10 @@ export function useTasksStats(): TaskStats {
  * both, so no filter is needed here either.
  */
 export async function fetchTaskTypes(): Promise<TaskTypeRow[]> {
-  const { data, error } = await supabase.from("task_types").select("*").order("slug");
+  const { data, error }: RowsResponse<TaskTypeRow> = await supabase
+    .from("task_types")
+    .select("*")
+    .order("slug");
   if (error) throw error;
   return data ?? [];
 }

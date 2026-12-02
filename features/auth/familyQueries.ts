@@ -1,6 +1,7 @@
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 
 import type { Database } from "@/features/supabase/database.types";
+import type { RowsResponse } from "@/features/supabase/rows";
 
 import { supabase } from "@/features/supabase";
 
@@ -45,7 +46,7 @@ export function useFamilyParents(familyId: string | undefined): UseQueryResult<P
   return useQuery({
     queryKey: ["family", familyId, "parents"],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error }: RowsResponse<ParentRow> = await supabase
         .from("parents")
         .select("*")
         .eq("family_id", familyId as string);
@@ -76,7 +77,7 @@ export function useFamilyChildren(familyId: string | undefined): UseQueryResult<
   return useQuery({
     queryKey: ["family", familyId, "children"],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error }: RowsResponse<ChildRow> = await supabase
         .from("children")
         .select("*")
         .eq("family_id", familyId as string);
@@ -96,7 +97,7 @@ export function useFamilyPendingInvitations(
       // Mirror accept_invitation's predicate (unused AND not expired) so the
       // "Einladung ausstehend" indicator only shows invites that can still be
       // accepted.
-      const { data, error } = await supabase
+      const { data, error }: RowsResponse<InvitationRow> = await supabase
         .from("family_invitations")
         .select("*")
         .eq("family_id", familyId as string)

@@ -3,12 +3,16 @@ import { addDays } from "date-fns";
 import { useEffect, useMemo, useState } from "react";
 import { AppState } from "react-native";
 
+import type { Tables } from "@/features/supabase/database.types";
+import type { RowsResponse } from "@/features/supabase/rows";
+
 import { useIsSignedIn } from "@/features/auth/session";
 import { useToday } from "@/features/shared";
 import { supabase } from "@/features/supabase";
 
 import type {
   MealPlanDay,
+  MealPlanEntryRow,
   MealPlanEntryWithRecipe,
   MealSlot,
   NormalizedRecipeFilter,
@@ -21,6 +25,13 @@ import { usePendingMealIds, withoutPendingMealDeletes } from "./pendingDeletes";
 import { groupByDay, nextSlotBoundary, slotForTime, toDateKey, weekStartFor } from "./week";
 
 const ENTRY_SELECT = "*, recipes(*)";
+
+/**
+ * Eine Zeile aus `ENTRY_SELECT`. Der generierte Typ hält das Embed für
+ * nicht-null, weil `recipe_id` NOT NULL ist; RLS kennt er nicht (siehe
+ * `MealPlanEntryWithRecipe`).
+ */
+type EntryRow = MealPlanEntryRow & { recipes: Tables<"recipes"> | null };
 
 const DEFAULT_RECIPE_LIMIT = 50;
 
@@ -101,7 +112,7 @@ function quoteOrValue(value: string): string {
  * wäre eine zweite, die davon wegdriften kann.
  */
 export async function fetchMealPlanWeek(weekStart: Date): Promise<MealPlanEntryWithRecipe[]> {
-  const { data, error } = await supabase
+  const { data, error }: RowsResponse<EntryRow> = await supabase
     .from("meal_plan_entries")
     .select(ENTRY_SELECT)
     .gte("date", toDateKey(weekStart))
@@ -149,7 +160,7 @@ export async function fetchRecipes(filter: NormalizedRecipeFilter): Promise<Reci
     query = query.not("contains_allergens", "ov", `{${filter.excludeAllergens.join(",")}}`);
   }
 
-  const { data, error } = await query
+  const { data, error }: RowsResponse<Tables<"recipes">> = await query
     .order("created_at", { ascending: false })
     // Tiebreaker: `created_at` defaults to transaction time, so a bulk insert
     // from the gustar.io worker shares one timestamp across a whole batch and

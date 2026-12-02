@@ -124,14 +124,11 @@ export function initDeepLinkHandler(): () => void {
         return;
       }
 
-      if (parsed.kind === "invite") {
-        // Nur merken, nicht navigieren: Beim Kaltstart schreibt
-        // `app/+native-intent.tsx` den Link auf `/` um, bei laufender App
-        // bleibt der Screen stehen. Den Rest erledigen `AuthGate` (ohne
-        // Familie → Schritt 2) und `InviteLinkHost` (Registrierung oder Rückfrage).
-        await stashPendingInvite(parsed.token);
-        return;
-      }
+      // Bleibt `invite`. Nur merken, nicht navigieren: Beim Kaltstart schreibt
+      // `app/+native-intent.tsx` den Link auf `/` um, bei laufender App
+      // bleibt der Screen stehen. Den Rest erledigen `AuthGate` (ohne
+      // Familie → Schritt 2) und `InviteLinkHost` (Registrierung oder Rückfrage).
+      await stashPendingInvite(parsed.token);
     } catch (e) {
       // Any unexpected throw (network blip, native bridge, router) is logged
       // and swallowed — a failed deep-link must not crash the app; AuthGate
