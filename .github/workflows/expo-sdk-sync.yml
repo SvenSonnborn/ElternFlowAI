@@ -8,6 +8,10 @@ name: Expo SDK Sync
 # Warum nicht Renovates eigenes `postUpgradeTasks`: das wird von
 # `allowedCommands` gegated, einer self-hosted-only Admin-Option. Auf der
 # gehosteten Mend-App nicht verfügbar. Siehe ADR-013.
+#
+# Läuft auch auf Renovates Lockfile-Wartungs-PR: Hebt die Wartung `expo`
+# innerhalb seiner Range, kann das neue `expo` ein neueres Patch eines exakt
+# gepinnten Pakets (z. B. react-native) erwarten, das am Pin stehen bliebe.
 on:
   pull_request:
     # Ohne `reopened`: der Sync braucht nur die Momente, in denen Renovate
@@ -34,16 +38,17 @@ concurrency:
 
 jobs:
   sync:
-    name: expo install --fix nach SDK-Bump
-    # Nur Renovates eigener SDK-PR, nur aus diesem Repo (kein Fork — ein Fork-PR
-    # mit `contents: write` wäre eine Rechteausweitung).
+    name: expo install --fix
+    # Nur Renovates eigener SDK- oder Lockfile-Wartungs-PR, nur aus diesem Repo
+    # (kein Fork — ein Fork-PR mit `contents: write` wäre eine Rechteausweitung).
     #
     # `pull_request.user.login` statt `github.actor`: beim `labeled`-Event ist
     # der Actor derjenige, der das Label gesetzt hat, nicht der PR-Autor.
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.user.login == 'renovate[bot]' &&
-      contains(github.event.pull_request.labels.*.name, 'expo-sdk')
+      (contains(github.event.pull_request.labels.*.name, 'expo-sdk') ||
+      contains(github.event.pull_request.labels.*.name, 'lockfile-maintenance'))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -112,7 +117,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add package.json bun.lock
-          git commit -m "chore(deps): expo install --fix nach SDK-Bump"
+          git commit -m "chore(deps): expo install --fix"
           git push origin HEAD:"$HEAD_REF"
 
       - name: PR kommentieren
