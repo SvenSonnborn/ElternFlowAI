@@ -376,7 +376,7 @@ export function EventEditScreen() {
       // COUNT and UNTIL are mutually exclusive (`events_rrule_count_xor_until`).
       // A stored UNTIL — e.g. from an earlier forward-delete — survives only as
       // long as no count replaces it.
-      rrule_until: parsedCount == null ? (initial?.rruleUntil ?? null) : null,
+      rrule_until: parsedCount == null ? (initial.rruleUntil ?? null) : null,
     };
   }
 

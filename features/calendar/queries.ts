@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/features/supabase/database.types";
+import type { RowsResponse } from "@/features/supabase/rows";
 
 import { supabase } from "@/features/supabase";
 
@@ -61,7 +62,7 @@ export async function fetchEventsInRange(
   rangeEnd: Date,
   client: SupabaseClient<Database> = supabase,
 ): Promise<EventWithRelations[]> {
-  const { data, error } = await client
+  const { data, error }: RowsResponse<EventWithRelations> = await client
     .rpc("events_in_range", {
       p_start: rangeStart.toISOString(),
       p_end: rangeEnd.toISOString(),
@@ -92,7 +93,10 @@ export async function fetchEventById(
 }
 
 export async function fetchEventTypes(): Promise<EventTypeRow[]> {
-  const { data, error } = await supabase.from("event_types").select("*").order("slug");
+  const { data, error }: RowsResponse<EventTypeRow> = await supabase
+    .from("event_types")
+    .select("*")
+    .order("slug");
   if (error) throw error;
   return data ?? [];
 }

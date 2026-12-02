@@ -20,13 +20,8 @@ function replaceTask(
   taskId: string,
   mapper: (task: TaskWithType) => TaskWithType,
 ): TaskWithType[] {
-  let changed = false;
-  const next = tasks.map((task) => {
-    if (task.id !== taskId) return task;
-    changed = true;
-    return mapper(task);
-  });
-  return changed ? next : tasks;
+  if (!tasks.some((task) => task.id === taskId)) return tasks;
+  return tasks.map((task) => (task.id === taskId ? mapper(task) : task));
 }
 
 /**

@@ -178,14 +178,10 @@ async function runCommit(id: string, entry: PendingDelete): Promise<void> {
     });
 
   let watchdog: ReturnType<typeof setTimeout> | undefined;
-  let timedOut = false;
-  await Promise.race([
-    settled,
-    new Promise<void>((resolve) => {
-      watchdog = setTimeout(() => {
-        timedOut = true;
-        resolve();
-      }, entry.timeoutMs);
+  const timedOut = await Promise.race([
+    settled.then(() => false),
+    new Promise<boolean>((resolve) => {
+      watchdog = setTimeout(() => resolve(true), entry.timeoutMs);
     }),
   ]);
   // Im Erfolgsfall bleibt der Timer sonst als offenes Handle stehen.

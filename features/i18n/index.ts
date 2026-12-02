@@ -1,4 +1,4 @@
-import { getLocales } from "expo-localization";
+import { getLocales, type Locale } from "expo-localization";
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 
@@ -14,7 +14,10 @@ export type SupportedLanguage = keyof typeof resources;
 export const defaultLanguage: SupportedLanguage = "de";
 
 const detectDeviceLanguage = (): SupportedLanguage => {
-  const locale = getLocales()[0]?.languageCode?.toLowerCase();
+  // Als Liste gelesen, nicht als Tupel: Android überspringt Locales, deren
+  // Auslesen wirft — die Liste kann trotz der Signatur leer sein.
+  const locales: Locale[] = getLocales();
+  const locale = locales[0]?.languageCode?.toLowerCase();
   return locale === "en" ? "en" : defaultLanguage;
 };
 

@@ -45,6 +45,9 @@ module.exports = [
         tsconfigRootDir: __dirname,
       },
     },
+    rules: {
+      "@typescript-eslint/no-unnecessary-condition": "error",
+    },
   },
 
   {

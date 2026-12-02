@@ -54,7 +54,7 @@ export function Step4FirstChild() {
   }
 
   async function onSave() {
-    if (!familyId || !canSubmit || !birthday) return;
+    if (!familyId || !canSubmit) return;
     try {
       await createChild.mutateAsync({
         familyId,

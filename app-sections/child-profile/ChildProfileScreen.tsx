@@ -203,7 +203,7 @@ export function ChildProfileScreen() {
   }
 
   async function onSave() {
-    if (!canSubmit || !birthday || !familyId) return;
+    if (!canSubmit || !familyId) return;
     const payload = {
       name: name.trim(),
       birthday: format(birthday, "yyyy-MM-dd"),

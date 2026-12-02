@@ -150,7 +150,7 @@ export function FamilieScreen() {
                 onRevoke={() => void handleRevoke(inv.token)}
                 // One mutation instance serves every card, so scope the
                 // spinner to the token actually being rotated.
-                isRegenerating={regenerate.isPending && regenerate.variables?.token === inv.token}
+                isRegenerating={regenerate.isPending && regenerate.variables.token === inv.token}
                 isBusy={actionInFlight}
               />
             ))}

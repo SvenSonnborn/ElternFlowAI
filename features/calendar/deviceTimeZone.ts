@@ -1,4 +1,4 @@
-import { getCalendars } from "expo-localization";
+import { type Calendar, getCalendars } from "expo-localization";
 
 /** Letzter Ausweg, wenn weder Expo noch `Intl` eine Zone nennen. DE-primäre App. */
 const FALLBACK = "Europe/Berlin";
@@ -18,7 +18,10 @@ const FALLBACK = "Europe/Berlin";
  * Modul-Mock laufen.
  */
 export function deviceTimeZone(): string {
-  const fromExpo = getCalendars()[0]?.timeZone;
+  // Als Liste gelesen, nicht als Tupel: Dass sie nicht leer ist, sagt nur die
+  // Signatur des nativen Moduls zu; der Test mit leerer Liste deckt den Fall ab.
+  const calendars: Calendar[] = getCalendars();
+  const fromExpo = calendars[0]?.timeZone;
   if (fromExpo) return fromExpo;
   const fromIntl = Intl.DateTimeFormat().resolvedOptions().timeZone;
   return fromIntl || FALLBACK;

@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
 
+import type { RowsResponse } from "@/features/supabase/rows";
+
 import { useIsSignedIn } from "@/features/auth/session";
 import { supabase } from "@/features/supabase";
 
@@ -20,7 +22,7 @@ export const REMINDER_OFFSET_1H = 60;
  * event applies to the whole series.
  */
 export async function fetchEventReminderOffsets(eventId: string): Promise<number[]> {
-  const { data, error } = await supabase
+  const { data, error }: RowsResponse<{ offset_minutes: number }> = await supabase
     .from("reminders")
     .select("offset_minutes")
     .eq("event_id", eventId);
