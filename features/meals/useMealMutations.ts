@@ -43,9 +43,11 @@ import { mealKeys } from "./queries";
  * `onSettled` aus den `useMutation`-Optionen läuft, bevor die Mutation ihren
  * Status wechselt (`@tanstack/query-core`, `mutation.js`), die eigene zählt
  * also noch mit. Das trägt nur, solange **jeder** Hook mit dieser Wurzel im
- * `onSettled` über diesen Helfer nachlädt — ein neuer Hook braucht beides,
- * `mutationKey` und diesen Helfer. Folge: Das `isPending` einer nicht letzten
- * Mutation endet ohne Nachladen.
+ * `onSettled` über diesen Helfer nachlädt und im `onMutate` ein laufendes
+ * Nachladen der Wurzel abbricht. Ein neuer Hook braucht alle drei:
+ * `mutationKey`, diesen Helfer und das Abbrechen (`patchMealWeek` tut das
+ * schon; ein Hook ohne Patch braucht es selbst). Folge: Das `isPending` einer
+ * nicht letzten Mutation endet ohne Nachladen.
  */
 function invalidatePlans(qc: QueryClient): Promise<void> {
   if (qc.isMutating({ mutationKey: mealKeys.plansRoot }) > 1) return Promise.resolve();

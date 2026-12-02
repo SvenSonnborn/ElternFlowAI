@@ -101,8 +101,10 @@ function restoreTaskCaches(qc: QueryClient, snapshot: TasksSnapshot | undefined)
  * `useMutation`-Optionen läuft, bevor die Mutation ihren Status wechselt
  * (`@tanstack/query-core`, `mutation.js`), die eigene zählt also noch mit. Das
  * trägt nur, solange **jeder** Hook mit dieser Wurzel im `onSettled` über
- * diesen Helfer nachlädt — ein neuer Hook braucht beides, `mutationKey` und
- * diesen Helfer. Folge: Das `isPending` einer nicht letzten Mutation endet
+ * diesen Helfer nachlädt und jeder Hook im `onMutate` ein laufendes Nachladen
+ * der Wurzel abbricht. Ein neuer Hook braucht alle drei: `mutationKey`, diesen
+ * Helfer und das Abbrechen (`patchTaskCaches` tut das schon; ein Hook ohne
+ * Patch braucht es selbst). Folge: Das `isPending` einer nicht letzten Mutation endet
  * ohne Nachladen.
  */
 function invalidateTasks(qc: QueryClient): Promise<void> {
@@ -321,6 +323,11 @@ export async function toggleTaskDone(
  * Not optimistic on purpose: an optimistic row would need an invented id *and*
  * the joined task_types row, and a rollback would make the row the user just
  * created disappear again.
+ *
+ * Trotzdem bricht der Hook im `onMutate` ein laufendes Nachladen der Wurzel
+ * ab: Sonst könnte ein älteres Nachladen, das noch läuft, seinen Insert
+ * überschreiben, während das eigene Nachladen des Hooks übersprungen wird
+ * (ADR-066).
  */
 export function useCreateTask() {
   const qc = useQueryClient();
@@ -328,6 +335,7 @@ export function useCreateTask() {
 
   return useMutation({
     mutationKey: taskKeys.familyRoot,
+    onMutate: () => qc.cancelQueries({ queryKey: taskKeys.familyRoot }),
     mutationFn: async (vars: CreateTaskVars): Promise<TaskRow> => {
       if (!parent) throw new MissingParentError();
 

@@ -88,6 +88,7 @@ test("zwei Löschungen nacheinander: erst die zuletzt fertige lädt nach", async
   });
   await waitFor(() => expect(second.result.current.isSuccess).toBe(true));
   expect(queryFn).toHaveBeenCalledTimes(2);
+  expect(cachedIds()).toEqual([]);
 });
 
 test("eine einzelne Löschung lädt genau einmal nach", async () => {
