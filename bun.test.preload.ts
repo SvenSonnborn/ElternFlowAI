@@ -44,6 +44,9 @@ void mock.module("react-native", () => ({
   // that care about a call spy on it (`spyOn(Alert, "alert")`).
   Alert: { alert() {} },
   ActionSheetIOS: { showActionSheetWithOptions() {} },
+  // `design-system/ThemeProvider` importiert `View` als benannten Export; fehlt
+  // er im Mock, scheitert das Laden. Ein Stub-Wert genügt, gerendert wird nie.
+  View: "View",
   NativeModules: {},
   TurboModuleRegistry: { get: () => null, getEnforcing: () => ({}) },
   NativeEventEmitter: class {
@@ -76,4 +79,20 @@ void mock.module("expo-router", () => ({
 void mock.module("expo-linking", () => ({
   getInitialURL: () => Promise.resolve(null),
   addEventListener: () => ({ remove() {} }),
+}));
+
+// `design-system/ThemeProvider` (über `useTheme` aus `features/calendar/hooks.ts`)
+// importiert `vars` aus `nativewind`. Dessen Runtime liest beim Laden
+// `Appearance.getColorScheme()` aus react-native, das der Mock oben nicht
+// kennt, und bricht ab. Der Stub reicht, weil ein Test den Provider nie
+// rendert: `vars` wird nur dort aufgerufen.
+void mock.module("nativewind", () => ({
+  vars: (v: Record<string, string>) => v,
+}));
+
+// Zweiter Import von `design-system/ThemeProvider`: `expo-status-bar` zieht
+// `expo` herein, dessen Setup beim Laden `__DEV__` voraussetzt (Metro setzt es,
+// Bun nicht). `StatusBar` rendert nur im Provider, den kein Test mountet.
+void mock.module("expo-status-bar", () => ({
+  StatusBar: () => null,
 }));

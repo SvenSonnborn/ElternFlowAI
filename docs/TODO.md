@@ -134,7 +134,6 @@ Die **Reihenfolge**, in der diese Einträge abgearbeitet werden, steht in [docs/
 ## Calendar Optimistic UI (siehe [ADR-027](./decision-log.md))
 
 - **Vereinigung der beiden Occurrence-Overlays** ([features/calendar/pendingDeletes.ts](../features/calendar/pendingDeletes.ts), [features/calendar/optimisticEvents.ts](../features/calendar/optimisticEvents.ts)): `pendingDeletes` und `optimisticEvents` operieren auf demselben expandierten Occurrence-Strom; seit [ADR-051](./decision-log.md) blenden beide Löschungen aus, mit demselben Ziel und `hidesOccurrence`, der eine bis zum Erfolg des DELETE, der andere danach. Nicht zusammengeführt, weil der Pending-Delete-Store geteilt ist und Aufgaben und Essen an ihm hängen. Fällig, sobald ein drittes Overlay dazukommt.
-- **`features/calendar/hooks.ts` ist unter `bun test` nicht ladbar**: Über `useTheme` zieht die Datei das `nativewind`-Runtime herein, das unter Bun beim Modul-Laden scheitert. Unter `jest` lädt sie ([ADR-042](./decision-log.md)), die `bun:test`-Suiten in `features/calendar` erreichen sie aber weiterhin nicht. Deshalb liest `useCreateEvent` ([features/calendar/createMutation.ts](../features/calendar/createMutation.ts)) den Event-Typ aus dem Query-Cache, statt `useEventTypes()` aus [hooks.ts](../features/calendar/hooks.ts) zu rufen.
 
 ## Realtime (siehe [ADR-030](./decision-log.md))
 

@@ -315,9 +315,7 @@ export function useCreateEvent() {
     mutationFn: (vars: CreateEventVars) => createEvent(vars),
     onMutate: (vars): OptimisticContext | undefined => {
       // Der Typ kommt aus dem Cache statt aus `useEventTypes()`: `onMutate`
-      // braucht kein Abonnement, nur den aktuellen Stand — und ein Import aus
-      // `./hooks` zöge über `useTheme` das nativewind-Runtime herein, das sich
-      // unter `bun test` nicht laden lässt. Der Anlegen-Screen ruft
+      // braucht kein Abonnement, nur den aktuellen Stand. Der Anlegen-Screen ruft
       // `useEventTypes()` ohnehin, der Eintrag ist beim Absenden also warm.
       const types = qc.getQueryData<EventTypeRow[]>(calendarKeys.types);
       // Ohne die Typ-Zeile wäre die Occurrence unvollständig (Farbe, Icon,
