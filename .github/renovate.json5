@@ -39,6 +39,23 @@
     labels: ["chore", "dependencies", "lockfile-maintenance"],
   },
 
+  // Maestro-Pin des Startchecks (ADR-057): Tag und SHA-256 stehen in
+  // scripts/startcheck.sh, die drei Zeilen direkt untereinander. Der Regex
+  // hebt beide gemeinsam; die Gruppen 1a/1b greifen nur auf npm-depTypes,
+  // ein Maestro-Update bekommt deshalb einen eigenen PR.
+  customManagers: [
+    {
+      customType: "regex",
+      managerFilePatterns: ["/^scripts/startcheck\\.sh$/"],
+      matchStrings: [
+        'maestro_tag="(?<currentValue>cli-[^"]+)"\\n[^\\n]*\\nmaestro_sha256="(?<currentDigest>[a-f0-9]{64})"',
+      ],
+      depNameTemplate: "mobile-dev-inc/maestro",
+      datasourceTemplate: "github-release-attachments",
+      versioningTemplate: "regex:^cli-(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$",
+    },
+  ],
+
   // Renovate installiert für Lockfile-Updates sonst die neueste Bun-Version.
   // Schreibt die ein Lockfile-Format, das die Bun-Version der CI noch nicht
   // liest, scheitert dort `bun install --frozen-lockfile`. Muss deshalb gleich

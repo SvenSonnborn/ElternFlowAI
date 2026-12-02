@@ -40,8 +40,13 @@ set -euo pipefail
 # Gepinnt samt Prüfsumme statt `curl | bash` des Installers: Der holte immer
 # die neueste Version, ungeprüft, und ein Maestro-Release würde den Check
 # ändern, ohne dass sich im Repo etwas ändert.
-maestro_version="2.12.1"
-maestro_url="https://github.com/mobile-dev-inc/maestro/releases/download/cli-${maestro_version}/maestro.zip"
+#
+# Renovate hebt Tag und Prüfsumme gemeinsam (`customManagers` in
+# .github/renovate.json5). Die drei Zeilen bleiben direkt untereinander, der
+# Regex dort baut darauf. Der ganze Release-Tag steht hier, nicht nur die
+# Versionsnummer: Mit `cli-` davor findet die Datenquelle das Release.
+maestro_tag="cli-2.12.1"
+maestro_url="https://github.com/mobile-dev-inc/maestro/releases/download/${maestro_tag}/maestro.zip"
 maestro_sha256="54dbb0716425626604973cbb374c585ca30272375d9ce15177a1152765ddd9d7"
 
 usage() {
@@ -59,7 +64,7 @@ platform_label() {
 }
 
 install_maestro() {
-  local dir="${RUNNER_TEMP:?RUNNER_TEMP fehlt}/maestro-${maestro_version}"
+  local dir="${RUNNER_TEMP:?RUNNER_TEMP fehlt}/maestro-${maestro_tag}"
   if ! fetch_maestro "$dir"; then
     echo "startcheck: Maestro-Installation fehlgeschlagen, zweiter Versuch." >&2
     fetch_maestro "$dir"
