@@ -7,6 +7,12 @@
 // Haste-Kollisionen und doppelte Treffer erzeugen.
 const ignored = ["/.claude/", "/.superpowers/", "/ios/", "/android/", "/dist/", "/web-build/"];
 
+// Feste Zone für die ganze Suite, damit ein Lauf nicht von der Shell abhängt (CI: UTC).
+// Diese Konfiguration läuft im Elternprozess, bevor die Worker starten; die Worker
+// erben die Umgebung, und Node übernimmt die Zuweisung auch im eigenen Prozess
+// (Lauf im Band). Wächter: `testing/timeZone.jest.ts`.
+process.env.TZ = "Europe/Berlin";
+
 /** @type {import('jest').Config} */
 module.exports = {
   preset: "jest-expo",

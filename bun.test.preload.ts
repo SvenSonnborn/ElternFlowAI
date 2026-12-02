@@ -4,7 +4,15 @@
 // React Native's Flow-typed entry file.
 //
 // Production runs (Metro/Expo) never touch this preload.
+
 import { mock } from "bun:test";
+
+// Feste Zone für die ganze Suite, damit ein Lauf nicht von der Shell abhängt:
+// Bun läuft ohne `TZ` in UTC, übernimmt ein im Prozess gesetztes `TZ` aber
+// sofort für `Date` und `Intl`. Berlin statt UTC, weil Sommerzeit und Versatz
+// die Verwechslung von lokaler und UTC-Zeit sichtbar machen, die UTC verdeckte.
+// Wächter: `testing/timeZone.test.ts`.
+process.env.TZ = "Europe/Berlin";
 
 // Unconditional, never `??=`: mise loads `.env.local` into every activated
 // shell, and that file points at the LIVE project. With `??=` the real URL won,
