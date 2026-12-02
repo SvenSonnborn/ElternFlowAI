@@ -76,21 +76,21 @@ describe("TaskCreateScreen: Rückfrage vor dem Verwerfen", () => {
 
   it("Titel sperrt das Schließen", async () => {
     await renderLoaded();
-    await fireEvent.changeText(screen.getAllByDisplayValue("")[0], "Mathe");
+    await fireEvent.changeText(screen.getAllByDisplayValue("")[0]!, "Mathe");
     expect(mockPrevent).toBe(true);
   });
 
   it("Speichern hebt die Sperre vor dem Schließen auf", async () => {
     mockCreateTask.mockResolvedValue(undefined);
     await renderLoaded();
-    await fireEvent.changeText(screen.getAllByDisplayValue("")[0], "Mathe");
+    await fireEvent.changeText(screen.getAllByDisplayValue("")[0]!, "Mathe");
     await fireEvent.press(screen.getByRole("button", { name: i18n.t("hw.create.save") }));
     await waitFor(() => expect(router.back).toHaveBeenCalledTimes(1));
 
     expect(mockCreateTask).toHaveBeenCalledTimes(1);
     expect(mockDisable).toHaveBeenCalledTimes(1);
     expect(mockDisable.mock.invocationCallOrder[0]).toBeLessThan(
-      jest.mocked(router.back).mock.invocationCallOrder[0],
+      jest.mocked(router.back).mock.invocationCallOrder[0]!,
     );
     expect(mockPrevent).toBe(false);
   });
@@ -99,7 +99,7 @@ describe("TaskCreateScreen: Rückfrage vor dem Verwerfen", () => {
     await renderLoaded();
     expect(screen.queryByText(i18n.t("hw.error.titleRequired"))).toBeNull();
 
-    await fireEvent.changeText(screen.getAllByDisplayValue("")[0], "M");
+    await fireEvent.changeText(screen.getAllByDisplayValue("")[0]!, "M");
     await fireEvent.changeText(screen.getByDisplayValue("M"), "");
 
     expect(screen.getByText(i18n.t("hw.error.titleRequired"))).toBeTruthy();
@@ -128,7 +128,7 @@ describe("TaskCreateScreen: Sperre beim Speichern", () => {
       }),
     );
     await renderLoaded();
-    await fireEvent.changeText(screen.getAllByDisplayValue("")[0], "Mathe");
+    await fireEvent.changeText(screen.getAllByDisplayValue("")[0]!, "Mathe");
     await fireEvent.press(screen.getByRole("button", { name: i18n.t("hw.create.save") }));
     expect(mockCreateTask).toHaveBeenCalledTimes(1);
     return { resolve, reject };
@@ -147,7 +147,7 @@ describe("TaskCreateScreen: Sperre beim Speichern", () => {
     const dismiss = jest.spyOn(Keyboard, "dismiss");
     mockCreateTask.mockResolvedValue(undefined);
     await renderLoaded();
-    await fireEvent.changeText(screen.getAllByDisplayValue("")[0], "Mathe");
+    await fireEvent.changeText(screen.getAllByDisplayValue("")[0]!, "Mathe");
     await fireEvent.press(screen.getByRole("button", { name: i18n.t("hw.create.save") }));
 
     expect(dismiss).toHaveBeenCalled();
@@ -171,8 +171,8 @@ describe("TaskCreateScreen: Sperre beim Speichern", () => {
 
     const { toasts } = useToastStore.getState();
     expect(toasts).toHaveLength(1);
-    expect(toasts[0].title).toBe(i18n.t("hw.create.error.saveFailed"));
-    expect(toasts[0].message).toBe(i18n.t("hw.error.network"));
+    expect(toasts[0]!.title).toBe(i18n.t("hw.create.error.saveFailed"));
+    expect(toasts[0]!.message).toBe(i18n.t("hw.error.network"));
   });
 
   it("Fehler bei stehendem Screen: kein Toast", async () => {

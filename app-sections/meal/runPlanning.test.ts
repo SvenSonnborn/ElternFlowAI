@@ -136,7 +136,7 @@ describe("runPlanning", () => {
     let replaceRuns = 0;
     h.deps.replace = () => {
       replaceRuns += 1;
-      return Promise.reject(errs[replaceRuns]);
+      return Promise.reject(errs[replaceRuns]!);
     };
     const thrown = await runPlanning(request(), h.deps).catch((err: unknown) => err);
     expect(thrown).toBeInstanceOf(MealSlotOccupiedError);

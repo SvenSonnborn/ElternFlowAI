@@ -300,7 +300,7 @@ describe("buildTomorrowPrep · Meta-Zeile", () => {
       people: [{ id: "kid", name: "Mia" }],
     }).visible;
 
-    expect(entry.meta).toBe("16:30 · Mia · hw.type.besorgung");
+    expect(entry!.meta).toBe("16:30 · Mia · hw.type.besorgung");
   });
 
   test("omits the time for a task that has none", () => {
@@ -309,13 +309,13 @@ describe("buildTomorrowPrep · Meta-Zeile", () => {
       people: [{ id: "kid", name: "Mia" }],
     }).visible;
 
-    expect(entry.meta).toBe("Mia · hw.type.besorgung");
+    expect(entry!.meta).toBe("Mia · hw.type.besorgung");
   });
 
   test("omits the person when the task hangs on no child", () => {
     const [entry] = build({ tasks: [makeTask({ due_time: "07:00:00" })] }).visible;
 
-    expect(entry.meta).toBe("07:00 · hw.type.besorgung");
+    expect(entry!.meta).toBe("07:00 · hw.type.besorgung");
   });
 
   test("omits the type when it is not readable", () => {
@@ -323,7 +323,7 @@ describe("buildTomorrowPrep · Meta-Zeile", () => {
       tasks: [makeTask({ due_time: "07:00:00", task_types: null })],
     }).visible;
 
-    expect(entry.meta).toBe("07:00");
+    expect(entry!.meta).toBe("07:00");
   });
 
   test("uses the segment's own time label for an event", () => {
@@ -331,7 +331,7 @@ describe("buildTomorrowPrep · Meta-Zeile", () => {
       segments: segmentsOf(makeOccurrence("2026-06-11T08:15:00", "2026-06-11T09:00:00")),
     }).visible;
 
-    expect(entry.meta).toBe("08:15 · Schule");
+    expect(entry!.meta).toBe("08:15 · Schule");
   });
 
   test("says what a continuation day of a multi-day event does", () => {
@@ -339,7 +339,7 @@ describe("buildTomorrowPrep · Meta-Zeile", () => {
       segments: segmentsOf(makeOccurrence("2026-06-10T09:00:00", "2026-06-13T17:00:00")),
     }).visible;
 
-    expect(entry.meta).toBe("cal.span.through · Schule");
+    expect(entry!.meta).toBe("cal.span.through · Schule");
   });
 
   test("names the parent an event hangs on", () => {
@@ -350,7 +350,7 @@ describe("buildTomorrowPrep · Meta-Zeile", () => {
       people: [{ id: "dad", name: "Tom" }],
     }).visible;
 
-    expect(entry.meta).toBe("08:15 · Tom · Schule");
+    expect(entry!.meta).toBe("08:15 · Tom · Schule");
   });
 
   test("uses the English type label in the English UI", () => {
@@ -359,7 +359,7 @@ describe("buildTomorrowPrep · Meta-Zeile", () => {
       segments: segmentsOf(makeOccurrence("2026-06-11T08:15:00", "2026-06-11T09:00:00")),
     }).visible;
 
-    expect(entry.meta).toBe("08:15 · School");
+    expect(entry!.meta).toBe("08:15 · School");
   });
 });
 

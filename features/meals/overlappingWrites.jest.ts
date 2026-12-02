@@ -76,7 +76,7 @@ test("zwei Löschungen nacheinander: erst die zuletzt fertige lädt nach", async
 
   removed("e1");
   await act(() => {
-    mockGates[0]();
+    mockGates[0]!();
   });
   await waitFor(() => expect(first.result.current.isSuccess).toBe(true));
   expect(queryFn).toHaveBeenCalledTimes(1);
@@ -84,7 +84,7 @@ test("zwei Löschungen nacheinander: erst die zuletzt fertige lädt nach", async
 
   removed("e2");
   await act(() => {
-    mockGates[1]();
+    mockGates[1]!();
   });
   await waitFor(() => expect(second.result.current.isSuccess).toBe(true));
   expect(queryFn).toHaveBeenCalledTimes(2);
@@ -100,7 +100,7 @@ test("eine einzelne Löschung lädt genau einmal nach", async () => {
 
   removed("e1");
   await act(() => {
-    mockGates[0]();
+    mockGates[0]!();
   });
   await waitFor(() => expect(first.result.current.isSuccess).toBe(true));
   expect(queryFn).toHaveBeenCalledTimes(2);

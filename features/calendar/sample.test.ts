@@ -128,7 +128,7 @@ describe("getSampleOccurrences", () => {
 
 describe("findSampleOccurrence", () => {
   test("finds an occurrence by id and translates it", () => {
-    const id = getSampleOccurrences(deT, NOW)[0].eventId;
+    const id = getSampleOccurrences(deT, NOW)[0]!.eventId;
     expect(findSampleOccurrence(id, deT, NOW)?.title).toBe("Schule");
     expect(findSampleOccurrence(id, enT, NOW)?.title).toBe("School");
   });

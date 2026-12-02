@@ -111,7 +111,7 @@ const { fetchMealPlanWeek, fetchRecipeById, fetchRecipes, normalizeRecipeFilter 
 function only(table: string): RecordedCall {
   const matching = calls.filter((c) => c.table === table);
   expect(matching).toHaveLength(1);
-  return matching[0];
+  return matching[0]!;
 }
 
 function methodCalls(call: RecordedCall, method: string): unknown[][] {
@@ -192,8 +192,8 @@ describe("fetchMealPlanWeek", () => {
     const entries = await fetchMealPlanWeek(weekStart);
 
     expect(entries).toHaveLength(1);
-    expect(entries[0].recipe?.title).toEqual({ de: "Kürbis-Suppe" });
-    expect(entries[0].recipe?.id).toBe("recipe-1");
+    expect(entries[0]!.recipe?.title).toEqual({ de: "Kürbis-Suppe" });
+    expect(entries[0]!.recipe?.id).toBe("recipe-1");
     expect(entries[0]).not.toHaveProperty("recipes");
   });
 
@@ -202,7 +202,7 @@ describe("fetchMealPlanWeek", () => {
 
     const entries = await fetchMealPlanWeek(weekStart);
 
-    expect(entries[0].recipe).toBeNull();
+    expect(entries[0]!.recipe).toBeNull();
   });
 });
 

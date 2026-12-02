@@ -274,13 +274,13 @@ describe("pickOccurrence", () => {
 
   test("Serie ohne occ: die erste", () => {
     const expanded = expandSeries(makeRow());
-    expect(pickOccurrence(expanded)).toBe(expanded[0]);
+    expect(pickOccurrence(expanded)).toBe(expanded[0]!);
   });
 
   test("Einzeltermin mit veraltetem occ: seine einzige Occurrence", () => {
     const expanded = expandSeries(makeRow({ rrule_freq: null }), "2026-04-01");
     expect(expanded).toHaveLength(1);
-    expect(pickOccurrence(expanded, "2026-04-01")).toBe(expanded[0]);
+    expect(pickOccurrence(expanded, "2026-04-01")).toBe(expanded[0]!);
   });
 
   test("leere Liste: null", () => {

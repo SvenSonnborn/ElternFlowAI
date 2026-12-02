@@ -114,7 +114,7 @@ describe("EventCreateScreen: „Titel fehlt“ erst nach Berührung", () => {
   it("zeigt „Titel fehlt“, nachdem der Titel geleert wurde", async () => {
     await renderScreen(<EventCreateScreen />);
 
-    const field = screen.getAllByDisplayValue("")[0];
+    const field = screen.getAllByDisplayValue("")[0]!;
     await fireEvent.changeText(field, "Z");
     await fireEvent.changeText(screen.getByDisplayValue("Z"), "");
 
@@ -137,7 +137,7 @@ describe("EventCreateScreen: Rückfrage vor dem Verwerfen", () => {
 
   it("Eingabe sperrt das Schließen", async () => {
     await renderScreen(<EventCreateScreen />);
-    await fireEvent.changeText(screen.getAllByDisplayValue("")[0], "Zahnarzt");
+    await fireEvent.changeText(screen.getAllByDisplayValue("")[0]!, "Zahnarzt");
     expect(mockPrevent).toBe(true);
   });
 
@@ -146,7 +146,7 @@ describe("EventCreateScreen: Rückfrage vor dem Verwerfen", () => {
     expect(mockDisable).toHaveBeenCalledTimes(1);
     expect(router.back).toHaveBeenCalledTimes(1);
     expect(mockDisable.mock.invocationCallOrder[0]).toBeLessThan(
-      jest.mocked(router.back).mock.invocationCallOrder[0],
+      jest.mocked(router.back).mock.invocationCallOrder[0]!,
     );
   });
 });
@@ -182,8 +182,8 @@ describe("EventCreateScreen: Kollisionsprüfung lädt bis zum Ende", () => {
     await pickEndDate(addMonths(new Date(), 2));
 
     const [first, last] = mockUseFamilyEvents.mock.calls.at(-1)!;
-    expect(format(last, "yyyy-MM")).toBe(format(addMonths(new Date(), 2), "yyyy-MM"));
-    expect(format(first, "yyyy-MM")).toBe(format(new Date(), "yyyy-MM"));
+    expect(format(last!, "yyyy-MM")).toBe(format(addMonths(new Date(), 2), "yyyy-MM"));
+    expect(format(first!, "yyyy-MM")).toBe(format(new Date(), "yyyy-MM"));
   });
 
   it("ein Ende vor dem Start kehrt das Fenster nicht um", async () => {
@@ -192,7 +192,7 @@ describe("EventCreateScreen: Kollisionsprüfung lädt bis zum Ende", () => {
     // Gegen einen leeren Test: Die Wahl ist angekommen, das Formular meldet sie.
     expect(screen.getByText(i18n.t("cal.edit.error.invalidDateRange"))).toBeTruthy();
     const [first, last] = mockUseFamilyEvents.mock.calls.at(-1)!;
-    expect(last.getTime()).toBe(first.getTime());
+    expect(last!.getTime()).toBe(first!.getTime());
   });
 });
 

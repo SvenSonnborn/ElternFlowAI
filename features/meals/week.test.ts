@@ -48,7 +48,7 @@ function makeEntry(overrides: Partial<MealPlanEntryWithRecipe> = {}): MealPlanEn
  */
 function localDay(iso: string): Date {
   const [year, month, day] = iso.split("-").map(Number);
-  return new Date(year, month - 1, day);
+  return new Date(year!, month! - 1, day);
 }
 
 describe("weekStartFor", () => {
@@ -97,7 +97,7 @@ describe("groupByDay", () => {
 
   test("legt einen Eintrag auf den richtigen Tag und Slot", () => {
     const entry = makeEntry({ date: "2026-08-12", meal_slot: "lunch" });
-    const wednesday = groupByDay([entry], weekStart, today)[2];
+    const wednesday = groupByDay([entry], weekStart, today)[2]!;
 
     expect(wednesday.date).toBe("2026-08-12");
     expect(wednesday.slots.lunch).toBe(entry);
@@ -107,7 +107,7 @@ describe("groupByDay", () => {
   test("hält mehrere Slots am selben Tag auseinander", () => {
     const lunch = makeEntry({ id: "e-lunch", date: "2026-08-13", meal_slot: "lunch" });
     const dinner = makeEntry({ id: "e-dinner", date: "2026-08-13", meal_slot: "dinner" });
-    const thursday = groupByDay([lunch, dinner], weekStart, today)[3];
+    const thursday = groupByDay([lunch, dinner], weekStart, today)[3]!;
 
     expect(thursday.slots.lunch).toBe(lunch);
     expect(thursday.slots.dinner).toBe(dinner);

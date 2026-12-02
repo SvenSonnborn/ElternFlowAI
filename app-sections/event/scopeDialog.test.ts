@@ -63,7 +63,7 @@ describe("pickScope (ios)", () => {
 
     void pickScope(LABELS);
 
-    const [options] = spy.mock.calls[0];
+    const [options] = spy.mock.calls[0]!;
     expect(options.title).toBe(LABELS.title);
     expect(options.options).toEqual([LABELS.this, LABELS.forward, LABELS.all, LABELS.cancel]);
     expect(options.cancelButtonIndex).toBe(3);
@@ -80,7 +80,7 @@ describe("pickScope (ios)", () => {
     const spy = spyOn(ActionSheetIOS, "showActionSheetWithOptions");
 
     const promise = pickScope(LABELS);
-    const [, callback] = spy.mock.calls[0];
+    const [, callback] = spy.mock.calls[0]!;
     callback(index);
 
     expect(await promise).toBe(expected);

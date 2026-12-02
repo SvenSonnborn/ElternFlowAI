@@ -55,11 +55,14 @@ export function deriveShort(name: string): string {
   const words = trimmed.split(/\s+/).filter(Boolean);
   if (words.length === 0) return "??";
   if (words.length === 1) {
-    const cp = codePoints(words[0]);
-    if (cp.length === 1) return capShort((words[0] + words[0]).toUpperCase());
+    // Länge eben auf 1 geprüft: `words[0]` existiert.
+    const cp = codePoints(words[0]!);
+    if (cp.length === 1) return capShort((words[0]! + words[0]!).toUpperCase());
     return capShort(cp.slice(0, 2).join("").toUpperCase());
   }
-  return capShort((codePoints(words[0])[0] + codePoints(words[1])[0]).toUpperCase());
+  // Mindestens zwei Wörter (0 und 1 oben ausgeschlossen), keins leer dank
+  // `filter(Boolean)` — jedes hat also einen ersten Code Point.
+  return capShort((codePoints(words[0]!)[0]! + codePoints(words[1]!)[0]!).toUpperCase());
 }
 
 /**

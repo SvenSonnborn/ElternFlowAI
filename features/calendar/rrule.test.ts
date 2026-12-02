@@ -58,8 +58,8 @@ describe("occurrencesBetween über die Umstellungen", () => {
       "18:00",
     ]);
     // Und der Instant zieht tatsächlich mit: vor der Umstellung 16:00Z, danach 17:00Z.
-    expect(out[0].toISOString()).toBe("2026-10-06T16:00:00.000Z");
-    expect(out[3].toISOString()).toBe("2026-10-27T17:00:00.000Z");
+    expect(out[0]!.toISOString()).toBe("2026-10-06T16:00:00.000Z");
+    expect(out[3]!.toISOString()).toBe("2026-10-27T17:00:00.000Z");
   });
 
   test("März: dieselbe Prüfung in der Gegenrichtung", () => {
@@ -77,8 +77,8 @@ describe("occurrencesBetween über die Umstellungen", () => {
       "08:00",
       "08:00",
     ]);
-    expect(out[0].toISOString()).toBe("2026-03-09T07:00:00.000Z");
-    expect(out[3].toISOString()).toBe("2026-03-30T06:00:00.000Z");
+    expect(out[0]!.toISOString()).toBe("2026-03-09T07:00:00.000Z");
+    expect(out[3]!.toISOString()).toBe("2026-03-30T06:00:00.000Z");
   });
 
   test("ein Einzeltermin liefert sich selbst, wenn er im Fenster liegt", () => {

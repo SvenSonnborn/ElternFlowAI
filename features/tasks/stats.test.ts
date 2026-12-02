@@ -62,7 +62,7 @@ describe("groupTasksByChild", () => {
     ]);
 
     expect(groups).toHaveLength(1);
-    expect(groups[0].tasks.map((t) => t.id)).toEqual([
+    expect(groups[0]!.tasks.map((t) => t.id)).toEqual([
       "open-early",
       "open-late",
       "done-new",
@@ -82,8 +82,8 @@ describe("groupTasksByChild", () => {
       }),
     ]);
 
-    expect(groups[0].openCount).toBe(2);
-    expect(groups[0].tasks).toHaveLength(3);
+    expect(groups[0]!.openCount).toBe(2);
+    expect(groups[0]!.tasks).toHaveLength(3);
   });
 
   test("returns an empty array for no tasks", () => {
@@ -105,7 +105,7 @@ describe("groupTasksByChild", () => {
       makeTask({ id: "timed", child_id: "child-1", due_date: "2026-07-29", due_time: "09:00:00" }),
     ]);
 
-    expect(groups[0].tasks.map((t) => t.id)).toEqual(["timed", "no-time"]);
+    expect(groups[0]!.tasks.map((t) => t.id)).toEqual(["timed", "no-time"]);
   });
 });
 

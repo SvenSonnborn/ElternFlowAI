@@ -108,7 +108,7 @@ async function foreignRefetch(queryClient: ReturnType<typeof seededClient>) {
   // Gegen einen leeren Test: B muss unter dem Key liegen, den der Screen beobachtet.
   const lists = queryClient.getQueryCache().findAll({ queryKey: taskKeys.familyRoot });
   expect(lists).toHaveLength(1);
-  expect(lists[0].getObserversCount()).toBeGreaterThan(0);
+  expect(lists[0]!.getObserversCount()).toBeGreaterThan(0);
 }
 
 /** Entfernt die Zeile aus der beobachteten Liste, wie ein Live-Update nach fremdem Löschen. */
@@ -120,7 +120,7 @@ async function foreignDelete(queryClient: ReturnType<typeof seededClient>) {
   expect(updated).toHaveLength(1);
   const lists = queryClient.getQueryCache().findAll({ queryKey: taskKeys.familyRoot });
   expect(lists).toHaveLength(1);
-  expect(lists[0].getObserversCount()).toBeGreaterThan(0);
+  expect(lists[0]!.getObserversCount()).toBeGreaterThan(0);
 }
 
 function savedVars(): SaveVars {
@@ -133,7 +133,7 @@ async function confirmDeleteAndRun() {
   const alertSpy = jest.spyOn(Alert, "alert");
   await fireEvent.press(screen.getByRole("button", { name: i18n.t("hw.delete.confirmOk") }));
   expect(alertSpy).toHaveBeenCalledTimes(1);
-  const buttons = alertSpy.mock.calls[0][2] as AlertButton[];
+  const buttons = alertSpy.mock.calls[0]![2] as AlertButton[];
   const destructive = buttons.find((button) => button.style === "destructive");
   await act(() => {
     destructive?.onPress?.();
@@ -270,7 +270,7 @@ describe("TaskEditScreen: Verwerfen-Rückfrage", () => {
 
     expect(mockDisable).toHaveBeenCalledTimes(1);
     expect(mockDisable.mock.invocationCallOrder[0]).toBeLessThan(
-      jest.mocked(router.back).mock.invocationCallOrder[0],
+      jest.mocked(router.back).mock.invocationCallOrder[0]!,
     );
     expect(mockPrevent).toBe(false);
   });
@@ -330,8 +330,8 @@ describe("TaskEditScreen: Sperre beim Speichern", () => {
 
     const { toasts } = useToastStore.getState();
     expect(toasts).toHaveLength(1);
-    expect(toasts[0].title).toBe(i18n.t("hw.edit.error.saveFailed"));
-    expect(toasts[0].message).toBe(i18n.t("hw.error.network"));
+    expect(toasts[0]!.title).toBe(i18n.t("hw.edit.error.saveFailed"));
+    expect(toasts[0]!.message).toBe(i18n.t("hw.error.network"));
   });
 
   it("Konflikt nach dem Verlassen öffnet den Dialog, navigiert aber nicht", async () => {
