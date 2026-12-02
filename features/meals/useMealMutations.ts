@@ -35,8 +35,20 @@ import { mealKeys } from "./queries";
  * Zurückgegeben, nicht abgefeuert: `isPending` fällt erst, wenn die
  * nachgeladenen Zeilen da sind, sonst spränge der Screen nach dem Speichern
  * noch einmal um.
+ *
+ * Läuft außer der eigenen noch eine Mutation mit dieser Wurzel, lädt nur die
+ * zuletzt fertige nach — sie lädt für alle. Sonst zöge das Nachladen der
+ * ersten den Stand der zweiten auf den Serverstand zurück, bevor deren
+ * Schreiben angekommen ist. Die Schwelle ist `> 1`, nicht `> 0`: Das
+ * `onSettled` aus den `useMutation`-Optionen läuft, bevor die Mutation ihren
+ * Status wechselt (`@tanstack/query-core`, `mutation.js`), die eigene zählt
+ * also noch mit. Das trägt nur, solange **jeder** Hook mit dieser Wurzel im
+ * `onSettled` über diesen Helfer nachlädt — ein neuer Hook braucht beides,
+ * `mutationKey` und diesen Helfer. Folge: Das `isPending` einer nicht letzten
+ * Mutation endet ohne Nachladen.
  */
 function invalidatePlans(qc: QueryClient): Promise<void> {
+  if (qc.isMutating({ mutationKey: mealKeys.plansRoot }) > 1) return Promise.resolve();
   return qc.invalidateQueries({ queryKey: mealKeys.plansRoot });
 }
 
