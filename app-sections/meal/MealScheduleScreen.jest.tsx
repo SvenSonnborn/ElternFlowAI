@@ -133,7 +133,7 @@ describe("MealScheduleScreen", () => {
     expect(screen.queryByText(i18n.t("meals.error.generic"))).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: i18n.t("meals.schedule.submit") }));
 
-    const buttons = alertSpy.mock.calls[0][2] as AlertButton[];
+    const buttons = alertSpy.mock.calls[0]![2] as AlertButton[];
     const confirm = buttons.find((b) => b.text === i18n.t("meals.planning.replaceConfirm"));
     await act(() => {
       confirm?.onPress?.();
@@ -165,7 +165,7 @@ describe("MealScheduleScreen", () => {
     const alertSpy = lastDialog();
     await renderScreen(<MealScheduleScreen />, { queryClient: client(true) });
     await fireEvent.press(screen.getByRole("button", { name: i18n.t("meals.schedule.submit") }));
-    const buttons = alertSpy.mock.calls[0][2] as AlertButton[];
+    const buttons = alertSpy.mock.calls[0]![2] as AlertButton[];
     const cancel = buttons.find((b) => b.text === i18n.t("meals.planning.replaceCancel"));
     await act(() => {
       cancel?.onPress?.();

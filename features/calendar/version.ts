@@ -53,7 +53,9 @@ export function parseOccurrenceVersion(token: string): {
   if (parts.length !== 2 || parts[0] === "" || parts[1] === "") {
     throw new RangeError(`parseOccurrenceVersion: kein Versions-Token — "${token}"`);
   }
-  const [masterUpdatedAt, exception] = parts;
+  // Länge oben auf genau 2 geprüft.
+  const masterUpdatedAt = parts[0]!;
+  const exception = parts[1]!;
   return {
     masterUpdatedAt,
     exceptionUpdatedAt: exception === NO_EXCEPTION ? null : exception,

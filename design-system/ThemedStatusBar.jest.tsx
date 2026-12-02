@@ -11,7 +11,7 @@ jest.mock("expo-status-bar", () => ({ StatusBar: jest.fn(() => null) }));
 const statusBar = StatusBar as unknown as jest.Mock<null, [{ style: string }]>;
 
 function lastStyle() {
-  return statusBar.mock.calls[statusBar.mock.calls.length - 1][0].style;
+  return statusBar.mock.calls[statusBar.mock.calls.length - 1]![0].style;
 }
 
 describe("ThemedStatusBar", () => {

@@ -202,7 +202,7 @@ describe("createRecordingEventOps — Bearbeiten", () => {
     });
     expect(steps).toEqual([{ op: "update_master", changes: CHANGES }]);
     // Ohne Regeländerung steht der Schlüssel gar nicht erst im Schritt.
-    expect(Object.keys(steps[0])).toEqual(["op", "changes"]);
+    expect(Object.keys(steps[0]!)).toEqual(["op", "changes"]);
   });
 
   test("scope=all auf einer Serie → update_master mit verankerten Änderungen", async () => {

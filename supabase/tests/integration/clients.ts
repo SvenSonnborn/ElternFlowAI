@@ -63,7 +63,7 @@ function statusEnv(): Record<string, string> {
   const env: Record<string, string> = {};
   for (const line of stdout.split("\n")) {
     const match = /^([A-Z_]+)="(.*)"$/.exec(line.trim());
-    if (match) env[match[1]] = match[2];
+    if (match) env[match[1]!] = match[2]!;
   }
   return env;
 }

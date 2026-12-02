@@ -36,9 +36,9 @@ describe("applyToggle", () => {
   test("marking done sets all three completion columns together", () => {
     const result = applyToggle([makeTask({ id: "a" })], "a", true, DONE_AT, "parent-1");
 
-    expect(result[0].is_done).toBe(true);
-    expect(result[0].completed_at).toBe(DONE_AT);
-    expect(result[0].completed_by).toBe("parent-1");
+    expect(result[0]!.is_done).toBe(true);
+    expect(result[0]!.completed_at).toBe(DONE_AT);
+    expect(result[0]!.completed_by).toBe("parent-1");
   });
 
   test("un-marking clears all three completion columns together", () => {
@@ -51,9 +51,9 @@ describe("applyToggle", () => {
 
     const result = applyToggle([done], "a", false, null, null);
 
-    expect(result[0].is_done).toBe(false);
-    expect(result[0].completed_at).toBeNull();
-    expect(result[0].completed_by).toBeNull();
+    expect(result[0]!.is_done).toBe(false);
+    expect(result[0]!.completed_at).toBeNull();
+    expect(result[0]!.completed_by).toBeNull();
   });
 
   test("keeps the task in the list — done tasks stay visible in the window", () => {
@@ -107,9 +107,9 @@ describe("applyUpdate", () => {
       undefined,
     );
 
-    expect(result[0].title).toBe("Deutsch Diktat");
-    expect(result[0].subject).toBe("Mathe");
-    expect(result[0].due_date).toBe("2026-07-29");
+    expect(result[0]!.title).toBe("Deutsch Diktat");
+    expect(result[0]!.subject).toBe("Mathe");
+    expect(result[0]!.due_date).toBe("2026-07-29");
   });
 
   test("can null a nullable column", () => {
@@ -120,7 +120,7 @@ describe("applyUpdate", () => {
       undefined,
     );
 
-    expect(result[0].child_id).toBeNull();
+    expect(result[0]!.child_id).toBeNull();
   });
 
   test("leaves other rows untouched", () => {
@@ -150,19 +150,19 @@ describe("applyUpdate: eingebetteter Aufgabentyp", () => {
   test("Typwechsel setzt die Zeile des neuen Typs", () => {
     const result = applyUpdate([task], "a", { type_id: "type-2" }, [typeOne, typeTwo]);
 
-    expect(result[0].task_types).toBe(typeTwo);
+    expect(result[0]!.task_types).toBe(typeTwo);
   });
 
   test("Typwechsel ohne Typen im Cache setzt null statt alt", () => {
     const result = applyUpdate([task], "a", { type_id: "type-2" }, undefined);
 
-    expect(result[0].task_types).toBeNull();
+    expect(result[0]!.task_types).toBeNull();
   });
 
   test("unveränderte type_id lässt das Embed stehen", () => {
     const result = applyUpdate([task], "a", { type_id: "type-1", title: "x" }, undefined);
 
-    expect(result[0].task_types).toBe(typeOne);
+    expect(result[0]!.task_types).toBe(typeOne);
   });
 });
 

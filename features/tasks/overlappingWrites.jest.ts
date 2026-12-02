@@ -77,7 +77,7 @@ test("zwei Haken nacheinander: erst der zuletzt fertige lädt nach", async () =>
 
   done(["t1"]);
   await act(() => {
-    mockGates[0]({ data: { id: "t1" }, error: null });
+    mockGates[0]!({ data: { id: "t1" }, error: null });
   });
   await waitFor(() => expect(first.result.current.isSuccess).toBe(true));
   expect(queryFn).toHaveBeenCalledTimes(1);
@@ -85,7 +85,7 @@ test("zwei Haken nacheinander: erst der zuletzt fertige lädt nach", async () =>
 
   done(["t2"]);
   await act(() => {
-    mockGates[1]({ data: { id: "t2" }, error: null });
+    mockGates[1]!({ data: { id: "t2" }, error: null });
   });
   await waitFor(() => expect(second.result.current.isSuccess).toBe(true));
   expect(queryFn).toHaveBeenCalledTimes(2);
@@ -101,7 +101,7 @@ test("ein einzelner Haken lädt genau einmal nach", async () => {
 
   done(["t1"]);
   await act(() => {
-    mockGates[0]({ data: { id: "t1" }, error: null });
+    mockGates[0]!({ data: { id: "t1" }, error: null });
   });
   await waitFor(() => expect(first.result.current.isSuccess).toBe(true));
   expect(queryFn).toHaveBeenCalledTimes(2);
@@ -120,12 +120,12 @@ test("scheitert der zweite, nachdem der erste übersprungen hat: ein Nachladen, 
 
   done(["t1"]);
   await act(() => {
-    mockGates[0]({ data: { id: "t1" }, error: null });
+    mockGates[0]!({ data: { id: "t1" }, error: null });
   });
   await waitFor(() => expect(first.result.current.isSuccess).toBe(true));
 
   await act(() => {
-    mockGates[1]({ data: null, error: { message: "boom" } });
+    mockGates[1]!({ data: null, error: { message: "boom" } });
   });
   await waitFor(() => expect(second.result.current.isError).toBe(true));
   expect(queryFn).toHaveBeenCalledTimes(2);

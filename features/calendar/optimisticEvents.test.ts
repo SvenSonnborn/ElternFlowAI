@@ -340,7 +340,7 @@ describe("visibleOccurrences", () => {
         },
       ],
     );
-    expect(out[0].title).toBe("Geändert");
+    expect(out[0]!.title).toBe("Geändert");
     expect(out[1]).toBe(b);
   });
 
@@ -603,8 +603,8 @@ describe("Reihenfolge der beiden Overlays", () => {
     // ohne das wäre der Filter-Aufruf direkt darunter kein Beleg für
     // Kommutativität, sondern liefe blind ins Leere, falls der Patch-Schritt
     // aus irgendeinem Grund gar nichts mehr patchte.
-    expect(patchedFirst[0].occurrenceDate).toBe("2026-09-20");
-    expect(patchedFirst[0].occurrenceKey).toBe("2026-09-10");
+    expect(patchedFirst[0]!.occurrenceDate).toBe("2026-09-20");
+    expect(patchedFirst[0]!.occurrenceKey).toBe("2026-09-10");
     const patchedThenFiltered = withoutPendingDeletes(patchedFirst, pending);
     expect(patchedThenFiltered).toHaveLength(0);
   });
@@ -751,13 +751,13 @@ describe("visibleOccurrences · Regel pro Ansicht", () => {
   test("gespeicherter Create: die ältere Ansicht zeigt die Overlay-Zeile, die neuere die Serverzeile", () => {
     const older = show({ dataUpdatedAt: OLDER, rows: [] }, [createEntry()]);
     expect(older).toHaveLength(1);
-    expect(older[0].eventId).toMatch(/^optimistic-/);
+    expect(older[0]!.eventId).toMatch(/^optimistic-/);
 
     const newer = show({ dataUpdatedAt: NEWER, rows: [singleRow({ id: "e-neu" })] }, [
       createEntry(),
     ]);
     expect(newer).toHaveLength(1);
-    expect(newer[0].eventId).toBe("e-neu");
+    expect(newer[0]!.eventId).toBe("e-neu");
   });
 
   test("gespeichertes Update: die ältere Ansicht zeigt die Änderung, die neuere den Server", () => {
@@ -794,7 +794,7 @@ describe("visibleOccurrences · Regel pro Ansicht", () => {
       updateEntry({ eventId: "e-neu" }),
     ]);
     expect(titles(out)).toEqual(["Elternabend neu"]);
-    expect(out[0].eventId).toMatch(/^optimistic-/);
+    expect(out[0]!.eventId).toMatch(/^optimistic-/);
   });
 
   test("eine Löschung im Undo-Fenster trifft die Overlay-Zeile über die echte Id", () => {
@@ -1175,7 +1175,7 @@ describe("useOptimisticEventsStore", () => {
     expect(first).not.toBe(second);
     store().remove(first);
     expect(store().entries).toHaveLength(1);
-    expect(store().entries[0].id).toBe(second);
+    expect(store().entries[0]!.id).toBe(second);
     store().remove(second);
   });
 });
@@ -1447,7 +1447,7 @@ describe('Phase „gespeichert"', () => {
       store().confirm(updatePayload(), qc.getQueryCache(), id);
       await sleep(20);
       expect(store().entries.map((entry) => entry.id)).toEqual([id, other]);
-      expect(store().entries[0].savedAt).not.toBeNull();
+      expect(store().entries[0]!.savedAt).not.toBeNull();
       expect(spy).not.toHaveBeenCalled();
     } finally {
       spy.mockRestore();
@@ -1464,7 +1464,7 @@ describe('Phase „gespeichert"', () => {
 
       store().confirm(updatePayload(), qc.getQueryCache(), id);
       expect(store().entries).toHaveLength(1);
-      expect(store().entries[0].savedAt).not.toBeNull();
+      expect(store().entries[0]!.savedAt).not.toBeNull();
     } finally {
       spy.mockRestore();
     }
@@ -1601,7 +1601,7 @@ describe('Phase „gespeichert"', () => {
   test("`remove` beendet das Abo", () => {
     qc.setQueryData(OCTOBER, [singleRow()], { updatedAt: Date.now() - 100 });
     store().confirm(updatePayload(), qc.getQueryCache());
-    store().remove(store().entries[0].id);
+    store().remove(store().entries[0]!.id);
     expect(qc.getQueryCache().hasListeners()).toBe(false);
   });
 

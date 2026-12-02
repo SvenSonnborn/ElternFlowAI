@@ -179,7 +179,7 @@ describe("useDiscardGuard", () => {
 
       expect(onNativeDismiss).toHaveBeenCalledTimes(1);
       expect(onNativeDismiss.mock.invocationCallOrder[0]).toBeLessThan(
-        repeat.mock.invocationCallOrder[0],
+        repeat.mock.invocationCallOrder[0]!,
       );
     });
 

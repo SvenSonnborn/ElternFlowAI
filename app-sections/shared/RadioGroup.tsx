@@ -68,7 +68,8 @@ function createRegistry(onTabStop: (id: string | null) => void) {
       const list = ordered();
       const from = list.findIndex(([key]) => key === id);
       for (let i = 1; i <= list.length; i++) {
-        const [, target] = list[(from + step * i + list.length) % list.length];
+        // Im Bereich: `from` ≥ 0, weil die rufende Option angemeldet ist; Rest modulo Länge.
+        const [, target] = list[(from + step * i + list.length) % list.length]!;
         if (target.disabled) continue;
         target.node.current?.focus();
         // Der Umlauf endet bei der Startoption (i === length): ist sie schon

@@ -57,7 +57,7 @@ describe("toDaySegments", () => {
       isStart: true,
       isEnd: true,
     });
-    expect(segments[0].occurrence).toBe(occ);
+    expect(segments[0]!.occurrence).toBe(occ);
   });
 
   test("a three-day event yields one segment per covered day", () => {
@@ -74,8 +74,8 @@ describe("toDaySegments", () => {
     const occ = makeOccurrence("2026-06-10T20:00:00", "2026-06-11T00:00:00");
     const segments = toDaySegments([occ], WINDOW_START, WINDOW_END);
     expect(segments).toHaveLength(1);
-    expect(segments[0].date).toBe("2026-06-10");
-    expect(segments[0].total).toBe(1);
+    expect(segments[0]!.date).toBe("2026-06-10");
+    expect(segments[0]!.total).toBe(1);
   });
 
   test("one minute past midnight does reach the next day", () => {
@@ -109,17 +109,17 @@ describe("toDaySegments window clipping", () => {
     expect(segments.map((s) => s.index)).toEqual([7, 8, 9]);
     expect(segments.every((s) => s.total === 10)).toBe(true);
     // Clipped edge must not claim to be the start of the span.
-    expect(segments[0].isStart).toBe(false);
-    expect(segments[2].isEnd).toBe(true);
+    expect(segments[0]!.isStart).toBe(false);
+    expect(segments[2]!.isEnd).toBe(true);
   });
 
   test("a span running past the window is clipped at the end", () => {
     const occ = makeOccurrence("2026-06-29T09:00:00", "2026-07-05T14:00:00");
     const segments = toDaySegments([occ], WINDOW_START, WINDOW_END);
     expect(segments.map((s) => s.date)).toEqual(["2026-06-29", "2026-06-30"]);
-    expect(segments[0].isStart).toBe(true);
-    expect(segments[1].isEnd).toBe(false);
-    expect(segments[1].total).toBe(7);
+    expect(segments[0]!.isStart).toBe(true);
+    expect(segments[1]!.isEnd).toBe(false);
+    expect(segments[1]!.total).toBe(7);
   });
 
   test("an event entirely outside the window yields nothing", () => {
@@ -132,7 +132,7 @@ describe("toDaySegments window clipping", () => {
     const segments = toDaySegments([occ], WINDOW_START, WINDOW_END);
     // Only the three visible June days are walked, however absurd `total` gets.
     expect(segments.map((s) => s.date)).toEqual(["2026-06-28", "2026-06-29", "2026-06-30"]);
-    expect(segments[0].total).toBeGreaterThan(20_000);
+    expect(segments[0]!.total).toBeGreaterThan(20_000);
   });
 });
 
@@ -149,7 +149,7 @@ describe("toDaySegments counts calendar days", () => {
       new Date("2026-03-31T23:59:59"),
     );
     expect(segments.map((s) => s.date)).toEqual(["2026-03-28", "2026-03-29", "2026-03-30"]);
-    expect(segments[0].total).toBe(3);
+    expect(segments[0]!.total).toBe(3);
   });
 });
 
@@ -165,9 +165,9 @@ describe("toDayMarkings", () => {
       "2026-06-01",
       "#E8F7F5",
     );
-    expect(marks["2026-06-10"].dots).toEqual([{ key: "schule", color: "#4ECDC4" }]);
-    expect(marks["2026-06-10"].bars ?? []).toEqual([]);
-    expect(marks["2026-06-10"].marked).toBe(true);
+    expect(marks["2026-06-10"]!.dots).toEqual([{ key: "schule", color: "#4ECDC4" }]);
+    expect(marks["2026-06-10"]!.bars ?? []).toEqual([]);
+    expect(marks["2026-06-10"]!.marked).toBe(true);
   });
 
   test("a multi-day event becomes a bar on every covered day, rounded at its ends", () => {
@@ -176,12 +176,12 @@ describe("toDayMarkings", () => {
       "2026-06-01",
       "#E8F7F5",
     );
-    expect(marks["2026-06-10"].bars).toEqual([
+    expect(marks["2026-06-10"]!.bars).toEqual([
       { key: "evt-1-2026-06-10", color: "#4ECDC4", isStart: true, isEnd: false },
     ]);
-    expect(marks["2026-06-11"].bars?.[0]).toMatchObject({ isStart: false, isEnd: false });
-    expect(marks["2026-06-12"].bars?.[0]).toMatchObject({ isStart: false, isEnd: true });
-    expect(marks["2026-06-11"].dots ?? []).toEqual([]);
+    expect(marks["2026-06-11"]!.bars?.[0]).toMatchObject({ isStart: false, isEnd: false });
+    expect(marks["2026-06-12"]!.bars?.[0]).toMatchObject({ isStart: false, isEnd: true });
+    expect(marks["2026-06-11"]!.dots ?? []).toEqual([]);
   });
 
   test("a span keeps one lane for its whole length", () => {
@@ -206,12 +206,12 @@ describe("toDayMarkings", () => {
       "#E8F7F5",
     );
     const laneOfBlue = (date: string) =>
-      (marks[date].bars ?? []).findIndex((b) => b?.key.startsWith("blue"));
+      (marks[date]!.bars ?? []).findIndex((b) => b?.key.startsWith("blue"));
     expect(laneOfBlue("2026-06-12")).toBe(1);
     expect(laneOfBlue("2026-06-13")).toBe(1);
     expect(laneOfBlue("2026-06-14")).toBe(1);
     // The freed lane 0 stays as an explicit hole, not a collapsed row.
-    expect(marks["2026-06-13"].bars?.[0]).toBeNull();
+    expect(marks["2026-06-13"]!.bars?.[0]).toBeNull();
   });
 
   test("a span reuses a lane once the earlier span has ended", () => {
@@ -223,8 +223,8 @@ describe("toDayMarkings", () => {
       "2026-06-01",
       "#E8F7F5",
     );
-    expect(marks["2026-06-10"].bars?.[0]?.key).toContain("first");
-    expect(marks["2026-06-13"].bars?.[0]?.key).toContain("second");
+    expect(marks["2026-06-10"]!.bars?.[0]?.key).toContain("first");
+    expect(marks["2026-06-13"]!.bars?.[0]?.key).toContain("second");
   });
 
   test("beyond two bars a span falls back into the dot row instead of vanishing", () => {
@@ -241,8 +241,8 @@ describe("toDayMarkings", () => {
       }),
     );
     const marks = toDayMarkings(segmentsFor(spans), "2026-06-01", "#E8F7F5");
-    expect(marks["2026-06-10"].bars).toHaveLength(2);
-    expect(marks["2026-06-10"].dots).toEqual([{ key: "slug-3", color: "#000003" }]);
+    expect(marks["2026-06-10"]!.bars).toHaveLength(2);
+    expect(marks["2026-06-10"]!.dots).toEqual([{ key: "slug-3", color: "#000003" }]);
   });
 
   test("dots stay capped at three", () => {
@@ -259,7 +259,7 @@ describe("toDayMarkings", () => {
       }),
     );
     expect(
-      toDayMarkings(segmentsFor(many), "2026-06-01", "#E8F7F5")["2026-06-10"].dots,
+      toDayMarkings(segmentsFor(many), "2026-06-01", "#E8F7F5")["2026-06-10"]!.dots,
     ).toHaveLength(3);
   });
 
@@ -274,8 +274,8 @@ describe("toDayMarkings", () => {
       "2026-06-10",
       "#E8F7F5",
     );
-    expect(marks["2026-06-10"].selected).toBe(true);
-    expect(marks["2026-06-10"].dots).toHaveLength(1);
+    expect(marks["2026-06-10"]!.selected).toBe(true);
+    expect(marks["2026-06-10"]!.dots).toHaveLength(1);
   });
 });
 
@@ -302,8 +302,8 @@ describe("groupSpans key identity (ADR-034)", () => {
     // single group — only one lane gets used, and the later segment silently
     // overwrites the earlier one's bar on every shared day.
     for (const date of ["2026-06-15", "2026-06-16"]) {
-      expect(marks[date].bars).toHaveLength(2);
-      const keys = (marks[date].bars ?? []).map((bar) => bar?.key);
+      expect(marks[date]!.bars).toHaveLength(2);
+      const keys = (marks[date]!.bars ?? []).map((bar) => bar?.key);
       expect(keys).toContain("serie-2026-06-15");
       expect(keys).toContain("serie-2026-06-18");
     }

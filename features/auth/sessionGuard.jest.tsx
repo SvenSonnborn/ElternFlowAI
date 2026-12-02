@@ -75,7 +75,7 @@ describe("Sitzungs-Guard", () => {
     const { queryClient, render } = setup(() => useFamilyTasks());
     const view = await render();
     await settle();
-    const query = queryClient.getQueryCache().getAll()[0];
+    const query = queryClient.getQueryCache().getAll()[0]!;
     expect(query.state.status).toBe("error");
     const before = query.state.errorUpdateCount;
 

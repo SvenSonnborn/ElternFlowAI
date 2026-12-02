@@ -37,21 +37,21 @@ describe("getSampleChildren", () => {
   test("translates school and grade", () => {
     const de = getSampleChildren(deT);
     const en = getSampleChildren(enT);
-    expect(de[0].school).toBe("Grundschule am Park");
-    expect(en[0].school).toBe("Park Primary School");
-    expect(de[0].grade).toBe("2. Klasse");
-    expect(en[0].grade).toBe("Year 2");
+    expect(de[0]!.school).toBe("Grundschule am Park");
+    expect(en[0]!.school).toBe("Park Primary School");
+    expect(de[0]!.grade).toBe("2. Klasse");
+    expect(en[0]!.grade).toBe("Year 2");
     // docs/COPY.md schreibt Leos Schule "Goethe-Gymnasium", nicht "Gymnasium Goethe".
-    expect(de[2].school).toBe("Goethe-Gymnasium");
+    expect(de[2]!.school).toBe("Goethe-Gymnasium");
   });
 
   test("translates likes and dislikes", () => {
     const de = getSampleChildren(deT);
     const en = getSampleChildren(enT);
-    expect(de[0].likes).toContain("Erdbeeren");
-    expect(en[0].likes).toContain("Strawberries");
-    expect(de[0].dislikes).toContain("Pilze");
-    expect(en[0].dislikes).toContain("Mushrooms");
+    expect(de[0]!.likes).toContain("Erdbeeren");
+    expect(en[0]!.likes).toContain("Strawberries");
+    expect(de[0]!.dislikes).toContain("Pilze");
+    expect(en[0]!.dislikes).toContain("Mushrooms");
   });
 
   test("keeps proper names and ids untranslated", () => {

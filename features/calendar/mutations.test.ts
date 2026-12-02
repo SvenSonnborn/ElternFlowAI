@@ -69,7 +69,7 @@ function makeApply(outcome: "applied" | "already_applied" | Error = "applied") {
 function makeFetch(...rows: (EventWithRelations | null)[]) {
   let call = 0;
   return mock((_id: string) => {
-    const row = rows[Math.min(call, rows.length - 1)];
+    const row = rows[Math.min(call, rows.length - 1)]!;
     call += 1;
     return Promise.resolve(row);
   });
@@ -109,7 +109,7 @@ describe("updateEvent", () => {
 
     expect(fetchMaster).toHaveBeenCalledWith("evt-1");
     expect(applyChange).toHaveBeenCalledTimes(1);
-    const args = applyChange.mock.calls[0][0];
+    const args = applyChange.mock.calls[0]![0];
     expect(args.requestId).toBe(REQUEST_ID);
     expect(args.eventId).toBe("evt-1");
     expect(args.occurrenceKey).toBe("2026-06-15");
@@ -124,7 +124,7 @@ describe("updateEvent", () => {
 
     await updateEvent(BASE_VARS, { fetchMaster: makeFetch(makeRelations()), applyChange });
 
-    expect(applyChange.mock.calls[0][0].seen).toEqual({
+    expect(applyChange.mock.calls[0]![0].seen).toEqual({
       masterUpdatedAt: MASTER_UPDATED_AT,
       exceptionUpdatedAt: null,
     });
@@ -138,7 +138,7 @@ describe("updateEvent", () => {
 
     await updateEvent(BASE_VARS, { fetchMaster, applyChange });
 
-    expect(applyChange.mock.calls[0][0].seen.masterUpdatedAt).toBe(MASTER_UPDATED_AT);
+    expect(applyChange.mock.calls[0]![0].seen.masterUpdatedAt).toBe(MASTER_UPDATED_AT);
   });
 
   test("already_applied ist ein Erfolg", async () => {
@@ -157,7 +157,7 @@ describe("updateEvent", () => {
       { fetchMaster: makeFetch(makeRelations()), applyChange },
     );
 
-    expect(applyChange.mock.calls[0][0].steps).toEqual([
+    expect(applyChange.mock.calls[0]![0].steps).toEqual([
       { op: "insert_split_event", changes: CHANGES, rrule_count: null },
       { op: "set_rrule_until", until: "2026-06-14T21:59:59.999Z" },
       { op: "delete_exceptions_from" },
@@ -172,7 +172,7 @@ describe("updateEvent", () => {
       { fetchMaster: makeFetch(makeRelations({ rrule_count: 10 })), applyChange },
     );
 
-    expect(applyChange.mock.calls[0][0].steps).toEqual([
+    expect(applyChange.mock.calls[0]![0].steps).toEqual([
       { op: "insert_split_event", changes: CHANGES, rrule_count: 4 },
       { op: "set_rrule_count", count: 6 },
       { op: "delete_exceptions_from" },
@@ -280,7 +280,7 @@ describe("deleteEvent", () => {
 
     await deleteEvent(DELETE_VARS, { fetchMaster: makeFetch(makeRelations()), applyChange });
 
-    const args = applyChange.mock.calls[0][0];
+    const args = applyChange.mock.calls[0]![0];
     expect(args.requestId).toBe(REQUEST_ID);
     expect(args.seen).toEqual({ masterUpdatedAt: MASTER_UPDATED_AT, exceptionUpdatedAt: null });
     expect(args.steps).toEqual([{ op: "delete_master" }]);
@@ -294,7 +294,7 @@ describe("deleteEvent", () => {
       { fetchMaster: makeFetch(makeRelations({ rrule_count: 10 })), applyChange },
     );
 
-    expect(applyChange.mock.calls[0][0].steps).toEqual([
+    expect(applyChange.mock.calls[0]![0].steps).toEqual([
       { op: "set_rrule_count", count: 6 },
       { op: "delete_exceptions_from" },
     ]);
@@ -308,7 +308,7 @@ describe("deleteEvent", () => {
       { fetchMaster: makeFetch(makeRelations()), applyChange },
     );
 
-    expect(applyChange.mock.calls[0][0].steps).toEqual([
+    expect(applyChange.mock.calls[0]![0].steps).toEqual([
       { op: "set_rrule_until", until: "2026-06-14T21:59:59.999Z" },
       { op: "delete_exceptions_from" },
     ]);

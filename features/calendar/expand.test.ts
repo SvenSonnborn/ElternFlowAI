@@ -48,7 +48,7 @@ describe("expandEvents window", () => {
     });
     const out = expandEvents([row], WINDOW_START, WINDOW_END, lightTheme);
     expect(out).toHaveLength(1);
-    expect(out[0].occurrenceDate).toBe("2026-05-20");
+    expect(out[0]!.occurrenceDate).toBe("2026-05-20");
   });
 
   test("drops an event whose span ends before the window", () => {
@@ -82,7 +82,7 @@ describe("expandEvents window", () => {
   test("a plain in-window event is unaffected", () => {
     const out = expandEvents([makeRow()], WINDOW_START, WINDOW_END, lightTheme);
     expect(out).toHaveLength(1);
-    expect(out[0].occurrenceDate).toBe("2026-06-10");
+    expect(out[0]!.occurrenceDate).toBe("2026-06-10");
   });
 });
 
@@ -131,7 +131,7 @@ describe("Serienanker", () => {
     expect(naive.length).toBeLessThan(before.length);
     expect(anchored.length).toBe(before.length);
     // Und die neue Uhrzeit ist tatsächlich angekommen.
-    expect(anchored[0].startAt.getHours()).toBe(19);
+    expect(anchored[0]!.startAt.getHours()).toBe(19);
   });
 });
 
@@ -154,8 +154,8 @@ describe("Dauer über eine Zeitumstellung", () => {
     expect(out).toHaveLength(1);
     // Start bleibt 09:00 Wandzeit (07:00Z, noch Sommerzeit), Ende 14:00 Wandzeit
     // — und das ist nach der Umstellung 13:00Z, nicht 12:00Z.
-    expect(out[0].startAt.toISOString()).toBe("2026-10-23T07:00:00.000Z");
-    expect(out[0].endAt.toISOString()).toBe("2026-10-26T13:00:00.000Z");
+    expect(out[0]!.startAt.toISOString()).toBe("2026-10-23T07:00:00.000Z");
+    expect(out[0]!.endAt.toISOString()).toBe("2026-10-26T13:00:00.000Z");
   });
 });
 
@@ -300,7 +300,7 @@ describe("Kaputte Zone reißt nicht den ganzen Kalender mit (Befund D)", () => {
 describe("occurrenceKey", () => {
   test("ohne Override sind Schlüssel und Anzeigedatum gleich", () => {
     const out = expandEvents([makeRow()], WINDOW_START, WINDOW_END, lightTheme);
-    expect(out[0].occurrenceKey).toBe(out[0].occurrenceDate);
+    expect(out[0]!.occurrenceKey).toBe(out[0]!.occurrenceDate);
   });
 
   test("der Schlüssel folgt der Zone des Termins, das Anzeigedatum der des Lesers", () => {
@@ -326,7 +326,7 @@ describe("occurrenceKey", () => {
       "2026-06-05",
     ]);
     // Und er trägt die Zone des Termins mit.
-    expect(out[0].timezone).toBe("Europe/Berlin");
+    expect(out[0]!.timezone).toBe("Europe/Berlin");
   });
 
   test("ein Override auf einen anderen Tag trennt die beiden", () => {

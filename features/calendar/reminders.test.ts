@@ -70,7 +70,7 @@ const FAMILY_ID = "fam-1";
 function only(op: RecordedCall["op"]): RecordedCall {
   const matching = calls.filter((c) => c.op === op);
   expect(matching).toHaveLength(1);
-  return matching[0];
+  return matching[0]!;
 }
 
 beforeEach(() => {

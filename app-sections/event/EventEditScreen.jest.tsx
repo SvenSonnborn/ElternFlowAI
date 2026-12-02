@@ -318,7 +318,7 @@ describe("EventEditScreen: Schließen nach dem Speichern", () => {
     expect(router.replace).toHaveBeenCalledWith("/(tabs)/kalender");
     // Erst bis aufs Detail schließen, dann das Detail ersetzen — umgekehrt bliebe es übrig.
     expect(jest.mocked(router.dismissAll).mock.invocationCallOrder[0]).toBeLessThan(
-      jest.mocked(router.replace).mock.invocationCallOrder[0],
+      jest.mocked(router.replace).mock.invocationCallOrder[0]!,
     );
   });
 
@@ -396,7 +396,7 @@ describe("EventEditScreen: Rückfrage vor dem Verwerfen", () => {
     expect(router.back).toHaveBeenCalledTimes(1);
     expect(mockDisable).toHaveBeenCalledTimes(1);
     expect(mockDisable.mock.invocationCallOrder[0]).toBeLessThan(
-      jest.mocked(router.back).mock.invocationCallOrder[0],
+      jest.mocked(router.back).mock.invocationCallOrder[0]!,
     );
     expect(mockPrevent).toBe(false);
   });
@@ -410,7 +410,7 @@ describe("EventEditScreen: Rückfrage vor dem Verwerfen", () => {
     expect(router.dismiss).toHaveBeenCalledWith(2);
     expect(mockDisable).toHaveBeenCalledTimes(1);
     expect(mockDisable.mock.invocationCallOrder[0]).toBeLessThan(
-      jest.mocked(router.dismiss).mock.invocationCallOrder[0],
+      jest.mocked(router.dismiss).mock.invocationCallOrder[0]!,
     );
     expect(mockPrevent).toBe(false);
   });
@@ -795,9 +795,9 @@ describe("EventEditScreen: unter „Alle“ nur Geändertes in die Serie", () =>
 
     await waitFor(() => expect(useConflictStore.getState().queue).toHaveLength(1));
     expect(mockUpdateEvent).toHaveBeenCalledTimes(1);
-    const { rows } = useConflictStore.getState().queue[0];
+    const { rows } = useConflictStore.getState().queue[0]!;
     expect(rows.map((row) => row.label)).toEqual([i18n.t("cal.edit.fieldTitle")]);
-    expect(rows[0].theirs).toContain("Klavierstunde");
+    expect(rows[0]!.theirs).toContain("Klavierstunde");
   });
 
   it("Konflikt ohne fremde Änderung an der Serie: speichert still nach", async () => {
@@ -890,7 +890,7 @@ describe("EventEditScreen: Datumsformat folgt der Sprache", () => {
     await fireEvent.changeText(screen.getByLabelText(i18n.t("cal.edit.fieldTitle")), "Neu");
     await fireEvent.press(screen.getByRole("button", { name: i18n.t("cal.edit.save") }));
     await waitFor(() => expect(useConflictStore.getState().queue).toHaveLength(1));
-    return useConflictStore.getState().queue[0].rows;
+    return useConflictStore.getState().queue[0]!.rows;
   }
 
   it("Englisch: Konfliktzeile mit Monat vor dem Tag und Uhrzeit", async () => {
@@ -942,7 +942,7 @@ describe("EventEditScreen: Konflikt an einem fremd verschobenen Einzeltermin", (
 
     const start = useConflictStore
       .getState()
-      .queue[0].rows.find((row) => row.label === i18n.t("cal.edit.fieldStart"));
+      .queue[0]!.rows.find((row) => row.label === i18n.t("cal.edit.fieldStart"));
     expect(start?.theirs).toContain("Fr., 2. Okt. 2026, 12:00");
   });
 });

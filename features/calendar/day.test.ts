@@ -136,7 +136,7 @@ describe("segmentTimeLabel", () => {
   test("a single-day appointment reads as its bare start time", () => {
     const [segment] = segmentsOf(makeOccurrence("2026-06-10T09:05:00", "2026-06-10T10:00:00"));
 
-    expect(segmentTimeLabel(segment, t)).toBe("09:05");
+    expect(segmentTimeLabel(segment!, t)).toBe("09:05");
   });
 
   test("an all-day event reads as all-day", () => {
@@ -144,7 +144,7 @@ describe("segmentTimeLabel", () => {
       makeOccurrence("2026-06-10T00:00:00", "2026-06-10T23:59:00", { allDay: true }),
     );
 
-    expect(segmentTimeLabel(segment, t)).toBe("cal.span.allDay");
+    expect(segmentTimeLabel(segment!, t)).toBe("cal.span.allDay");
   });
 
   test("all-day wins over the span labels on a multi-day event", () => {

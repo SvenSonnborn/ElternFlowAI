@@ -904,9 +904,10 @@ export function EventEditScreen() {
                 <Text variant="caption" tone="accentStrong">
                   {t("cal.create.conflict", {
                     count: conflicts.length,
-                    title: conflicts[0].title,
-                    from: format(conflicts[0].startAt, "HH:mm"),
-                    to: format(conflicts[0].endAt, "HH:mm"),
+                    // `conflicts[0]` existiert: Länge oben auf > 0 geprüft.
+                    title: conflicts[0]!.title,
+                    from: format(conflicts[0]!.startAt, "HH:mm"),
+                    to: format(conflicts[0]!.endAt, "HH:mm"),
                   })}
                 </Text>
               </View>

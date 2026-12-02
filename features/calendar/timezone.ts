@@ -141,7 +141,7 @@ export function floatingToInstant(floating: Date, timeZone: string): Date {
   // Beide gültig → doppelte Stunde, der frühere gewinnt.
   // Keiner gültig → Lücke, die spätere Wandzeit gewinnt (der spätere Instant).
   if (valid.length === 2) return new Date(Math.min(...valid));
-  if (valid.length === 1) return new Date(valid[0]);
+  if (valid.length === 1) return new Date(valid[0]!); // Länge eben auf 1 geprüft
   return new Date(Math.max(...candidates));
 }
 
@@ -257,7 +257,11 @@ export function zonedDayBounds(
   timeZone: string,
 ): { start: Date; end: Date } | null {
   if (!DATE_KEY_PATTERN.test(isoDate)) return null;
-  const [year, month, day] = isoDate.split("-").map(Number);
+  const parts = isoDate.split("-").map(Number);
+  // `DATE_KEY_PATTERN` oben garantiert genau drei Teile.
+  const year = parts[0]!;
+  const month = parts[1]!;
+  const day = parts[2]!;
   // Rundlauf-Check: `setUTCFullYear` normalisiert einen Kalenderüberlauf
   // ebenso still wie `Date.UTC`, meldet ihn danach aber über abweichende
   // Getter zurück — und bildet, anders als `Date.UTC`, zweistellige Jahre

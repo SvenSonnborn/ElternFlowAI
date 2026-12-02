@@ -183,7 +183,7 @@ describe("apply_event_change gegen die lokale Instanz", () => {
     });
     expect(result).toBe("applied");
     const [exception] = await exceptionsOf(id);
-    expect(exception.override).toMatchObject({ title: `${RUN} geändert` });
+    expect(exception!.override).toMatchObject({ title: `${RUN} geändert` });
   });
 
   it("A und B schicken mit derselben Basis gleichzeitig: genau ein applied, einmal EF409", async () => {
@@ -207,7 +207,7 @@ describe("apply_event_change gegen die lokale Instanz", () => {
     const rejected = results.filter((r): r is PromiseRejectedResult => r.status === "rejected");
     expect(applied.map((r) => r.value)).toEqual(["applied"]);
     expect(rejected).toHaveLength(1);
-    expect(rejected[0].reason).toMatchObject({ code: "EF409", details: "master" });
+    expect(rejected[0]!.reason).toMatchObject({ code: "EF409", details: "master" });
 
     // Die Wirkung in der Datenbank: Der Master trägt die Fassung des Gewinners,
     // nicht die des Verlierers.
