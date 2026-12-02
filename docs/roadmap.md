@@ -133,7 +133,7 @@ sie selbst. Bis dahin lässt sich nur der Code-Teil vorbereiten.
 ### 14. Copy-Deck nachtragen
 
 **M** · Reine Nachträge: Die Keys sind gebaut und in beiden Katalogen übersetzt, nur das Deck kennt
-sie nicht.
+sie nicht (bis auf die 404-Seite, deren Keys es noch nicht gibt).
 
 - [Calendar](./TODO.md#calendar-v1--siehe-adr-008)
   - Neue Kalender-Keys fehlen in `docs/COPY.md`
@@ -163,6 +163,7 @@ sie nicht.
   - 🎨 Essen und Aufgaben laden live nach, zeigen aber keinen `<SyncNotice />`
 - [Weitere](./TODO.md#weitere-out-of-scope-items)
   - Die EN-Fassung der Sample-Copy ist von uns, nicht vom Designer
+  - Die 404-Seite braucht Keys in beiden Katalogen und im Deck
 
 ### 15. Pattern-Docs nachziehen
 
