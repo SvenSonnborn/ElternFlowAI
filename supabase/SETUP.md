@@ -146,8 +146,8 @@ Die Prüfung vor dem Ausliefern ist Pflicht: Sie sucht eine Projekt-URL, nicht n
 
 **Erlaubte Abweichungen:**
 
-1. `public.broadcast_family_change()` — der Rumpf unterscheidet sich nur in Kommentaren; ohne Kommentare ist der md5 gleich. Bleibt so (ADR-030 Decision 16: ein frisches `db push` reproduziert keinen Defekt).
-2. `supabase_realtime_messages_publication` — legt der Realtime-Dienst selbst an, sobald der erste Client ein privates Topic abonniert; lokal also erst nach dem ersten Abo.
+1. `supabase_realtime_messages_publication` — legt der Realtime-Dienst selbst an, sobald der erste Client ein privates Topic abonniert; lokal also erst nach dem ersten Abo.
+2. Versionen von Plattform-Extensions wie `supabase_vault` — das CLI-Image und live werden unabhängig voneinander aktualisiert; keine Nachzieh-Migration.
 3. Nicht von `parity.sql` erfasst und erwartet verschieden: Postgres-Minor, `site_url` und die zusätzlichen Redirects auf 8082, SMTP (lokal Mailpit), Schutz vor geleakten Passwörtern (§4), die Seed-Daten.
 
 **Rollout einer Migration nach live** — erst nach Abnahme gegen die lokale Instanz:
