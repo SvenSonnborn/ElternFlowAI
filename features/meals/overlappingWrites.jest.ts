@@ -25,10 +25,10 @@ jest.mock("./mutations", () => ({
 // Dienstag 2026-12-01, Wochenstart (Montag) 2026-11-30.
 const KEY = mealKeys.plan("2026-11-30");
 
-const entry = (id: string, slot: "lunch" | "dinner") =>
+const entry = (id: string, slot: "lunch" | "dinner", date = "2026-12-01") =>
   ({
     id,
-    date: "2026-12-01",
+    date,
     meal_slot: slot,
     recipe_id: "r1",
   }) as unknown as MealPlanEntryWithRecipe;
@@ -105,4 +105,70 @@ test("eine einzelne Löschung lädt genau einmal nach", async () => {
   });
   await waitFor(() => expect(first.result.current.isSuccess).toBe(true));
   expect(queryFn).toHaveBeenCalledTimes(2);
+});
+
+test("eine Löschung in einer anderen Woche, während ein Nachladen hängt, lädt ihre Woche nach", async () => {
+  // Zwei aktive Wochen unter derselben Wurzel; das Nachladen dieser Woche lässt sich anhalten.
+  const NEXT = mealKeys.plan("2026-12-07");
+  let thisServer = [entry("e1", "lunch")];
+  let nextServer = [entry("e3", "lunch", "2026-12-08"), entry("e4", "dinner", "2026-12-08")];
+  let holdThisWeek = false;
+  let releaseThisWeek: (() => void) | undefined;
+  const thisWeek = jest.fn(() => {
+    const rows = thisServer.map((e) => ({ ...e }));
+    if (!holdThisWeek) return Promise.resolve(rows);
+    holdThisWeek = false;
+    return new Promise<MealPlanEntryWithRecipe[]>((resolve) => {
+      releaseThisWeek = () => resolve(rows);
+    });
+  });
+  const nextWeek = jest.fn(() => Promise.resolve(nextServer.map((e) => ({ ...e }))));
+  const queryClient = createTestQueryClient();
+  const wrapper = ({ children }: { children: ReactNode }) =>
+    createElement(QueryClientProvider, { client: queryClient }, children);
+  await renderHook(() => useQuery({ queryKey: KEY, queryFn: thisWeek }), { wrapper });
+  await renderHook(() => useQuery({ queryKey: NEXT, queryFn: nextWeek }), { wrapper });
+  await waitFor(() => expect(queryClient.getQueryData(NEXT)).toBeDefined());
+  const first = await renderHook(() => useRemoveMeal(), { wrapper });
+  const second = await renderHook(() => useRemoveMeal(), { wrapper });
+
+  // Die erste Löschung ist fertig, ihr Nachladen dieser Woche hängt.
+  await act(() => {
+    first.result.current.mutate({
+      entryId: "e1",
+      seenRecipeId: "r1",
+      date: "2026-12-01",
+      slot: "lunch",
+    });
+  });
+  await waitFor(() => expect(mockGates).toHaveLength(1));
+  thisServer = [];
+  holdThisWeek = true;
+  await act(() => {
+    mockGates[0]!();
+  });
+  await waitFor(() => expect(releaseThisWeek).toBeDefined());
+
+  // Die zweite Löschung in der nächsten Woche startet und endet, solange das Nachladen hängt.
+  await act(() => {
+    second.result.current.mutate({
+      entryId: "e3",
+      seenRecipeId: "r1",
+      date: "2026-12-08",
+      slot: "lunch",
+    });
+  });
+  await waitFor(() => expect(mockGates).toHaveLength(2));
+  nextServer = nextServer.filter((e) => e.id !== "e3");
+  const loadsBefore = nextWeek.mock.calls.length;
+  await act(() => {
+    mockGates[1]!();
+  });
+  await act(() => {
+    releaseThisWeek!();
+  });
+  await waitFor(() => expect(second.result.current.isSuccess).toBe(true));
+  await waitFor(() => expect(first.result.current.isSuccess).toBe(true));
+
+  expect(nextWeek.mock.calls.length).toBeGreaterThan(loadsBefore);
 });

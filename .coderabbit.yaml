@@ -157,7 +157,8 @@ reviews:
         `invalidateTasks` vorbei nachlädt: Nur über den Helfer lädt allein die
         zuletzt fertige Mutation einer Wurzel nach. Ein Hook auf diesen
         Wurzeln ohne Cache-Patch muss im `onMutate` `cancelQueries` auf die
-        Wurzel aufrufen (ADR-066).
+        Wurzel aufrufen; ein Patch-Helfer bricht ebenso über die ganze Wurzel
+        ab, nicht nur über den gepatchten Key (ADR-066).
 
     # --- Strenge Typprüfung ---
     - path: "{app,app-sections,features,design-system/ui}/**/*.{ts,tsx}"
