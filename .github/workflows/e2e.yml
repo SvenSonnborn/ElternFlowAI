@@ -111,6 +111,8 @@ jobs:
       # bündelt. ELTERNFLOW_E2E=1 öffnet Klartext zur lokalen Supabase (Config-Plugin).
       # Die Bundle-Prüfung schreibt das Bundle erst in eine Datei: `unzip | grep -q`
       # stürbe unter `pipefail` an SIGPIPE.
+      # Gebaut wird nur x86_64, die ABI der Emulator-Steps (`arch`), weil das APK nie
+      # ausgeliefert wird. Wer `arch` ändert, ändert `-PreactNativeArchitectures` mit.
       - name: Build release APK (E2E)
         id: build
         if: steps.supabase.outcome == 'success'
@@ -122,7 +124,7 @@ jobs:
           EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ steps.supabase.outputs.key }}
         run: |
           bunx expo prebuild --platform android --no-install --clean
-          (cd android && ./gradlew assembleRelease --no-daemon --stacktrace --build-cache)
+          (cd android && ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon --stacktrace --build-cache)
           apk=android/app/build/outputs/apk/release/app-release.apk
           bundle="$RUNNER_TEMP/index.android.bundle"
           unzip -p "$apk" assets/index.android.bundle > "$bundle"
