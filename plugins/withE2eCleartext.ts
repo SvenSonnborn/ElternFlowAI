@@ -3,7 +3,9 @@ import { AndroidConfig, withAndroidManifest, type ConfigPlugin } from "expo/conf
 /**
  * Erlaubt `http://` im Android-Manifest, aber nur, wenn beim Prebuild
  * `ELTERNFLOW_E2E=1` gesetzt ist. Jeder andere Wert und eine fehlende Variable
- * lassen das Manifest unverändert.
+ * entfernen das Attribut: Ein Prebuild ohne `--clean` liest das vorhandene
+ * Manifest in `android/`, und ein früherer E2E-Prebuild ließe sonst Klartext im
+ * nächsten Build stehen. Das frische Manifest der Vorlage kennt das Attribut nicht.
  *
  * Warum es das braucht: Android-Release-Builds blockieren Klartext-Verkehr ab
  * API 28, der E2E-Lauf spricht aber die lokale Supabase über
@@ -15,9 +17,11 @@ import { AndroidConfig, withAndroidManifest, type ConfigPlugin } from "expo/conf
  */
 const withE2eCleartext: ConfigPlugin = (config) =>
   withAndroidManifest(config, (mod) => {
+    const application = AndroidConfig.Manifest.getMainApplicationOrThrow(mod.modResults);
     if (process.env.ELTERNFLOW_E2E === "1") {
-      const application = AndroidConfig.Manifest.getMainApplicationOrThrow(mod.modResults);
       application.$["android:usesCleartextTraffic"] = "true";
+    } else {
+      delete application.$["android:usesCleartextTraffic"];
     }
     return mod;
   });
