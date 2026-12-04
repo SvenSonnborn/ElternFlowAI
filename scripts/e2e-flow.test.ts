@@ -172,6 +172,20 @@ describe("server.js flush", () => {
     expect(go).toThrow(/^Umgebung: zu langsam/);
   });
 
+  test("t0 fehlt → Umgebung, kein Request", () => {
+    // Ohne t0 wäre die Frist NaN und jeder Vergleich false: Auch ein Timer-Löschen gälte als Flush.
+    const { go, calls, output } = flush(
+      [
+        { status: 200, body: row },
+        { status: 200, body: empty },
+      ],
+      { latency: 100 },
+    );
+    delete output.t0;
+    expect(go).toThrow(/^Umgebung: t0 fehlt/);
+    expect(calls).toHaveLength(0);
+  });
+
   test("HTTP-Fehler → Umgebung, nie grün", () => {
     const { go } = flush([{ status: 401, body: empty }]);
     expect(go).toThrow(/^Umgebung: REST/);
