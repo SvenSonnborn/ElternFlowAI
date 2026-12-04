@@ -157,8 +157,11 @@ Bevor eine App lädt, in einem zweiten Terminal beide Bundles prüfen — Pflich
 ```bash
 eval "$(mise exec -- supabase status -o env | grep -E '^API_URL=')"
 for p in ios android; do
-  curl -sf "http://127.0.0.1:8084/.expo/.virtual-metro-entry.bundle?platform=$p&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.routerRoot=app" -o "/tmp/eltern-$p.bundle"
-  if grep -qE '[a-z0-9]{20}\.supabase\.co' "/tmp/eltern-$p.bundle" || ! grep -qF "$API_URL" "/tmp/eltern-$p.bundle"; then
+  f="/tmp/eltern-$p.bundle"
+  rm -f "$f" # sonst prüft ein fehlgeschlagener Download das Bundle eines früheren Laufs
+  if ! curl -sf "http://127.0.0.1:8084/.expo/.virtual-metro-entry.bundle?platform=$p&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.routerRoot=app" -o "$f"; then
+    echo "ABBRUCH: $p-Bundle nicht ladbar"
+  elif grep -qE '[a-z0-9]{20}\.supabase\.co' "$f" || ! grep -qF "$API_URL" "$f"; then
     echo "ABBRUCH: $p-Bundle spricht nicht mit lokal"
   else
     echo "$p: lokal"
