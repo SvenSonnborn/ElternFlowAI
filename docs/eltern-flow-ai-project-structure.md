@@ -104,13 +104,24 @@ features/                Cross-cutting feature logic
 
 scripts/                 Shell-Werkzeuge für CI und Repo-Pflege
 ├─ coderabbit-prepush.sh Pre-Push-Review gegen `main` (warn-only, derzeit deaktiviert)
+├─ e2e.sh                E2E-Lauf in `e2e.yml`: Port-Weiterleitung, Installieren + Flow mit einer Wiederholung, Urteil (ADR-068)
+├─ e2e.test.ts           Tests für `run` und `verdict`, Geräte, Maestro und Supabase als Stubs
+├─ e2e-flow.test.ts      Tests für `.maestro/e2e/server.js` und die Kopplung von Flow-Frist, Workflow-Wert und App-Fenster
 ├─ native-build-key.sh   Schlüssel der Marke „nativ gebaut und gestartet" für `native-build.yml` (ADR-048, ADR-057)
 ├─ setup-labels.sh       legt die PR-Labels an, die Labeler und Renovate setzen
 ├─ startcheck.sh         Startcheck in `native-build.yml`: Maestro, Simulator-Boot, Installieren + Flow, Urteil (ADR-057)
 └─ startcheck.test.ts    Tests für `run` und `verdict`, Geräte und Maestro als Stubs
 
 .maestro/                Maestro-Flows
-└─ startcheck.yaml       startet die Release-App, bestanden, sobald `login-screen` sichtbar ist (ADR-057)
+├─ startcheck.yaml       startet die Release-App, bestanden, sobald `login-screen` sichtbar ist (ADR-057)
+└─ e2e/                  E2E-Lauf mit Konto gegen die lokale Supabase (ADR-068)
+   ├─ flush.yaml         löscht eine Aufgabe, drückt Home, prüft den Flush vor Ablauf des Undo-Fensters
+   ├─ login.yaml         meldet sich mit dem Seed-Konto an, für jeden Flow mit Konto
+   └─ server.js          REST-Abfragen des Flows: Seed vorhanden, Zeile weg vor der Frist
+
+plugins/                 Expo-Config-Plugins (in `app.json` eingetragen)
+├─ withE2eCleartext.ts   erlaubt Klartext-HTTP im Android-Manifest, nur mit `ELTERNFLOW_E2E=1` (ADR-068)
+└─ withE2eCleartext.test.ts Manifest mit und ohne Variable, in einer Kopie ohne `android/`
 
 testing/                 Jest-Setup + renderScreen für Komponenten-Tests (*.jest.tsx, ADR-042)
 └─ timeZone.{test,jest}.ts Wächter der festen Testzone `Europe/Berlin`, je Runner einer (ADR-066)

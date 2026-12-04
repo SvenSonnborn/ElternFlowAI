@@ -282,7 +282,7 @@ Das ist eine **Konvention, kein Gate**: CodeRabbits Docstring-Coverage-Prüfung 
 
 ## CI/CD
 
-Workflows in [.github/workflows/](.github/workflows/), alle PR-getriggert; `native-build.yml` läuft zusätzlich auf `main` und wöchentlich. Required Checks auf jedem PR: `ci.yml` (format → lint → typecheck → test → test:rn → Web-Export), `native-build.yml` (Metro-Bundles für iOS und Android, Android- und iOS-Release-Compile samt Startcheck bis zum Login-Screen), `db.yml` (lokale Supabase, Schema-Lint, `test:db`), `pr-labeler.yml` (Labels aus dem Branch-Präfix `feat/`, `fix/`, `chore/`, `docs/`, `refactor/`, `test/` …), `dependency-review.yml`. Bedingt: `renovate-validate.yml`, `expo-sdk-sync.yml`. Was jeder tut und warum: [docs/development.md](docs/development.md#cicd-github-actions).
+Workflows in [.github/workflows/](.github/workflows/), alle außer `e2e.yml` PR-getriggert; `native-build.yml` läuft zusätzlich auf `main` und wöchentlich. Required Checks auf jedem PR: `ci.yml` (format → lint → typecheck → test → test:rn → Web-Export), `native-build.yml` (Metro-Bundles für iOS und Android, Android- und iOS-Release-Compile samt Startcheck bis zum Login-Screen), `db.yml` (lokale Supabase, Schema-Lint, `test:db`), `pr-labeler.yml` (Labels aus dem Branch-Präfix `feat/`, `fix/`, `chore/`, `docs/`, `refactor/`, `test/` …), `dependency-review.yml`. Bedingt: `renovate-validate.yml`, `expo-sdk-sync.yml`. Erst nach dem Merge: `e2e.yml` (Push auf `main`, wöchentlich, per Hand), der E2E-Lauf mit Seed-Konto gegen die lokale Supabase auf Android; kein Required Check, ein roter Lauf kommt per Mail ([ADR-068](docs/decision-log.md)). Was jeder tut und warum: [docs/development.md](docs/development.md#cicd-github-actions).
 
 Fallen, an denen lokal und CI auseinanderlaufen:
 
