@@ -42,6 +42,9 @@ usage() {
 
 run_e2e() {
   local apk="$1" key flow n
+  # Alte Logs eines lokalen Laufs würden das Urteil färben: `flow-N.log` mit
+  # `Umgebung:` aus früher machte aus einem App-Fehler ein `env`.
+  rm -rf e2e-artifacts
   mkdir -p e2e-artifacts
   echo fail >e2e-artifacts/result
   # Der Key kommt aus der laufenden lokalen Supabase, nie aus einem Secret und

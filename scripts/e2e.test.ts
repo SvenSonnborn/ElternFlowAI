@@ -142,6 +142,7 @@ echo "adb $*" >>"$FAKE_DIR/calls"
 case "$1" in
   exec-out) echo png ;;
   logcat) [ "$2" = -d ] && echo log ;;
+  install) [ -z "\${FAKE_INSTALL_FAILS:-}" ] || exit 1 ;;
 esac
 exit 0
 `,
@@ -288,6 +289,16 @@ describe("e2e.sh run", () => {
     expect(run.stderr).toContain(
       "Flush-Zeit nicht in e2e-artifacts/maestro-1/maestro.log gefunden",
     );
+  });
+
+  test("alte Logs eines früheren Laufs färben das Urteil nicht", () => {
+    mkdirSync(join(root, "e2e-artifacts"));
+    for (const name of ["flow-1.log", "flow-2.log"]) {
+      writeFileSync(artifact(name), "Error: Umgebung: Server nicht erreichbar\n");
+    }
+    const run = runE2e(0, "", { FAKE_INSTALL_FAILS: "1" });
+    expect(run.exitCode).toBe(1);
+    expect(run.result).toBe("fail\n");
   });
 
   test("kein Key: env, nichts installiert", () => {
