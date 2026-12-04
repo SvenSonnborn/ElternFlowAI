@@ -212,7 +212,9 @@ describe("e2e.sh run", () => {
     );
     expect(flowIndex).toBeGreaterThan(-1);
     expect(run.calls[flowIndex]).toContain("flush.yaml");
-    expect(run.calls.indexOf("adb reverse tcp:54321 tcp:54321")).toBeLessThan(flowIndex);
+    const reverseIndex = run.calls.indexOf("adb reverse tcp:54321 tcp:54321");
+    expect(reverseIndex).toBeGreaterThan(-1);
+    expect(reverseIndex).toBeLessThan(flowIndex);
     expect(run.calls.some((call) => call.startsWith("supabase db reset"))).toBe(false);
     expect(run.stdout).not.toContain("::warning");
   });

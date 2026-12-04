@@ -27,8 +27,8 @@
 # Bricht das Skript dazwischen ab, steht dort nie ein falsches `ok`.
 #
 # Vor Versuch 2 setzt `supabase db reset` die Datenbank zurück: Der erste
-# Versuch hat Konto und Aufgabe angelegt, ein Rest davon ließe den zweiten
-# an einem Zustand scheitern, den es im ersten nicht gab.
+# Versuch hat die Seed-Aufgabe womöglich schon gelöscht (Konto und Aufgabe
+# kommen aus supabase/seed.sql); ohne Reset fände der zweite sie nicht.
 #
 # Die Diagnose nach einem Fehlschlag darf nie das Urteil kippen: Jede Zeile
 # darf scheitern (`|| true`), auch `free -m`, das es nur unter Linux gibt.
