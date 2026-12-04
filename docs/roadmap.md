@@ -27,7 +27,6 @@ entscheiden oder besorgen müssen, um sie zu entblocken.
 
 | Schritt                                                                               | Aufwand | Vorher nötig                                       |
 | ------------------------------------------------------------------------------------- | ------- | -------------------------------------------------- |
-| [10. Geräte-Runde iOS und Android](#10-geräte-runde-ios-und-android)                  | M       | —                                                  |
 | [11. E2E-Lauf mit Konto](#11-e2e-lauf-mit-konto)                                      | L       | —                                                  |
 | [12. Entscheidungsrunde](#12-entscheidungsrunde)                                      | S       | sieben Antworten von dir                           |
 | [13. Die Entscheidungen bauen](#13-die-entscheidungen-bauen)                          | M–L     | Schritt 12                                         |
@@ -57,22 +56,6 @@ entscheiden oder besorgen müssen, um sie zu entblocken.
 
 Kein Blocker. Jeder Schritt ist ein eigener Branch; die Reihenfolge folgt dem Schaden, den der
 offene Punkt heute anrichten kann.
-
-### 10. Geräte-Runde iOS und Android
-
-**M** · Alles, was sich nur im Simulator oder Emulator prüfen lässt, in einer Sitzung.
-
-- [Renovate](./TODO.md#renovate--dependencies-siehe-adr-013)
-  - Ob der JDK-17-Pin noch nötig ist, ist ungeprüft
-- [Weitere](./TODO.md#weitere-out-of-scope-items)
-  - Auf Android verwerfen Wischen und Scrim-Tipp Formular-Sheets ohne Rückfrage
-  - Statusleiste und die Ansagen von Tageszellen und Avataren sind am Gerät ungeprüft
-- [Essen](./TODO.md#essen--meal-planner-daten-layer-v1)
-  - Die Slot-Leiste ist mit vier Tabs am Gerät ungeprüft
-- [Realtime](./TODO.md#realtime-siehe-adr-030)
-  - Debug-Screen: Dark-Theme auf iOS und jede Ansicht auf Android stehen noch aus
-- [Toast](./TODO.md#toast)
-  - Der Toast wirft auf iOS auch im Ruhezustand keinen Schatten
 
 ### 11. E2E-Lauf mit Konto
 
@@ -247,16 +230,19 @@ Datenschutz-Seite liefert kein Designer.
   - Tag-Pillen im Kinderprofil sagen nicht an, dass ein Tipp das Tag entfernt
   - Die Spur eines ausgeschalteten Schalters ist im dunklen Design kaum sichtbar
   - Der Fokusrahmen der letzten Option in der Wiederholungsauswahl wird unten abgeschnitten
+  - Die Tab-Leiste kürzt ihre Labels bei großer Systemschrift
 
 ### 19. Undo und Toast
 
-**M** · Die beiden offenen Fragen am Undo-Toast und die Benennung der Radien.
+**M** · Die offenen Fragen am Undo-Toast, sein Schatten im dunklen Design und die Benennung der Radien.
 
 - [Undo-Delete](./TODO.md#undo-delete-siehe-adr-026)
   - Das Undo-Fenster ist nicht verlängerbar
   - Das ✕ am Undo-Toast schließt, ohne rückgängig zu machen und ohne vorzeitig zu committen
+  - Der Undo-Toast verschwindet beim Ablauf abrupt, ohne Ausblenden
 - [Toast](./TODO.md#toast)
   - Die Design-Prototyp-CSS und die Token-Skala benennen dieselben Radien verschieden
+  - Der Schatten des Toasts ist im dunklen Design auf iOS kaum zu sehen
 
 ### 20. Konto und Einladungen
 
@@ -453,6 +439,7 @@ Datenpunkt zu raten; die rechte Spalte nennt das Signal.
 | **`useCreateTask` ist nicht optimistisch** ([Aufgaben](./TODO.md#aufgaben--tasks-daten-layer-v1))                                                               | ein Screen die Latenz beim Anlegen spürbar macht                                                                                                                                                          |
 | **Ein verlorenes Broadcast ist stumm** ([Realtime](./TODO.md#realtime-siehe-adr-030))                                                                           | es serverseitige Beobachtbarkeit gibt (Alert auf die `WARNING`-Logzeile) oder einen Client-Heartbeat                                                                                                      |
 | **`expo-sdk-sync.yml` führt Paketcode im Job mit Schreib-Token aus** ([Renovate](./TODO.md#renovate--dependencies-siehe-adr-013))                               | der nächste Expo-SDK-Sprung ansteht — dann läuft der Sync mit `--minimum-release-age 0`                                                                                                                   |
+| **Auf Android verwerfen Wischen und Scrim-Tipp Formular-Sheets ohne Rückfrage** ([Weitere](./TODO.md#weitere-out-of-scope-items))                               | der Stack von expo-router `preventNativeDismiss` unter Android unterstützt                                                                                                                                |
 
 ---
 
