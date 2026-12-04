@@ -17,7 +17,7 @@ import { useFamilyRealtime } from "@/features/realtime";
 import { useFlushPendingDeletes } from "@/features/shared";
 
 function ThemedStack() {
-  const { theme } = useTheme();
+  const { theme, themeName } = useTheme();
   useInitSession();
   useEffect(() => initDeepLinkHandler(), []);
   // Offene Undo-Fenster schließen, wenn die App in den Hintergrund geht.
@@ -33,7 +33,17 @@ function ThemedStack() {
       {/* Über dem Navigator, damit ein Toast den Screenwechsel überlebt, der
           ihn ausgelöst hat. */}
       <ToastProvider>
-        <Stack screenOptions={{ headerShown: false }}>
+        {/* Auf iOS fragt der Root-View-Controller über react-native-screens den
+            obersten Screen nach dem Statusleisten-Stil; `ThemedStatusBar`
+            (expo-status-bar) kommt dort nicht mehr an. Ohne diese Option folgt
+            die Leiste dem System statt dem App-Theme. Gilt auch für Screens
+            verschachtelter Navigatoren, solange sie keinen eigenen Stil setzen. */}
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            statusBarStyle: themeName === "dark" ? "light" : "dark",
+          }}
+        >
           <Stack.Screen name="(auth)" />
           <Stack.Screen name="(onboarding)" />
           <Stack.Screen name="(tabs)" />
