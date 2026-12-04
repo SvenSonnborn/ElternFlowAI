@@ -53,9 +53,12 @@ Android-Build, und ein zufälliges Rot blockiert nichts.
    unterscheiden, darf nicht grün werden.
 2. **Ein normaler Build erlaubt unverschlüsseltes HTTP oder trägt die lokale URL.** Das gilt für den
    Startcheck-APK, lokale Builds und spätere Store-Builds. Nur der E2E-Build darf beides.
-3. **Grundlos rot.** Fällt die Prüfumgebung aus (Supabase startet nicht, Emulator bootet nicht,
-   Maestro lässt sich nicht installieren), ist das kein App-Fehler. Ein solcher Ausfall endet wie beim
-   Startcheck als Warnung (ADR-057 Decision 3).
+3. **Rot ohne Angabe, wer schuld ist.** Jedes Rot sagt, ob die Prüfumgebung (Supabase startet nicht,
+   Emulator bootet nicht, Maestro lässt sich nicht installieren) oder die App gescheitert ist. Anders
+   als beim Startcheck (ADR-057 Decision 3) endet auch ein Ausfall der Umgebung rot (Svens
+   Entscheidung): Nach dem Merge sieht eine Warnung auf einem grünen Lauf niemand, und ein dauerhaft
+   kaputter Aufbau prüfte still nichts mehr. Ein Rot blockiert hier nichts, weil der Lauf kein
+   Pflicht-Check ist.
 4. **Der Lauf spricht mit live.** Der Workflow kennt keine Secrets und keine Projekt-URL.
 
 ## Rahmenbedingungen
@@ -118,9 +121,10 @@ auf dem Server prüft der Flow selbst. Scheitert er, folgt genau eine Wiederholu
 `supabase db reset` auf den Seed zurückgesetzt, weil der erste Versuch die Aufgabe schon gelöscht
 haben kann.
 
-**Wertung wie beim Startcheck:** Fehler der Prüfumgebung (Supabase, KVM, Maestro-Installation,
-Emulator-Boot) enden grün mit Warnung im Checks-Tab. Ab dem Installieren der App zählt jeder Fehler
-gegen die App und färbt das Urteil rot.
+**Wertung:** Jeder Fehler färbt den Job rot, auch einer der Prüfumgebung (Anti-Ziel 3). Die
+Fehlermeldung im Checks-Tab nennt, ob die Umgebung (Supabase, KVM, Maestro-Installation,
+Emulator-Boot) oder die App gescheitert ist; ab dem Installieren der App zählt jeder Fehler gegen die
+App. Gewarnt wird über GitHubs Mail bei einem roten Lauf, es wird nichts Zusätzliches gebaut.
 
 ### Config-Plugin für unverschlüsseltes HTTP
 
@@ -219,7 +223,8 @@ eine nicht hält:
 ## Doku am Ende des Branches
 
 - Neuer ADR in [decision-log.md](../../decision-log.md): Workflow nach dem Merge statt Pflicht-Check,
-  nur Android, eigener APK, Config-Plugin, Prüfung im Flow mit Frist ab `t0`.
+  nur Android, eigener APK, Config-Plugin, Prüfung im Flow mit Frist ab `t0`, Ausfall der Umgebung
+  rot statt Warnung.
 - [development.md](../../development.md): Abschnitt zu `e2e.yml`, wie man einen roten Lauf liest, wie
   man den Flow lokal startet.
 - [CLAUDE.md](../../../CLAUDE.md), Abschnitt CI/CD: `e2e.yml` als nicht verpflichtender Workflow nach
