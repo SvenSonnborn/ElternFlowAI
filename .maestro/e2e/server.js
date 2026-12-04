@@ -66,6 +66,10 @@ if (STEP === "seed") {
   }
 } else if (STEP === "flush") {
   let deadline = Number(output.t0) + Number(UNDO_WINDOW_MS);
+  // Ohne t0 wäre die Frist NaN, jeder Vergleich false und ein Timer-Löschen gälte als Flush.
+  if (!Number.isFinite(deadline)) {
+    throw new Error("Umgebung: t0 fehlt, Ergebnis nicht aussagekräftig");
+  }
   let first = true;
   while (true) {
     let sent = Date.now();
