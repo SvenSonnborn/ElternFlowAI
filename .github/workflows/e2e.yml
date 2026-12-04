@@ -95,7 +95,9 @@ jobs:
           fi
           echo "key=$KEY" >> "$GITHUB_OUTPUT"
 
-      # Restored AFTER prebuild in native-build.yml, hier davor: wie dort nur lesen.
+      # In native-build.yml steht der Restore nach dem Prebuild; hier davor, weil
+      # Prebuild und Gradle in einem Step laufen. `prebuild --clean` löscht nur
+      # `android/`, nicht `~/.gradle`. Wie dort nur lesen.
       - name: Cache Gradle
         id: gradle-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
@@ -110,9 +112,11 @@ jobs:
       # Die EXPO_PUBLIC_*-Werte stehen hier, weil Metro erst in `assembleRelease`
       # bündelt. ELTERNFLOW_E2E=1 öffnet Klartext zur lokalen Supabase (Config-Plugin).
       # Der E2E-Build bekommt ein längeres Undo-Fenster; derselbe Wert steht als
-      # UNDO_WINDOW_MS in flush.yaml, ein Test hält beide gleich.
-      # Die Bundle-Prüfung schreibt das Bundle erst in eine Datei: `unzip | grep -q`
-      # stürbe unter `pipefail` an SIGPIPE.
+      # UNDO_WINDOW_MS in flush.yaml, ein Test hält beide gleich. Die Bundle-Prüfung
+      # verlangt den Wert im gebauten Bundle (sonst löschte die App nach 5 s, die
+      # Frist läge bei 15 s, ein Timer-Löschen ginge als Flush durch), und sie
+      # scheitert auch, wenn die Variable im Step fehlt.
+      # Das Bundle liegt in einer Datei, weil drei Prüfungen es lesen.
       # Gebaut wird nur x86_64, die ABI der Emulator-Steps (`arch`), weil das APK nie
       # ausgeliefert wird. Wer `arch` ändert, ändert `-PreactNativeArchitectures` mit.
       - name: Build release APK (E2E)
@@ -137,6 +141,10 @@ jobs:
           fi
           if grep -qE '[a-z0-9]{20}\.supabase\.co' "$bundle"; then
             echo "::error::Im Bundle steht eine Projekt-URL von live."
+            exit 1
+          fi
+          if [ -z "${EXPO_PUBLIC_E2E_UNDO_WINDOW_MS:-}" ] || ! grep -qF "$EXPO_PUBLIC_E2E_UNDO_WINDOW_MS" "$bundle"; then
+            echo "::error::Im Bundle fehlt das Undo-Fenster des E2E-Builds (EXPO_PUBLIC_E2E_UNDO_WINDOW_MS)."
             exit 1
           fi
 
