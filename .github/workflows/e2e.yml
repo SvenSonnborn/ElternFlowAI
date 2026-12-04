@@ -151,7 +151,13 @@ jobs:
         timeout-minutes: 10
         run: bash scripts/startcheck.sh install-maestro
 
-      # Emulator wie im Startcheck von native-build.yml (`with` und einzeiliges `script`).
+      # Emulator wie im Startcheck von native-build.yml (`with` und einzeiliges `script`),
+      # nur das `script` setzt vorab `hide_error_dialogs`: Der Pixel Launcher hängt auf dem
+      # CI-Emulator oft minutenlang, und sein ANR-Dialog kehrt nach „Wait“ binnen Sekunden
+      # zurück und verdeckt die App. Die Einstellung unterdrückt ANR- und Absturzdialoge;
+      # ein ANR oder Absturz der App bleibt trotzdem rot, weil der Flow seine Elemente dann
+      # nicht findet. Nur hier, nicht in `scripts/e2e.sh`: Das Skript läuft auch lokal,
+      # und die Einstellung bliebe auf dem Gerät.
       - name: E2E (Android emulator)
         id: e2e
         if: steps.build.outcome == 'success' && steps.kvm.outcome == 'success' && steps.maestro.outcome == 'success'
@@ -166,10 +172,10 @@ jobs:
           ram-size: 4096M
           disable-animations: true
           emulator-boot-timeout: 600
-          script: bash scripts/e2e.sh run android/app/build/outputs/apk/release/app-release.apk
+          script: adb shell settings put global hide_error_dialogs 1 && bash scripts/e2e.sh run android/app/build/outputs/apk/release/app-release.apk
 
       # Zweiter Boot wie in native-build.yml: nur, wenn der Emulator nie bis
-      # `run` kam (keine Ergebnisdatei). `with` muss dem ersten Step gleichen.
+      # `run` kam (keine Ergebnisdatei). `with` samt `script` muss dem ersten Step gleichen.
       - name: E2E (Android emulator, zweiter Boot)
         id: e2e-reboot
         if: steps.e2e.outcome == 'failure' && hashFiles('e2e-artifacts/result') == ''
@@ -184,7 +190,7 @@ jobs:
           ram-size: 4096M
           disable-animations: true
           emulator-boot-timeout: 600
-          script: bash scripts/e2e.sh run android/app/build/outputs/apk/release/app-release.apk
+          script: adb shell settings put global hide_error_dialogs 1 && bash scripts/e2e.sh run android/app/build/outputs/apk/release/app-release.apk
 
       # Läuft auch, wenn mise oder `bun install` scheiterten, damit der Abbruch
       # ein benanntes Urteil bekommt; ein übersprungener Step heißt: ein früherer scheiterte.
