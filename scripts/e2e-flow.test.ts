@@ -194,10 +194,10 @@ describe("flush.yaml", () => {
   const VAR = "EXPO_PUBLIC_E2E_UNDO_WINDOW_MS";
   const workflow = readFileSync(join(repo, ".github/workflows/e2e.yml"), "utf8");
   const buildValue = () => {
-    expect(workflow.split(VAR)).toHaveLength(2);
-    const match = new RegExp(`${VAR}:\\s*"?(\\d+)"?`).exec(workflow);
-    expect(match).not.toBeNull();
-    return match![1]!;
+    const definition = new RegExp(`^\\s*${VAR}:\\s*"?(\\d+)"?`, "gm");
+    const matches = [...workflow.matchAll(definition)];
+    expect(matches).toHaveLength(1);
+    return matches[0]![1]!;
   };
 
   test("UNDO_WINDOW_MS im Flow gleicht dem Wert des E2E-Builds", () => {
