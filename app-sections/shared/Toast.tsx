@@ -274,19 +274,14 @@ export function Toast({ entry, onDismiss }: ToastProps) {
               }),
             },
           ],
-          minHeight: spec.base.minHeight,
+          // Schatten auf dieser View, Clipping auf der inneren: `overflow:
+          // "hidden"` schneidet auf iOS auch den eigenen Layer-Schatten ab, auf
+          // einer gemeinsamen View warf der Toast dort keinen. Den Hintergrund
+          // trägt diese View, damit iOS den Schatten an der gerundeten Fläche
+          // ausrichtet statt an jedem Kind. Android zeichnet `elevation`, iOS
+          // `shadow*`, Web macht aus `shadow*` eine Box-Shadow.
           borderRadius: spec.base.radius,
           backgroundColor: theme.card,
-          paddingVertical: spec.base.paddingY,
-          paddingHorizontal: spec.base.paddingX,
-          flexDirection: "row",
-          alignItems: "flex-start",
-          gap: spec.base.gap,
-          overflow: "hidden",
-          // Der Ring ersetzt den 1px-Rahmen (siehe shadow.ring im Bundle); auf
-          // Native trägt `elevation` den Schatten, auf Web die Box-Shadow-Kette.
-          borderWidth: 1,
-          borderColor: theme.line,
           ...Platform.select({
             android: { elevation: 6 },
             default: {
@@ -298,124 +293,142 @@ export function Toast({ entry, onDismiss }: ToastProps) {
           }),
         }}
       >
-        {/* Akzent-Schiene an der Führungskante, innen abgerundet */}
         <View
+          testID={`toast-${entry.id}-clip`}
           style={{
-            position: "absolute",
-            left: 0,
-            top: 0,
-            bottom: 0,
-            width: spec.base.rail.width,
-            backgroundColor: accent,
-            borderTopRightRadius: spec.base.rail.radius,
-            borderBottomRightRadius: spec.base.rail.radius,
-          }}
-        />
-
-        <View
-          style={{
-            width: spec.icon.size,
-            height: spec.icon.size,
-            borderRadius: spec.icon.radius,
-            backgroundColor: tint,
-            alignItems: "center",
-            justifyContent: "center",
-            marginLeft: 2,
+            minHeight: spec.base.minHeight,
+            borderRadius: spec.base.radius,
+            // Rundet Schiene und Countdown-Balken mit ab.
+            overflow: "hidden",
+            // Der Ring ersetzt den 1px-Rahmen (siehe shadow.ring im Bundle).
+            borderWidth: 1,
+            borderColor: theme.line,
+            paddingVertical: spec.base.paddingY,
+            paddingHorizontal: spec.base.paddingX,
+            flexDirection: "row",
+            alignItems: "flex-start",
+            gap: spec.base.gap,
           }}
         >
-          <Icon name={v.icon} size={spec.icon.glyphSize} color={accent} />
-        </View>
-
-        <View style={{ flex: 1, minWidth: 0, paddingTop: 1 }}>
-          <Text variant="listTitle" tone="ink" style={{ fontSize: spec.title.fontSize }}>
-            {entry.title}
-          </Text>
-          {entry.message ? (
-            <Text
-              variant="meta"
-              tone="inkSecondary"
-              style={{ fontSize: spec.message.fontSize, marginTop: spec.message.marginTop }}
-            >
-              {entry.message}
-            </Text>
-          ) : null}
-          {entry.action ? (
-            <Pressable
-              onPress={() => {
-                entry.action?.onPress();
-                // Nach einer Aktion hat der Toast seinen Zweck erfüllt. `close()`
-                // statt `dismiss()`, damit das Ausblenden läuft. Es gibt keine
-                // Aktion, nach der ein Stehenbleiben richtig wäre — deshalb
-                // Standardverhalten und kein Flag (Decision 8 der Spec).
-                close();
-              }}
-              accessibilityRole="button"
-              // Sichtbar bleiben die 28 px aus dem Design, tastbar sind 44:
-              // `hitSlop` scheidet aus, weil `Pressable` es auf react-native-web
-              // ignoriert (dieselbe Begründung wie in `SectionHeader`). Die Höhe
-              // tragen die 28 + 2×8; die Breite braucht `minWidth`, weil ein
-              // kurzes Label wie „OK" sonst auf ~37 px zusammenfällt.
-              style={{ alignSelf: "flex-start", minWidth: 44, paddingVertical: 8, marginTop: 1 }}
-            >
-              <View
-                style={{
-                  height: spec.action.height,
-                  paddingHorizontal: spec.action.paddingX,
-                  borderRadius: spec.action.radius,
-                  backgroundColor: tint,
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <Text variant="pill" style={{ color: accent, fontSize: spec.action.fontSize }}>
-                  {entry.action.label}
-                </Text>
-              </View>
-            </Pressable>
-          ) : null}
-        </View>
-
-        {/* 24px-Glyph in einer 44er-Trefferfläche — die wächst nach oben und
-          rechts ins Padding, der Knopf bleibt optisch, wo das Design ihn setzt. */}
-        <Pressable
-          onPress={close}
-          accessibilityRole="button"
-          accessibilityLabel={t("action.close")}
-          style={{
-            width: 44,
-            height: 44,
-            marginTop: -10,
-            marginRight: -10,
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <Icon name="x" size={spec.close.glyphSize} color={theme.inkTertiary} />
-        </Pressable>
-
-        {entry.durationMs != null && reduceMotion === false ? (
-          <Animated.View
-            // Rein dekorativ: die Information steht schon in Titel und Aktion.
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-            pointerEvents="none"
+          {/* Akzent-Schiene an der Führungskante, innen abgerundet */}
+          <View
             style={{
               position: "absolute",
               left: 0,
-              right: 0,
+              top: 0,
               bottom: 0,
-              height: spec.progressBar.height,
+              width: spec.base.rail.width,
               backgroundColor: accent,
-              opacity: spec.progressBar.opacity,
-              // `scaleX` skaliert in React Native sonst um die Mitte — die
-              // Leiste liefe von beiden Seiten nach innen zu statt von rechts
-              // nach links leer. `transformOrigin` gibt es seit RN 0.74
-              // (Decision 9 der Spec).
-              transformOrigin: "left",
-              transform: [{ scaleX: countdown }],
+              borderTopRightRadius: spec.base.rail.radius,
+              borderBottomRightRadius: spec.base.rail.radius,
             }}
           />
-        ) : null}
+
+          <View
+            style={{
+              width: spec.icon.size,
+              height: spec.icon.size,
+              borderRadius: spec.icon.radius,
+              backgroundColor: tint,
+              alignItems: "center",
+              justifyContent: "center",
+              marginLeft: 2,
+            }}
+          >
+            <Icon name={v.icon} size={spec.icon.glyphSize} color={accent} />
+          </View>
+
+          <View style={{ flex: 1, minWidth: 0, paddingTop: 1 }}>
+            <Text variant="listTitle" tone="ink" style={{ fontSize: spec.title.fontSize }}>
+              {entry.title}
+            </Text>
+            {entry.message ? (
+              <Text
+                variant="meta"
+                tone="inkSecondary"
+                style={{ fontSize: spec.message.fontSize, marginTop: spec.message.marginTop }}
+              >
+                {entry.message}
+              </Text>
+            ) : null}
+            {entry.action ? (
+              <Pressable
+                onPress={() => {
+                  entry.action?.onPress();
+                  // Nach einer Aktion hat der Toast seinen Zweck erfüllt. `close()`
+                  // statt `dismiss()`, damit das Ausblenden läuft. Es gibt keine
+                  // Aktion, nach der ein Stehenbleiben richtig wäre — deshalb
+                  // Standardverhalten und kein Flag (Decision 8 der Spec).
+                  close();
+                }}
+                accessibilityRole="button"
+                // Sichtbar bleiben die 28 px aus dem Design, tastbar sind 44:
+                // `hitSlop` scheidet aus, weil `Pressable` es auf react-native-web
+                // ignoriert (dieselbe Begründung wie in `SectionHeader`). Die Höhe
+                // tragen die 28 + 2×8; die Breite braucht `minWidth`, weil ein
+                // kurzes Label wie „OK" sonst auf ~37 px zusammenfällt.
+                style={{ alignSelf: "flex-start", minWidth: 44, paddingVertical: 8, marginTop: 1 }}
+              >
+                <View
+                  style={{
+                    height: spec.action.height,
+                    paddingHorizontal: spec.action.paddingX,
+                    borderRadius: spec.action.radius,
+                    backgroundColor: tint,
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <Text variant="pill" style={{ color: accent, fontSize: spec.action.fontSize }}>
+                    {entry.action.label}
+                  </Text>
+                </View>
+              </Pressable>
+            ) : null}
+          </View>
+
+          {/* 24px-Glyph in einer 44er-Trefferfläche — die wächst nach oben und
+          rechts ins Padding, der Knopf bleibt optisch, wo das Design ihn setzt. */}
+          <Pressable
+            onPress={close}
+            accessibilityRole="button"
+            accessibilityLabel={t("action.close")}
+            style={{
+              width: 44,
+              height: 44,
+              marginTop: -10,
+              marginRight: -10,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <Icon name="x" size={spec.close.glyphSize} color={theme.inkTertiary} />
+          </Pressable>
+
+          {entry.durationMs != null && reduceMotion === false ? (
+            <Animated.View
+              // Rein dekorativ: die Information steht schon in Titel und Aktion.
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              pointerEvents="none"
+              style={{
+                position: "absolute",
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: spec.progressBar.height,
+                backgroundColor: accent,
+                opacity: spec.progressBar.opacity,
+                // `scaleX` skaliert in React Native sonst um die Mitte — die
+                // Leiste liefe von beiden Seiten nach innen zu statt von rechts
+                // nach links leer. `transformOrigin` gibt es seit RN 0.74
+                // (Decision 9 der Spec).
+                transformOrigin: "left",
+                transform: [{ scaleX: countdown }],
+              }}
+            />
+          ) : null}
+        </View>
       </Animated.View>
     </Animated.View>
   );

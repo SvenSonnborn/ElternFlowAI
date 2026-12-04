@@ -56,6 +56,11 @@ function innerStyle(): ViewStyle {
   return (StyleSheet.flatten(inner.props.style) as ViewStyle | undefined) ?? {};
 }
 
+function clipStyle(): ViewStyle {
+  const clip = screen.getByTestId("toast-t1-clip");
+  return (StyleSheet.flatten(clip.props.style) as ViewStyle | undefined) ?? {};
+}
+
 async function measure(height: number) {
   await fireEvent(hull(), "layout", {
     nativeEvent: { layout: { x: 0, y: 0, width: 360, height } },
@@ -207,5 +212,15 @@ describe("Toast: Hülle beim Ausblenden", () => {
     await advance(200);
     expect(hullStyle().height).toBeUndefined();
     expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Toast: Schatten", () => {
+  it("liegt auf einer View ohne Clipping, die Rundung schneidet ihr Kind ab", async () => {
+    await renderToast();
+    expect(innerStyle().shadowOpacity).toBe(0.12);
+    expect(innerStyle().overflow).toBeUndefined();
+    expect(clipStyle().overflow).toBe("hidden");
+    expect(clipStyle().borderRadius).toBe(DS.components.toast.base.radius);
   });
 });
