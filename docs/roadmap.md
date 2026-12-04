@@ -27,7 +27,6 @@ entscheiden oder besorgen müssen, um sie zu entblocken.
 
 | Schritt                                                                               | Aufwand | Vorher nötig                                       |
 | ------------------------------------------------------------------------------------- | ------- | -------------------------------------------------- |
-| [11. E2E-Lauf mit Konto](#11-e2e-lauf-mit-konto)                                      | L       | —                                                  |
 | [12. Entscheidungsrunde](#12-entscheidungsrunde)                                      | S       | acht Antworten von dir                             |
 | [13. Die Entscheidungen bauen](#13-die-entscheidungen-bauen)                          | M–L     | Schritt 12                                         |
 | [14. Copy-Deck nachtragen](#14-copy-deck-nachtragen) 🎨                               | M       | Freigabe für `docs/COPY.md`                        |
@@ -49,21 +48,6 @@ entscheiden oder besorgen müssen, um sie zu entblocken.
 | [30. Rezepte über gustar.io](#30-rezepte-über-gustario) 🔒                            | L       | API-Zugang                                         |
 | [31. Abos](#31-abos) 🔒                                                               | L       | Preismodell, Store-Abo oder Stripe                 |
 | [32. Social Logins](#32-social-logins) 🔒                                             | M       | Schritt 26, Google-OAuth-Client                    |
-
----
-
-## Sofort machbar
-
-Kein Blocker. Jeder Schritt ist ein eigener Branch; die Reihenfolge folgt dem Schaden, den der
-offene Punkt heute anrichten kann.
-
-### 11. E2E-Lauf mit Konto
-
-**L** · Erweitert den Maestro-Startcheck ([ADR-057](./decision-log.md)) um die lokale Supabase und
-ein Testkonto. Danach lassen sich weitere Abläufe ohne Handarbeit prüfen.
-
-- [Undo-Delete](./TODO.md#undo-delete-siehe-adr-026)
-  - Hintergrund-Flushen ist nur per E2E prüfbar
 
 ---
 
