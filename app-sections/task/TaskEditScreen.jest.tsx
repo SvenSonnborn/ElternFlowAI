@@ -186,6 +186,12 @@ describe("TaskEditScreen: baseVersion bleibt die der Hydration", () => {
     expect(vars.changes.title).toBe(taskA.title);
   });
 
+  it("trägt die testID am Löschen-Button für den E2E-Lauf", async () => {
+    await renderScreen(<TaskEditScreen />, { queryClient: seededClient() });
+
+    expect(screen.getByTestId("task-delete")).toBeTruthy();
+  });
+
   it("Löschen, Kontrolle: baseVersion ist updated_at von A", async () => {
     const queryClient = seededClient();
     await renderScreen(<TaskEditScreen />, { queryClient });
