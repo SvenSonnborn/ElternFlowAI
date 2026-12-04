@@ -8,9 +8,6 @@ on:
     # Montags nach dem Wochenbuild von native-build.yml (04:23).
     - cron: "41 5 * * 1"
   workflow_dispatch:
-  # VORÜBERGEHEND — wird vor dem Merge entfernt (Spec „Nachweis im PR“)
-  pull_request:
-    types: [opened, synchronize, reopened]
 
 permissions:
   contents: read
