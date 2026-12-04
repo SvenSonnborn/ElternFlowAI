@@ -1,3 +1,8 @@
+import { useEffect } from "react";
+import { AppState, Platform } from "react-native";
+
+import { shouldFlushOnStateChange, usePendingDeleteStore } from "./pendingDeletes";
+
 /**
  * Schließt offene Undo-Fenster, wenn die App in den Hintergrund geht.
  *
@@ -28,5 +33,15 @@
  * nicht tun soll. Einmal im Root-Layout rufen.
  */
 export function useFlushPendingDeletes(): void {
-  // GEGENPROBE: Listener abgeschaltet, damit der E2E-Flow rot wird. Wird zurückgenommen.
+  useEffect(() => {
+    if (Platform.OS === "web") return;
+    const subscription = AppState.addEventListener("change", (next) => {
+      if (shouldFlushOnStateChange(next)) {
+        // Bewusst nicht abgewartet: der Listener kann nichts zurückhalten, die
+        // App geht ohnehin in den Hintergrund. `useSignOut` wartet dagegen.
+        void usePendingDeleteStore.getState().flush();
+      }
+    });
+    return () => subscription.remove();
+  }, []);
 }
