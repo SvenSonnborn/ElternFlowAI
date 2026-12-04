@@ -96,7 +96,9 @@ export function useTheme(): ThemeContextValue {
 /**
  * Statusleiste, die dem App-Theme folgt. `style="auto"` folgt dem System, und
  * App-Theme und System laufen auseinander (System hell, App dunkel: dunkle Uhr
- * auf dunklem Grund). Muss unter dem `ThemeProvider` stehen. Kein Teil des
+ * auf dunklem Grund). Auf iOS wirkt sie nur, bis der erste Screen des
+ * Root-Stacks steht; danach entscheidet dessen `statusBarStyle` in
+ * `app/_layout.tsx`. Muss unter dem `ThemeProvider` stehen. Kein Teil des
  * Barrels `design-system/index.ts` (Handoff-Datei, Designer-eigen).
  */
 export function ThemedStatusBar() {
