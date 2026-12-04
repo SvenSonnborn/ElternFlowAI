@@ -1,0 +1,91 @@
+# E2E-Lauf mit Konto: beweist, dass das Löschen einer Aufgabe auch dann beim
+# Server ankommt, wenn die App vor Ablauf des Undo-Fensters in den Hintergrund
+# geht (Flush von pendingDeletes). Ablauf: anmelden, Seed-Aufgabe per Deep Link
+# öffnen, löschen und bestätigen, Home drücken, dann die lokale REST-API
+# abfragen, bis die Zeile weg ist. Die Frist ist t0 + UNDO_WINDOW_MS; kommt die
+# Antwort später, wäre es der Timer und nicht der Flush (siehe server.js).
+# Fehlermeldungen beginnen mit `App:` oder `Umgebung:`.
+#
+# Elemente werden über testIDs gefunden, nicht über Text: Die Läufe sind je nach
+# Gerät deutsch oder englisch.
+#
+# Lokal starten, vor jedem Lauf `supabase db reset`, weil der Flow die
+# Seed-Aufgabe verbraucht:
+#   maestro test -e SUPABASE_KEY=<PUBLISHABLE_KEY aus `supabase status`> \
+#     "$PWD/.maestro/e2e/flush.yaml"
+# Nur SUPABASE_KEY kommt per -e. Die übrigen Werte stehen unten als Literale,
+# denn ein fester Wert im env-Block schlägt -e; der Key gehört bewusst nicht in
+# den Block. Bei mehreren gebooteten Geräten `--device <UDID>` angeben.
+# - Android: Release-APK, gebaut mit ELTERNFLOW_E2E=1 beim Prebuild (erlaubt
+#   Klartext zum lokalen Stack), dazu `adb reverse tcp:54321 tcp:54321`.
+# - iOS: Debug-Build gegen die lokale Supabase nach supabase/SETUP.md §7. Davor
+#   Reduce Motion einschalten, danach wieder aus:
+#     xcrun simctl spawn <UDID> defaults write com.apple.Accessibility ReduceMotionEnabled -bool true
+#     xcrun simctl spawn <UDID> defaults write com.apple.Accessibility ReduceMotionEnabled -bool false
+#   Sonst wartet der Maestro-iOS-Treiber nach dem Bestätigen-Tap bis zu 3 s auf
+#   die Countdown-Animation des Toasts und der erste Poll käme nach der Frist.
+#   Die Einstellung ändert weder das Undo-Fenster noch den Flush.
+appId: com.elternflow.app
+env:
+  SUPABASE_URL: http://127.0.0.1:54321
+  UNDO_WINDOW_MS: "5000"
+  TASK_ID: a1a1a1a1-0000-4000-8000-000000000001
+  E2E_EMAIL: a@test.local
+  E2E_PASSWORD: lokal-test-1
+---
+- runFlow: login.yaml
+- runScript:
+    file: server.js
+    env:
+      STEP: seed
+- openLink: elternflow://task/edit/${TASK_ID}
+# iOS: Der Löschen-Knopf liegt im Sheet unter dem sichtbaren Bereich.
+- scrollUntilVisible:
+    element:
+      id: "task-delete"
+- tapOn:
+    id: "task-delete"
+# Erst den Dialog abwarten, dann t0: So liegt zwischen t0 und dem Bestätigen
+# nur der Tap, nicht das Zielen auf den Knopf des Dialogs.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: "android:id/button1"
+          timeout: 10000
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible: "Aufgabe löschen\\?|Delete task\\?"
+          timeout: 10000
+- evalScript: ${output.t0 = Date.now()}
+# Ein falscher Selektor bestätigt den Alert nicht, die Zeile bliebe stehen und
+# das Ergebnis lautete fälschlich „App:“. Beide Selektoren sind im Spike belegt:
+# Android über den System-Knopf, iOS über den obersten „Löschen“ (index 0 ist
+# der Alert, index 1 der Knopf im Sheet dahinter).
+# waitToSettleTimeoutMs muss ein Literal sein; 500 hält den ersten Poll im
+# Fenster.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          id: "android:id/button1"
+          waitToSettleTimeoutMs: 500
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: "Löschen|Delete"
+          index: 0
+          waitToSettleTimeoutMs: 500
+- pressKey: Home
+- runScript:
+    file: server.js
+    env:
+      STEP: flush
