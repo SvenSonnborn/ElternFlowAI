@@ -1,0 +1,52 @@
+# Anmeldung mit dem Seed-Konto für .maestro/e2e/flush.yaml. Startet die App mit
+# leerem Zustand, damit keine Sitzung eines früheren Laufs den Login überspringt,
+# und endet auf dem Dashboard.
+#
+# Alle Elemente werden über testIDs gefunden, nicht über Text: Simulator und
+# Emulator in der CI laufen auf Englisch, lokal oft auf Deutsch, und Copy
+# ändert sich.
+#
+# Kein `hideKeyboard`: Auf Android schließt es die App.
+#
+# Wird von flush.yaml per runFlow eingebunden; E2E_EMAIL und E2E_PASSWORD
+# kommen aus dessen env-Block.
+appId: com.elternflow.app
+---
+- launchApp:
+    clearState: true
+# Kopie des Launcher-ANR-Blocks aus .maestro/startcheck.yaml, dort steht die
+# Begründung. Das Original bleibt unverändert.
+- runFlow:
+    when:
+      platform: Android
+      visible:
+        id: "android:id/alertTitle"
+        text: "Pixel Launcher isn't responding"
+    commands:
+      - tapOn:
+          id: "android:id/aerr_wait"
+- extendedWaitUntil:
+    visible:
+      id: "login-screen"
+    timeout: 120000
+- tapOn:
+    id: "login-email"
+- inputText: ${E2E_EMAIL}
+- tapOn:
+    id: "login-password"
+- inputText: ${E2E_PASSWORD}
+- tapOn:
+    id: "login-submit"
+# Nur iOS: Nach dem Login fragt das System „Passwort sichern?“. Der Dialog
+# verdeckt die Hierarchie, das Dashboard wäre sonst nicht zu finden.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: "Später|Not Now"
+          optional: true
+- extendedWaitUntil:
+    visible:
+      id: "dashboard-screen"
+    timeout: 60000

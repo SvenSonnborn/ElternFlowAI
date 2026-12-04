@@ -1,10 +1,14 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
 
-import { shouldFlushOnStateChange, usePendingDeleteStore } from "./pendingDeletes";
+import { shouldFlushOnStateChange, UNDO_WINDOW_MS, usePendingDeleteStore } from "./pendingDeletes";
 
 /** Der Store lebt auf Modulebene — jeder Test räumt hinter sich auf. */
 afterEach(() => {
   usePendingDeleteStore.setState({ entries: [] });
+});
+
+test("ohne Build-Variable gilt das Produktionsfenster von 5 s", () => {
+  expect(UNDO_WINDOW_MS).toBe(5000);
 });
 
 function store() {

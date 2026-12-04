@@ -568,6 +568,7 @@ export function TaskEditScreen() {
                 block
                 variant="soft"
                 tone="danger"
+                testID="task-delete"
                 label={t("hw.delete.confirmOk")}
                 disabled={saving}
                 onPress={() => void onDelete()}

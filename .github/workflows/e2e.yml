@@ -1,0 +1,236 @@
+name: E2E
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**/*.md"]
+  schedule:
+    # Montags nach dem Wochenbuild von native-build.yml (04:23).
+    - cron: "41 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+# Keine EXPO_PUBLIC_*-Platzhalter auf Workflow-Ebene (anders als native-build.yml):
+# Die App spricht hier mit der lokalen Supabase, die Werte setzt nur der Build-Step.
+jobs:
+  android:
+    name: Android (lokale Supabase · Release-APK · Flush-Flow)
+    runs-on: ubuntu-latest
+    # Das Joblimit liegt über Einrichtung (≈ 10) plus der Summe der Step-Limits
+    # (15 + 40 + 10 + 30 + 30), sonst bräche das Joblimit den Job ohne Urteil
+    # und ohne Upload ab. Wer ein Step-Limit anhebt, hebt das Joblimit mit an.
+    timeout-minutes: 140
+    steps:
+      - name: Checkout
+        id: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup toolchain (mise)
+        uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5
+        with:
+          version: 2026.11.15
+          # Caches nur lesen, wie in native-build.yml auf PRs: Schreiben bleibt `main` dort vorbehalten.
+          cache_save: false
+
+      - name: Assert JDK pin from mise.toml
+        run: |
+          set -e
+          echo "JAVA_HOME=${JAVA_HOME:-<unset>}"
+          java -version
+          major="$(java -version 2>&1 | sed -n '1s/.*version "\([0-9]*\).*/\1/p')"
+          if [ "$major" != "17" ]; then
+            echo "::error::Expected JDK 17 (mise.toml pin), got major version '${major:-<unknown>}'."
+            exit 1
+          fi
+
+      - name: Assert supabase CLI pin from mise.toml
+        run: |
+          set -e
+          expected="$(mise current supabase)"
+          version="$(supabase --version)"
+          echo "supabase --version: ${version} (mise.toml: ${expected})"
+          if [ "${version}" != "${expected}" ]; then
+            echo "::error::Expected supabase CLI ${expected} (mise.toml pin), got '${version}'."
+            exit 1
+          fi
+
+      - name: Cache Bun dependencies
+        id: bun-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('**/bun.lock') }}
+          restore-keys: |
+            bun-${{ runner.os }}-
+
+      - name: Install dependencies
+        id: install
+        run: bun install --frozen-lockfile
+
+      # Jeder Fehler färbt den Job rot, das Urteil fällt in `verdict`: Die Steps
+      # laufen mit `continue-on-error`, damit `verdict` Prüfumgebung und App
+      # getrennt benennt. Supabase startet vor dem Build, weil der Key ins APK
+      # gebacken wird. Keine `-x`-Ausschlüsse, wie in db.yml.
+      - name: Start local Supabase
+        id: supabase
+        continue-on-error: true
+        timeout-minutes: 15
+        run: |
+          supabase start
+          KEY="$(supabase status -o env | sed -n 's/^PUBLISHABLE_KEY="\(.*\)"$/\1/p')"
+          if [ -z "$KEY" ]; then
+            echo "::error::Kein PUBLISHABLE_KEY aus supabase status."
+            exit 1
+          fi
+          echo "key=$KEY" >> "$GITHUB_OUTPUT"
+
+      # In native-build.yml steht der Restore nach dem Prebuild; hier davor, weil
+      # Prebuild und Gradle in einem Step laufen. `prebuild --clean` löscht nur
+      # `android/`, nicht `~/.gradle`. Wie dort nur lesen.
+      - name: Cache Gradle
+        id: gradle-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('bun.lock', 'app.json') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
+      # Die EXPO_PUBLIC_*-Werte stehen hier, weil Metro erst in `assembleRelease`
+      # bündelt. ELTERNFLOW_E2E=1 öffnet Klartext zur lokalen Supabase (Config-Plugin).
+      # Der E2E-Build bekommt ein längeres Undo-Fenster; derselbe Wert steht als
+      # UNDO_WINDOW_MS in flush.yaml, ein Test hält beide gleich. Die Bundle-Prüfung
+      # verlangt den Wert im gebauten Bundle (sonst löschte die App nach 5 s, die
+      # Frist läge bei 15 s, ein Timer-Löschen ginge als Flush durch), und sie
+      # scheitert auch, wenn die Variable im Step fehlt.
+      # Das Bundle liegt in einer Datei, weil drei Prüfungen es lesen.
+      # Gebaut wird nur x86_64, die ABI der Emulator-Steps (`arch`), weil das APK nie
+      # ausgeliefert wird. Wer `arch` ändert, ändert `-PreactNativeArchitectures` mit.
+      - name: Build release APK (E2E)
+        id: build
+        if: steps.supabase.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 40
+        env:
+          ELTERNFLOW_E2E: "1"
+          EXPO_PUBLIC_E2E_UNDO_WINDOW_MS: "15000"
+          EXPO_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ steps.supabase.outputs.key }}
+        run: |
+          bunx expo prebuild --platform android --no-install --clean
+          (cd android && ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon --stacktrace --build-cache)
+          apk=android/app/build/outputs/apk/release/app-release.apk
+          bundle="$RUNNER_TEMP/index.android.bundle"
+          unzip -p "$apk" assets/index.android.bundle > "$bundle"
+          if ! grep -qF 'http://127.0.0.1:54321' "$bundle"; then
+            echo "::error::Im Bundle fehlt die lokale Supabase-URL."
+            exit 1
+          fi
+          if grep -qE '[a-z0-9]{20}\.supabase\.co' "$bundle"; then
+            echo "::error::Im Bundle steht eine Projekt-URL von live."
+            exit 1
+          fi
+          if [ -z "${EXPO_PUBLIC_E2E_UNDO_WINDOW_MS:-}" ] || ! grep -qF "$EXPO_PUBLIC_E2E_UNDO_WINDOW_MS" "$bundle"; then
+            echo "::error::Im Bundle fehlt das Undo-Fenster des E2E-Builds (EXPO_PUBLIC_E2E_UNDO_WINDOW_MS)."
+            exit 1
+          fi
+
+      - name: Enable KVM
+        id: kvm
+        if: steps.build.outcome == 'success'
+        continue-on-error: true
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Install Maestro
+        id: maestro
+        if: steps.build.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 10
+        run: bash scripts/startcheck.sh install-maestro
+
+      # Emulator wie im Startcheck von native-build.yml (`with` und einzeiliges `script`),
+      # nur das `script` setzt vorab `hide_error_dialogs`: Der Pixel Launcher hängt auf dem
+      # CI-Emulator oft minutenlang, und sein ANR-Dialog kehrt nach „Wait“ binnen Sekunden
+      # zurück und verdeckt die App. Die Einstellung unterdrückt ANR- und Absturzdialoge;
+      # ein ANR oder Absturz der App bleibt trotzdem rot, weil der Flow seine Elemente dann
+      # nicht findet. Nur hier, nicht in `scripts/e2e.sh`: Das Skript läuft auch lokal,
+      # und die Einstellung bliebe auf dem Gerät.
+      - name: E2E (Android emulator)
+        id: e2e
+        if: steps.build.outcome == 'success' && steps.kvm.outcome == 'success' && steps.maestro.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 30
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 4096M
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: adb shell settings put global hide_error_dialogs 1 && bash scripts/e2e.sh run android/app/build/outputs/apk/release/app-release.apk
+
+      # Zweiter Boot wie in native-build.yml: nur, wenn der Emulator nie bis
+      # `run` kam (keine Ergebnisdatei). `with` samt `script` muss dem ersten Step gleichen.
+      - name: E2E (Android emulator, zweiter Boot)
+        id: e2e-reboot
+        if: steps.e2e.outcome == 'failure' && hashFiles('e2e-artifacts/result') == ''
+        continue-on-error: true
+        timeout-minutes: 30
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 4096M
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: adb shell settings put global hide_error_dialogs 1 && bash scripts/e2e.sh run android/app/build/outputs/apk/release/app-release.apk
+
+      # Läuft auch, wenn mise oder `bun install` scheiterten, damit der Abbruch
+      # ein benanntes Urteil bekommt; ein übersprungener Step heißt: ein früherer scheiterte.
+      - name: E2E verdict
+        id: verdict
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        env:
+          SETUP_OUTCOME: ${{ steps.install.outcome }}
+          SUPABASE_OUTCOME: ${{ steps.supabase.outcome }}
+          BUILD_OUTCOME: ${{ steps.build.outcome }}
+          KVM_OUTCOME: ${{ steps.kvm.outcome }}
+          MAESTRO_OUTCOME: ${{ steps.maestro.outcome }}
+        run: bash scripts/e2e.sh verdict
+
+      - name: Diagnose Supabase on failure
+        if: failure()
+        run: |
+          supabase status || true
+          docker ps -a || true
+          for c in $(docker ps -a --format '{{.Names}}' | grep '^supabase_'); do
+            echo "::group::docker logs ${c}"
+            docker logs --tail 200 "${c}" 2>&1 || true
+            echo "::endgroup::"
+          done
+
+      - name: Upload E2E diagnostics
+        if: ${{ !cancelled() && (steps.verdict.outcome == 'failure' || hashFiles('e2e-artifacts/device-*.log') != '') }}
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-android
+          path: e2e-artifacts/
+          retention-days: 7

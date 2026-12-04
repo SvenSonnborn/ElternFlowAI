@@ -189,7 +189,7 @@ export function DashboardScreen() {
   const prepPending = !hasData || !tasks.hasData;
 
   return (
-    <Screen scroll>
+    <Screen scroll testID="dashboard-screen">
       <TopBar title={greeting} sub={subtitle} />
       <SyncNotice />
 

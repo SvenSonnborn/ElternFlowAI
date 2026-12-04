@@ -18,8 +18,21 @@ import { create } from "zustand";
 
 export type PendingDeleteKind = "task" | "event" | "meal";
 
-/** Wie lange „Rückgängig" erreichbar bleibt. Siehe Decision 10 der Spec. */
-export const UNDO_WINDOW_MS = 5000;
+/**
+ * Wie lange „Rückgängig" erreichbar bleibt: 5 s, siehe Decision 10 der Spec.
+ *
+ * Nur der E2E-Build verlängert das Fenster über `EXPO_PUBLIC_E2E_UNDO_WINDOW_MS`;
+ * im Repo setzt sie nur der Build-Step in `.github/workflows/e2e.yml`, lokale
+ * E2E-Läufe setzen sie von Hand.
+ * Maestro braucht mehrere Sekunden, bis der erste Poll des Flush-Flows läuft.
+ * Die Frist in `.maestro/e2e/flush.yaml` muss denselben Wert tragen: Wäre das
+ * Fenster der App kürzer, ginge ein Löschen durch den Timer als Flush durch.
+ * Der Zugriff steht in dieser Form, weil Metro beim Bündeln nur
+ * `process.env.EXPO_PUBLIC_…` ersetzt.
+ */
+export const UNDO_WINDOW_MS = process.env.EXPO_PUBLIC_E2E_UNDO_WINDOW_MS
+  ? Number(process.env.EXPO_PUBLIC_E2E_UNDO_WINDOW_MS)
+  : 5000;
 
 /**
  * Wie lange `commit` höchstens auf `run()` wartet, bevor es den Eintrag

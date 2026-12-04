@@ -38,6 +38,12 @@ export interface FieldProps {
   textContentType?: TextInputProps["textContentType"];
   /** UTF-16-Einheiten, wie `TextInput.maxLength`; ohne Angabe unbegrenzt. */
   maxLength?: number;
+  /**
+   * Kennung für E2E-Flows. Sie sitzt am `TextInput` selbst, auch in der
+   * `onPress`-Variante, nicht an der Hülle: Maestro tippt das Element an und
+   * schreibt dann ins fokussierte Feld.
+   */
+  testID?: string;
 }
 
 /**
@@ -65,6 +71,7 @@ export function Field({
   autoComplete,
   textContentType,
   maxLength,
+  testID,
 }: FieldProps) {
   const { theme } = useTheme();
   const multiline = type === "multiline";
@@ -99,6 +106,7 @@ export function Field({
         autoComplete={autoComplete}
         textContentType={textContentType}
         maxLength={maxLength}
+        testID={testID}
         // Einzeilig ohne `text-base`: dessen Zeilenhöhe 24 setzt die Glyphen auf
         // iOS an den Fuß der Zeile, im gestreckten Feld rutscht der Text tiefer.
         className={multiline ? "flex-1 text-base" : "flex-1"}
