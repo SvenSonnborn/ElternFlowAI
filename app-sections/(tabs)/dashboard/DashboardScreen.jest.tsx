@@ -120,6 +120,14 @@ const segments: DaySegment[] = toDaySegments(
 );
 
 describe("DashboardScreen: Heute-Liste", () => {
+  it("trägt die testID, auf die der E2E-Lauf nach dem Login wartet", async () => {
+    const result = { data: [], segments, hasData: true, isLoading: false, error: null };
+    jest.mocked(useFamilyEvents).mockReturnValue(result);
+    await renderScreen(<DashboardScreen />);
+
+    expect(screen.getByTestId("dashboard-screen")).toBeTruthy();
+  });
+
   it("Neuladen gescheitert, alte Daten da: Heute zeigt den Termin", async () => {
     const result = {
       data: [],

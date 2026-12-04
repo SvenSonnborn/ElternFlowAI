@@ -61,6 +61,7 @@ export function LoginScreen() {
         <View style={{ gap: 16 }}>
           <Field
             label={t("auth.email")}
+            testID="login-email"
             iconName="mail"
             value={email}
             onChangeText={setEmail}
@@ -73,6 +74,7 @@ export function LoginScreen() {
           />
           <Field
             label={t("auth.password")}
+            testID="login-password"
             iconName="lock"
             value={password}
             onChangeText={setPassword}
@@ -96,6 +98,7 @@ export function LoginScreen() {
         </View>
 
         <Button
+          testID="login-submit"
           label={signIn.isPending ? "…" : t("auth.signIn")}
           tone="primary"
           variant="solid"
