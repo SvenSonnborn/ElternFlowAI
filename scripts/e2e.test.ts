@@ -158,7 +158,7 @@ echo "maestro $*" >>"$FAKE_DIR/calls"
 [ "$1" = test ] || exit 0
 cat "$FAKE_DIR/e2e-artifacts/result" >>"$FAKE_DIR/result-during-flow"
 while [ "$#" -gt 0 ]; do
-  [ "$1" = --debug-output ] && mkdir -p "$2"
+  [ "$1" = --debug-output ] && mkdir -p "$2" && debug_dir="$2"
   shift
 done
 flows=$(( $(cat "$FAKE_DIR/flows" 2>/dev/null || echo 0) + 1 ))
@@ -169,6 +169,10 @@ if [ "$flows" -le "$FAKE_FLOW_FAILS" ]; then
     *) echo "maestro.js.JsEvaluationException: Error: App: Aufgabe blieb stehen" ;;
   esac
   exit 1
+fi
+if [ -n "\${FAKE_FLUSH_MS:-}" ]; then
+  echo "12:07:37.901 [ INFO] maestro.orchestra.Orchestra.executeCommands: logMessages=[Flush nach $FAKE_FLUSH_MS ms], x" >"$debug_dir/maestro.log"
+  echo "12:07:38.158 [ INFO] maestro.orchestra.Orchestra.executeCommands\$lambda\$26\$lambda\$24: JsConsole: Flush nach $FAKE_FLUSH_MS ms" >>"$debug_dir/maestro.log"
 fi
 exit 0
 `,
@@ -261,6 +265,29 @@ describe("e2e.sh run", () => {
     const run = runE2e(2, "2");
     expect(run.exitCode).toBe(1);
     expect(run.result).toBe("fail\n");
+  });
+
+  test("grün im ersten Versuch: Flush-Zeit als Notice", () => {
+    const run = runE2e(0, "", { FAKE_FLUSH_MS: "3421" });
+    expect(run.exitCode).toBe(0);
+    expect(run.result).toBe("ok\n");
+    expect(run.stdout).toContain("::notice title=E2E::Flush nach 3421 ms (Versuch 1)");
+  });
+
+  test("grün im zweiten Versuch: Notice nennt Versuch 2", () => {
+    const run = runE2e(1, "1", { FAKE_FLUSH_MS: "3900" });
+    expect(run.stdout).toContain("::notice title=E2E::Flush nach 3900 ms (Versuch 2)");
+    expect(run.stdout.split("\n").filter((line) => line.startsWith("::notice"))).toHaveLength(1);
+  });
+
+  test("grün ohne Flush-Zeile im Log: ok bleibt, Hinweis auf stderr", () => {
+    const run = runE2e(0);
+    expect(run.exitCode).toBe(0);
+    expect(run.result).toBe("ok\n");
+    expect(run.stdout).not.toContain("::notice");
+    expect(run.stderr).toContain(
+      "Flush-Zeit nicht in e2e-artifacts/maestro-1/maestro.log gefunden",
+    );
   });
 
   test("kein Key: env, nichts installiert", () => {

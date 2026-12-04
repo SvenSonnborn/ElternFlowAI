@@ -12,7 +12,8 @@
 #
 # Aufruf, immer aus Sicht der Repo-Wurzel:
 #   scripts/e2e.sh run <apk-pfad>
-#       Bis zu zwei Versuche (reverse, installieren, Flow). Exit 0 = Flow grün.
+#       Bis zu zwei Versuche (reverse, installieren, Flow). Exit 0 = Flow grün;
+#       ein grüner Versuch meldet die Flush-Zeit als Notice.
 #   scripts/e2e.sh verdict
 #       Urteil für den Workflow, liest SETUP_OUTCOME, SUPABASE_OUTCOME,
 #       BUILD_OUTCOME, KVM_OUTCOME und MAESTRO_OUTCOME (die `outcome`-Werte der
@@ -66,6 +67,7 @@ run_e2e() {
   for n in 1 2; do
     if attempt "$apk" "$key" "$flow" "$n"; then
       echo ok >e2e-artifacts/result
+      report_flush "$n"
       return 0
     fi
     echo "e2e: Flow fehlgeschlagen (Versuch ${n})." >&2
@@ -96,6 +98,20 @@ attempt() {
     adb install -r "$apk" &&
     maestro test -e "SUPABASE_KEY=$key" --debug-output "e2e-artifacts/maestro-$n" --flatten-debug-output "$flow" 2>&1 |
     tee "e2e-artifacts/flow-$n.log"
+}
+
+# Die Flush-Zeit steht nur im Debug-Log von Maestro, und das lädt der Workflow
+# nur nach einem Fehlschlag hoch. Als Notice sieht man im grünen Lauf, wie knapp
+# der Flush vor dem Undo-Fenster lag. Das Urteil steht schon in `result`; ein
+# Fund oder Fehlfund ändert daran nichts.
+report_flush() {
+  local n="$1" log="e2e-artifacts/maestro-$1/maestro.log" ms
+  ms="$(grep -oE 'Flush nach [0-9]+ ms' "$log" 2>/dev/null | tail -n 1 | grep -oE '[0-9]+' || true)"
+  if [ -n "$ms" ]; then
+    echo "::notice title=E2E::Flush nach ${ms} ms (Versuch ${n})"
+  else
+    echo "e2e: Flush-Zeit nicht in ${log} gefunden." >&2
+  fi
 }
 
 # Screenshot, Gerätelog und Kurzfassung fürs Job-Log, wie `diagnose_android` im
