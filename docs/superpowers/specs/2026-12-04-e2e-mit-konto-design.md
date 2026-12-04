@@ -31,7 +31,9 @@ Android-Build, und ein zufälliges Rot blockiert nichts.
    [Der Flush-Flow](#der-flush-flow)).
 4. Der TODO-Eintrag „Hintergrund-Flushen ist nur per E2E prüfbar“ wird gelöscht.
 5. Derselbe Flow läuft auch lokal, auf iOS und Android, gegen die Einrichtung aus
-   [SETUP §7](../../../supabase/SETUP.md) (Debug-Build, zweiter Metro auf Port 8084, ADR-067).
+   [SETUP §7](../../../supabase/SETUP.md) (Debug-Build, zweiter Metro auf Port 8084, ADR-067), und
+   kommt dort zum selben Urteil wie in der CI. Deshalb prüft der Flow das Ergebnis selbst (siehe
+   [Der Flush-Flow](#der-flush-flow)).
 
 ## Nicht-Ziele
 
@@ -111,8 +113,8 @@ KVM-Regel, Emulator-Parameter).
 6. Urteil und Diagnose-Artefakt nach dem Muster des Startchecks: Screenshot, `logcat`, Maestro-Ausgabe,
    bei Rot immer, sonst nur, wenn ein Versuch scheiterte.
 
-**Ein Versuch** ist: App frisch installieren, `adb reverse` setzen, Flow laufen lassen, Ergebnis auf
-dem Server prüfen. Scheitert er, folgt genau eine Wiederholung, und vor ihr wird die Datenbank mit
+**Ein Versuch** ist: App frisch installieren, `adb reverse` setzen, Flow laufen lassen; das Ergebnis
+auf dem Server prüft der Flow selbst. Scheitert er, folgt genau eine Wiederholung, und vor ihr wird die Datenbank mit
 `supabase db reset` auf den Seed zurückgesetzt, weil der erste Versuch die Aufgabe schon gelöscht
 haben kann.
 
@@ -144,41 +146,56 @@ Jede neue `testID` sichert ein `*.jest.tsx` ab, wie `login-screen` in `LoginScre
 Die Flows liegen unter `.maestro/`, getrennt vom Startcheck, der Login als eigener Teil-Flow.
 
 1. App mit leerem Zustand starten, als `a@test.local` anmelden, warten, bis die Tabs da sind.
-2. Die Aufgabe „Mathe-Blatt“ per Deep-Link öffnen: `elternflow://task/edit/a1a1a1a1-0000-4000-8000-000000000001`.
-3. Löschen tippen und im Dialog bestätigen. Das Undo-Fenster ist jetzt offen.
-4. Home-Taste (die App geht in den Hintergrund, der Flush feuert), dann die App beenden.
-5. **Nach dem Flow, außerhalb von Maestro:** Eine SQL-Abfrage gegen die lokale Datenbank zeigt, dass die
-   Zeile `a1a1…` nicht mehr existiert. Das beweist die Löschung auf dem Server; ein Blick in die App
-   würde nur zeigen, was sie anzeigt.
-6. **Zeitnachweis:** Zwischen dem Bestätigen im Dialog und dem Ende von „App beenden“ müssen weniger
-   als `UNDO_WINDOW_MS` liegen. Sonst ist der Versuch ungültig, auch wenn die Zeile weg ist
-   (Anti-Ziel 1): Dann hätte auch der Timer gelöscht haben können. Ein ungültiger Versuch zählt als
-   gescheitert und endet nach der Wiederholung rot, mit einer eigenen Meldung („zu langsam, Ergebnis
-   nicht aussagekräftig“). Der Wert von `UNDO_WINDOW_MS` wird aus
-   [pendingDeletes.ts](../../../features/shared/pendingDeletes.ts) gelesen, nicht als Kopie
-   hingeschrieben.
+2. Auf dem Server nachsehen, dass A die Aufgabe `a1a1…` sieht. Fehlt sie, bricht der Flow mit dem
+   Hinweis auf `supabase db reset` ab. So kann eine leere Antwort später nicht an RLS oder einem
+   verbrauchten Seed liegen.
+3. Die Aufgabe „Mathe-Blatt“ per Deep-Link öffnen: `elternflow://task/edit/a1a1a1a1-0000-4000-8000-000000000001`.
+4. Löschen tippen. **Unmittelbar vor** dem Bestätigen im Dialog die Startzeit `t0` festhalten, dann
+   bestätigen. Das Undo-Fenster ist jetzt offen, und sein Timer startet frühestens jetzt, also nach `t0`.
+5. Home-Taste: Die App geht in den Hintergrund, der Flush feuert.
+6. Den Server abfragen, bis die Zeile weg ist, längstens bis `t0 + UNDO_WINDOW_MS`.
+   - Ist sie rechtzeitig weg, ist der Lauf grün: Der Timer kann bis dahin nicht gefeuert haben, gelöscht
+     hat also der Flush.
+   - Ist sie noch da, ist der Lauf rot („Flush kam nicht vor Ablauf des Undo-Fensters an“).
+   - Lag schon die Home-Taste hinter `t0 + UNDO_WINDOW_MS`, ist der Versuch rot mit eigener Meldung
+     („zu langsam, Ergebnis nicht aussagekräftig“).
 
-Warum Beenden statt Warten: Ohne Flush hält die App die Löschung nur im Speicher. Wird sie vor Ablauf
-des Fensters beendet, geht die Löschung verloren, und die Zeile bleibt auf dem Server. Genau dieser
-Unterschied macht den Flush messbar.
+**Die Prüfungen stehen im Flow, nicht im Workflow** (Schritte 2 und 6, per Maestros `runScript` mit
+seinem `http`-Modul gegen die REST-Schnittstelle der lokalen Supabase, angemeldet als A). Damit gilt
+dasselbe Urteil lokal und in der CI, und es gibt keine zweite Kopie der Prüfung im Workflow. Den Wert
+von `UNDO_WINDOW_MS` bekommt der Flow aus
+[pendingDeletes.ts](../../../features/shared/pendingDeletes.ts), nicht als Kopie: Entweder übergibt
+ihn der Aufruf, oder ein Test mit `bun test` hält Flow-Wert und Konstante gleich.
+
+Warum Abfragen statt App beenden (so stand es im ersten Entwurf): Home und sofort danach Beenden prüft
+auch, ob der Request das Gerät vor dem Beenden verlassen hat. Das ist ein Rennen, das ein echter Nutzer
+nicht hat, und es färbte grundlos rot. Die Frist ab `t0` beweist den Flush direkt: Was vor ihrem Ende
+gelöscht ist, kann nur der Flush gelöscht haben (Anti-Ziel 1). Die Zeit misst allein der Rechner, auf
+dem Maestro läuft; Uhren von Gerät und Rechner müssen nicht übereinstimmen.
 
 ### Nachweis im PR
 
 Weil der Workflow vor dem Merge nicht per Knopf startbar ist, trägt er während des Branches einen
-zusätzlichen `pull_request`-Trigger. Er wird vor dem Merge entfernt. Im PR müssen zwei Läufe stehen:
+zusätzlichen `pull_request`-Trigger. Er wird vor dem Merge entfernt. Im PR müssen stehen:
 
-- **Grün** mit dem fertigen Code.
-- **Gegenprobe rot:** Mit vorübergehend abgeschaltetem Listener in `useFlushPendingDeletes` muss der
-  Lauf an der SQL-Prüfung scheitern. Der Commit dafür wird danach zurückgenommen. Erst diese Probe
+- **Grün** in der CI mit dem fertigen Code.
+- **Gegenprobe rot** in der CI: Mit vorübergehend abgeschaltetem Listener in `useFlushPendingDeletes`
+  muss der Lauf an Schritt 6 scheitern. Der Commit dafür wird danach zurückgenommen. Erst diese Probe
   zeigt, dass der Flow auf der Hardware der CI schnell genug ist, um Flush und Timer zu unterscheiden.
+- **Lokal je ein grüner Lauf** auf iOS und Android gegen SETUP §7, im PR vermerkt.
 
 ## Im Spike zu klären
 
 Diese Annahmen sind plausibel, aber nicht belegt. Der Builder prüft sie zuerst und meldet sich, wenn
 eine nicht hält:
 
-- Maestros Debug-Ausgabe enthält pro Kommando Zeitstempel und Dauer, sodass sich der Zeitnachweis
-  daraus berechnen lässt.
+- **Zuerst: Der Flush kommt überhaupt an.** Einmal von Hand prüfen, in einem Android-Release-Build und
+  lokal auf iOS (wo das System die App kurz nach dem Wechsel in den Hintergrund anhält, siehe
+  [useFlushPendingDeletes.ts](../../../features/shared/useFlushPendingDeletes.ts)). Kommt er nicht an,
+  hält der Builder an und meldet sich: Eine Änderung an der Flush-Logik gehört nicht zu diesem Design,
+  und ein Workflow, der von Anfang an rot ist, wird nicht ausgeliefert.
+- Maestros `runScript` erreicht mit `http` die lokale Supabase und kann ohne `sleep` in einer Schleife
+  abfragen; `Date.now()` steht zur Verfügung.
 - Maestro wartet nach dem Bestätigen nicht so lange auf einen „ruhigen“ Bildschirm (Toast mit
   Countdown-Animation), dass das Fenster verstreicht. Notfalls hilft ein begrenztes
   `waitToSettleTimeoutMs`.
@@ -202,7 +219,7 @@ eine nicht hält:
 ## Doku am Ende des Branches
 
 - Neuer ADR in [decision-log.md](../../decision-log.md): Workflow nach dem Merge statt Pflicht-Check,
-  nur Android, eigener APK, Config-Plugin, Zeitnachweis.
+  nur Android, eigener APK, Config-Plugin, Prüfung im Flow mit Frist ab `t0`.
 - [development.md](../../development.md): Abschnitt zu `e2e.yml`, wie man einen roten Lauf liest, wie
   man den Flow lokal startet.
 - [CLAUDE.md](../../../CLAUDE.md), Abschnitt CI/CD: `e2e.yml` als nicht verpflichtender Workflow nach
