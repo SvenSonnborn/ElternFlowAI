@@ -22,7 +22,8 @@ export type PendingDeleteKind = "task" | "event" | "meal";
  * Wie lange „Rückgängig" erreichbar bleibt: 5 s, siehe Decision 10 der Spec.
  *
  * Nur der E2E-Build verlängert das Fenster über `EXPO_PUBLIC_E2E_UNDO_WINDOW_MS`;
- * gesetzt wird die Variable allein vom Build-Step in `.github/workflows/e2e.yml`.
+ * im Repo setzt sie nur der Build-Step in `.github/workflows/e2e.yml`, lokale
+ * E2E-Läufe setzen sie von Hand.
  * Maestro braucht mehrere Sekunden, bis der erste Poll des Flush-Flows läuft.
  * Die Frist in `.maestro/e2e/flush.yaml` muss denselben Wert tragen: Wäre das
  * Fenster der App kürzer, ginge ein Löschen durch den Timer als Flush durch.

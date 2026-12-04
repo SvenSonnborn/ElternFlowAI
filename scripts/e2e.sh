@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# E2E-Lauf mit Konto aus dem Android-Job des Workflows: Installiert die
-# Release-App im Emulator und lässt .maestro/e2e/flush.yaml gegen die lokale
-# Supabase laufen. Das Skript installiert nichts selbst, auch Maestro nicht:
-# Das holt der Workflow über `startcheck.sh install-maestro`.
+# E2E-Lauf mit Konto auf Android, im Job von .github/workflows/e2e.yml und
+# lokal: Installiert die Release-App im Emulator und lässt
+# .maestro/e2e/flush.yaml gegen die lokale Supabase laufen. Werkzeuge
+# installiert das Skript nicht, auch Maestro nicht: Das holt der Workflow über
+# `startcheck.sh install-maestro`.
 #
 # Warum ein eigenes Skript und nicht `startcheck.sh run`: Der Startcheck bleibt
 # unverändert (ein Flow, kein Konto, kein Server), und es gibt weiter genau
@@ -64,7 +65,8 @@ run_e2e() {
   export MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED=true
   export MAESTRO_DRIVER_STARTUP_TIMEOUT=180000
 
-  # Absoluter Pfad: Ein relativer brach, wenn der Aufruf nicht in der Wurzel lag.
+  # Absoluter Pfad: Im Spike brach ein relativer Flow-Pfad, als Maestro unter
+  # `mise exec -C` lief.
   flow="$PWD/.maestro/e2e/flush.yaml"
 
   for n in 1 2; do

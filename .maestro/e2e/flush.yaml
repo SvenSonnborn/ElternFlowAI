@@ -6,8 +6,9 @@
 # Antwort später, wäre es der Timer und nicht der Flush (siehe server.js).
 # Fehlermeldungen beginnen mit `App:` oder `Umgebung:`.
 #
-# Elemente werden über testIDs gefunden, nicht über Text: Die Läufe sind je nach
-# Gerät deutsch oder englisch.
+# Elemente werden über testIDs gefunden, weil die Läufe je nach Gerät deutsch
+# oder englisch sind. Ausnahme ist der iOS-Alert ohne testIDs: Ihn findet der
+# Flow über Text in beiden Sprachen.
 #
 # Lokal starten, vor jedem Lauf `supabase db reset`, weil der Flow die
 # Seed-Aufgabe verbraucht:
@@ -16,8 +17,8 @@
 # Nur SUPABASE_KEY kommt per -e. Die übrigen Werte stehen unten als Literale,
 # denn ein fester Wert im env-Block schlägt -e; der Key gehört bewusst nicht in
 # den Block. Bei mehreren gebooteten Geräten `--device <UDID>` angeben.
-# Die App muss mit EXPO_PUBLIC_E2E_UNDO_WINDOW_MS=15000 gebündelt sein, dem Wert
-# von UNDO_WINDOW_MS unten. Das Fenster ist länger als in der Produktion, weil
+# Die App muss mit EXPO_PUBLIC_E2E_UNDO_WINDOW_MS gebündelt sein, gesetzt auf den
+# Wert von UNDO_WINDOW_MS unten. Das Fenster ist länger als in der Produktion, weil
 # Maestro mehrere Sekunden zwischen t0 und dem ersten Poll braucht.
 #   Android: beim Bau des Release-APK, neben ELTERNFLOW_E2E=1.
 #   iOS: beim Start des Metro gegen die lokale Supabase.
