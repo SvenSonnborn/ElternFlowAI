@@ -1,9 +1,6 @@
 /**
- * `EXPO_NO_DOTENV` muss auch das Dev-Bundle erreichen. Expo beachtet den Schalter nur beim Laden
- * der `.env*`-Dateien in `process.env`; im Dev-Bundle zieht `expo/virtual/env` sie trotzdem per
- * `require.context` hinein und legt `.env.local` über die Prozessumgebung. Ein Dev-Server gegen die
- * lokale Supabase spräche dann mit live. Fiele die Bedingung in `metro.config.js` still weg, bliebe
- * nur noch die Bundle-Prüfung beim Start als Sperre (SETUP.md §7).
+ * Hält die `EXPO_NO_DOTENV`-Sperre in `metro.config.js` fest; warum es sie braucht, steht dort.
+ * Fiele sie still weg, bliebe nur noch die Bundle-Prüfung beim Start (SETUP.md §7).
  *
  * Läuft in einem eigenen Prozess, weil `metro.config.js` die Umgebung beim Laden liest.
  */

@@ -125,7 +125,7 @@ API auf `http://127.0.0.1:54321`, Postgres auf Port `54322` (`postgres`/`postgre
 
 Die festen UUIDs (Familien, Termine, Aufgaben) stehen im Kopf von `seed.sql`; Tests verlassen sich darauf.
 
-**Web gegen lokal — nur als Produktions-Export.** Im Dev-Modus legt Expo die `.env*`-Dateien _über_ die Prozessumgebung (`expo/virtual/env` baut `{...process.env, ...dotenv}`); `.env.local` mit den Live-Werten gewinnt dort gegen jede Variable, die man beim Start setzt, und die App spräche mit live. Ein Export setzt die Werte dagegen aus der Prozessumgebung fest ein:
+**Web gegen lokal — nur als Produktions-Export.** Im Dev-Modus legt Expo ohne `EXPO_NO_DOTENV` die `.env*`-Dateien _über_ die Prozessumgebung; `.env.local` mit den Live-Werten gewinnt dort gegen jede Variable, die man beim Start setzt, und die App spräche mit live. Ein Dev-Server mit dem Schalter ist bisher nur für native Builds geprüft (unten). Ein Export setzt die Werte dagegen aus der Prozessumgebung fest ein:
 
 ```bash
 eval "$(mise exec -- supabase status -o env | grep -E '^(API_URL|PUBLISHABLE_KEY)=')"
@@ -142,7 +142,7 @@ fi
 
 Die Prüfung vor dem Ausliefern ist Pflicht: Sie sucht eine Projekt-URL, nicht nur `supabase.co`, weil supabase-js `*.supabase.co` als Host-Muster mitbringt. Port 8082, weil die lokalen Redirect-URLs dafür freigegeben sind; eigenes `TMPDIR`, damit der Export den Metro-Cache des Dev-Servers nicht teilt. Die `package.json` braucht `expo serve`, das von seinem Verzeichnis aus nach oben ein Projekt sucht; dynamische Routen wie `/event/<id>` liefert es beim Direktaufruf als 404, in der App navigiert man dorthin. Kein HMR, nach Code-Änderungen neu exportieren.
 
-**Native Debug-Builds gegen lokal — ein zweiter Metro ohne `.env*`, Port 8084** ([ADR-067](../docs/decision-log.md)). Ein Debug-Build lädt sein JS vom Dev-Server, und `bun start` auf 8081 bringt `.env.local` mit. `EXPO_NO_DOTENV=1` hält die Dateien aus der Prozessumgebung, [metro.config.js](../metro.config.js) nimmt sie dann zusätzlich aus dem Datei-Index, sonst zöge `expo/virtual/env` sie trotzdem ins Bundle:
+**Native Debug-Builds gegen lokal — ein zweiter Metro ohne `.env*`, Port 8084** ([ADR-067](../docs/decision-log.md)). Ein Debug-Build lädt sein JS vom Dev-Server, und `bun start` auf 8081 bringt `.env.local` mit. `EXPO_NO_DOTENV=1` und die Sperre in [metro.config.js](../metro.config.js) halten die Dateien aus dem Bundle; warum es beides braucht, steht dort:
 
 ```bash
 eval "$(mise exec -- supabase status -o env | grep -E '^(API_URL|PUBLISHABLE_KEY)=')"
@@ -159,7 +159,9 @@ eval "$(mise exec -- supabase status -o env | grep -E '^API_URL=')"
 for p in ios android; do
   f="/tmp/eltern-$p.bundle"
   rm -f "$f" # sonst prüft ein fehlgeschlagener Download das Bundle eines früheren Laufs
-  if ! curl -sf "http://127.0.0.1:8084/.expo/.virtual-metro-entry.bundle?platform=$p&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.routerRoot=app" -o "$f"; then
+  if [ -z "${API_URL:-}" ]; then
+    echo "ABBRUCH: $p — lokale Supabase läuft nicht, API_URL leer"
+  elif ! curl -sf "http://127.0.0.1:8084/.expo/.virtual-metro-entry.bundle?platform=$p&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.routerRoot=app" -o "$f"; then
     echo "ABBRUCH: $p-Bundle nicht ladbar"
   elif grep -qE '[a-z0-9]{20}\.supabase\.co' "$f" || ! grep -qF "$API_URL" "$f"; then
     echo "ABBRUCH: $p-Bundle spricht nicht mit lokal"
@@ -169,15 +171,16 @@ for p in ios android; do
 done
 ```
 
-iOS-Simulator: Der vorkompilierte React-Native-Kern fragt fest Port 8081 an, deshalb zeigt `RCT_jsLocation` die App auf 8084.
+Weiter nur, wenn beide Zeilen „lokal“ zeigen; bei einem ABBRUCH Metro beenden.
+
+iOS-Simulator: Der vorkompilierte React-Native-Kern fragt fest Port 8081 an, deshalb zeigt `RCT_jsLocation` die App auf 8084. Der Wert liegt in den Defaults des Simulators, nicht im App-Container: Er wird vor `run:ios` gesetzt, das die App sofort startet, und übersteht eine Deinstallation.
 
 ```bash
 xcrun simctl boot <UDID>
+xcrun simctl spawn <UDID> defaults write com.elternflow.app RCT_jsLocation 127.0.0.1:8084
+xcrun simctl spawn <UDID> defaults read com.elternflow.app RCT_jsLocation # muss 127.0.0.1:8084 zeigen
 mise exec -- bunx expo prebuild --platform ios --clean --no-install
 mise exec -- bunx expo run:ios --no-bundler --device <UDID>
-xcrun simctl terminate <UDID> com.elternflow.app
-xcrun simctl spawn <UDID> defaults write com.elternflow.app RCT_jsLocation 127.0.0.1:8084
-xcrun simctl launch <UDID> com.elternflow.app
 ```
 
 Android-Emulator: Der Port wird beim Bau eingesetzt; `adb reverse` braucht es nur für die Supabase, Metro erreicht der Emulator über `10.0.2.2`.
@@ -189,7 +192,18 @@ adb reverse tcp:54321 tcp:54321
 adb shell am start -n com.elternflow.app/.MainActivity
 ```
 
-Beleg: Das Log des Metro auf 8084 zeigt „iOS Bundled“ bzw. „Android Bundled“, und die Anmeldung mit `a@test.local` gelingt. **Danach aufräumen:** Metro beenden, `adb reverse --remove-all`, `adb uninstall com.elternflow.app`, `xcrun simctl uninstall <UDID> com.elternflow.app`. Die installierten Apps zeigen sonst weiter auf 8084, und ein späterer Lauf lädt von einem Port, auf dem nichts oder etwas anderes läuft.
+Beleg: Nach dem Start der App erscheint im Log des Metro auf 8084 eine _neue_ Zeile „iOS Bundled“ bzw. „Android Bundled“; die Bundle-Prüfung erzeugt solche Zeilen selbst. Entscheidend ist, dass die Anmeldung mit `a@test.local` gelingt — das Konto gibt es nur lokal.
+
+**Danach aufräumen:** Metro beenden, dann
+
+```bash
+adb reverse --remove tcp:54321
+adb uninstall com.elternflow.app
+xcrun simctl uninstall <UDID> com.elternflow.app
+xcrun simctl spawn <UDID> defaults delete com.elternflow.app RCT_jsLocation
+```
+
+Gegenprobe: `adb reverse --list` ohne 54321, `adb shell pm list packages com.elternflow.app` leer, `xcrun simctl listapps <UDID> | grep -c com.elternflow.app` ergibt 0, `defaults read` wie oben meldet „does not exist“, `lsof -nP -iTCP:8084 -sTCP:LISTEN` leer. Der Android-Build trägt 8084 fest in sich, und `RCT_jsLocation` übersteht die Deinstallation; ein späterer Lauf lüde sonst von einem Port, auf dem nichts oder etwas anderes läuft. `--remove tcp:54321` statt `--remove-all`, damit Weiterleitungen anderer Projekte bleiben.
 
 **Abgleich mit live.** [parity.sql](./parity.sql) ist eine einzige Abfrage ohne Seiteneffekte. Lokal über `docker exec -i supabase_db_ElternFlowAI psql -U postgres -At -F '|' < supabase/parity.sql`, live rein lesend über den MCP (`execute_sql`); danach zeilenweise vergleichen. Bei einer Abweichung gilt live: Was live hat, kommt als idempotente Nachzieh-Migration ins Repo; was live fehlt, ist ein Fehler auf live.
 

@@ -126,7 +126,7 @@ bun run test:db              # pgTAP + Integrationstests gegen die lokale Supaba
 - **Never `npx jest`.** Test files import from `bun:test`; `bun test` is the runner. Tests that render React Native components or hooks are the exception: named `*.jest.tsx` / `*.jest.ts`, next to the code they test, run via `bun run test:rn`, setup and `renderScreen` in [testing/](testing/) ([ADR-042](docs/decision-log.md)). Never put one under `app/` — Expo Router treats every `.tsx` there as a route.
 - **`bun run test:db`** needs the running local stack and only talks to `127.0.0.1`/`localhost`. `bun test` does not collect `*.db.ts`; a new integration test must be added to the `test:db` script by name ([ADR-044](docs/decision-log.md)).
 - **Beide Test-Runner laufen fest in `Europe/Berlin`**, egal welche Zone Shell oder CI haben: `TZ` kommt aus `bun.test.preload.ts` und `jest.config.js`, je ein Wächtertest unter [testing/](testing/) hält das ([ADR-066](docs/decision-log.md)).
-- **`bun run ios` / `bun run android` sprechen mit live**, weil Metro `.env.local` ins Bundle legt; Variablen beim Start ändern daran nichts. Gegen die lokale Supabase native nur über einen zweiten Metro ohne `.env*` auf Port 8084, Web nur als Produktions-Export — beides in [supabase/SETUP.md](supabase/SETUP.md) §7 ([ADR-067](docs/decision-log.md)).
+- **`bun run ios` / `bun run android` sprechen mit live**, weil Metro ohne `EXPO_NO_DOTENV` `.env.local` ins Bundle legt; andere Variablen beim Start ändern daran nichts. Gegen die lokale Supabase native nur über einen zweiten Metro ohne `.env*` auf Port 8084, Web nur als Produktions-Export — beides in [supabase/SETUP.md](supabase/SETUP.md) §7 ([ADR-067](docs/decision-log.md)).
 
 Web-bundle smoke check end-to-end:
 
