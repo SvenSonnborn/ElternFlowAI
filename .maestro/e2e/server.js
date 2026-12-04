@@ -5,10 +5,11 @@
 //
 // Fristregel (Anti-Ziel 1 der Spec): Grün gibt es nur, wenn die Antwort
 // „Zeile weg“ vor t0 + UNDO_WINDOW_MS eingetroffen ist. Eine spätere Antwort
-// kann nicht von dem Flush unterscheiden werden, den der Timer des Toasts
-// auslöst, nicht der Hintergrundwechsel. `sent` wird vor, `received` nach dem
-// Request genommen: Ein Poll, der zu spät startet, ist nicht aussagekräftig,
-// ein App-Fehler erst, wenn die Zeile bei einem rechtzeitigen Poll noch stand.
+// ist von einem Löschen durch den Timer des Toasts nicht zu unterscheiden,
+// belegt also nicht den Flush beim Hintergrundwechsel. `sent` wird vor,
+// `received` nach dem Request genommen: Ein Poll, der erst nach der Frist
+// startet, ist nicht aussagekräftig; ein App-Fehler liegt erst vor, wenn ein
+// rechtzeitiger Poll die Zeile noch gesehen hat.
 //
 // Fehlertexte beginnen mit `Umgebung:` oder `App:`; scripts/e2e.sh sucht nach
 // `Umgebung:`, um Ausfälle der Umgebung nicht der App anzulasten. Jeder
