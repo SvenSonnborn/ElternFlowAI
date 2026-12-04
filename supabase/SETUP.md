@@ -183,11 +183,11 @@ mise exec -- bunx expo prebuild --platform ios --clean --no-install
 mise exec -- bunx expo run:ios --no-bundler --device <UDID>
 ```
 
-Android-Emulator: Der Port wird beim Bau eingesetzt; `adb reverse` braucht es nur für die Supabase, Metro erreicht der Emulator über `10.0.2.2`.
+Android-Emulator: Der Port wird beim Bau eingesetzt, gebaut wird nur die ABI des laufenden Emulators. `adb reverse` braucht es nur für die Supabase, Metro erreicht der Emulator über `10.0.2.2`.
 
 ```bash
 mise exec -- bunx expo prebuild --platform android --clean --no-install
-mise exec -- sh -c 'cd android && ./gradlew :app:installDebug -PreactNativeDevServerPort=8084 -PreactNativeArchitectures=arm64-v8a --no-daemon'
+mise exec -- sh -c 'cd android && ./gradlew :app:installDebug -PreactNativeDevServerPort=8084 -PreactNativeArchitectures=$(adb shell getprop ro.product.cpu.abi) --no-daemon'
 adb reverse tcp:54321 tcp:54321
 adb shell am start -n com.elternflow.app/.MainActivity
 ```
