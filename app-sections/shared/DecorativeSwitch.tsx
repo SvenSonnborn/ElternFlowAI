@@ -1,4 +1,4 @@
-import { Switch, type SwitchProps } from "react-native";
+import { Switch, type SwitchProps, View } from "react-native";
 
 /**
  * Der Schalter einer Zeile, die selbst der Schalter ist. Die Zeile trägt
@@ -12,17 +12,23 @@ import { Switch, type SwitchProps } from "react-native";
  * `importantForAccessibility`, `accessibilityElementsHidden` und
  * `pointerEvents="none"` — der Tipp landet auf der Zeile.
  *
+ * `pointerEvents` sitzt an einer umgebenden `View`: Android wertet es nur an
+ * Views aus, am nativen Schalter nicht. Dort würde der Schalter Ziel des Tipps,
+ * RNs `Switch` übernähme den Responder, und ohne `onValueChange` verpuffte der
+ * Tipp, statt die Zeile auszulösen.
+ *
  * Kein `disabled`: das färbt den Schalter auf Web grau um.
  */
 export function DecorativeSwitch(props: Omit<SwitchProps, "disabled" | "onValueChange">) {
   return (
-    <Switch
-      {...props}
-      {...{ inert: true }}
-      importantForAccessibility="no-hide-descendants"
-      accessibilityElementsHidden
-      pointerEvents="none"
-      tabIndex={-1}
-    />
+    <View pointerEvents="none">
+      <Switch
+        {...props}
+        {...{ inert: true }}
+        importantForAccessibility="no-hide-descendants"
+        accessibilityElementsHidden
+        tabIndex={-1}
+      />
+    </View>
   );
 }
