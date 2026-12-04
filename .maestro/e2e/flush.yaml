@@ -16,6 +16,14 @@
 # Nur SUPABASE_KEY kommt per -e. Die übrigen Werte stehen unten als Literale,
 # denn ein fester Wert im env-Block schlägt -e; der Key gehört bewusst nicht in
 # den Block. Bei mehreren gebooteten Geräten `--device <UDID>` angeben.
+# Die App muss mit EXPO_PUBLIC_E2E_UNDO_WINDOW_MS=15000 gebündelt sein, dem Wert
+# von UNDO_WINDOW_MS unten. Das Fenster ist länger als in der Produktion, weil
+# Maestro mehrere Sekunden zwischen t0 und dem ersten Poll braucht.
+#   Android: beim Bau des Release-APK, neben ELTERNFLOW_E2E=1.
+#   iOS: beim Start des Metro gegen die lokale Supabase.
+# Fehlt die Variable, löscht die App nach 5 s, die Frist liegt aber bei 15 s. Ein
+# Löschen durch den Timer ginge dann als Flush durch, und der Flow kann das nicht
+# erkennen.
 # - Android: Release-APK, gebaut mit ELTERNFLOW_E2E=1 beim Prebuild (erlaubt
 #   Klartext zum lokalen Stack), dazu `adb reverse tcp:54321 tcp:54321`.
 # - iOS: Debug-Build gegen die lokale Supabase nach supabase/SETUP.md §7. Davor
@@ -23,12 +31,12 @@
 #     xcrun simctl spawn <UDID> defaults write com.apple.Accessibility ReduceMotionEnabled -bool true
 #     xcrun simctl spawn <UDID> defaults write com.apple.Accessibility ReduceMotionEnabled -bool false
 #   Sonst wartet der Maestro-iOS-Treiber nach dem Bestätigen-Tap bis zu 3 s auf
-#   die Countdown-Animation des Toasts und der erste Poll käme nach der Frist.
+#   die Countdown-Animation des Toasts, und das Warten kostet Puffer bis zur Frist.
 #   Die Einstellung ändert weder das Undo-Fenster noch den Flush.
 appId: com.elternflow.app
 env:
   SUPABASE_URL: http://127.0.0.1:54321
-  UNDO_WINDOW_MS: "5000"
+  UNDO_WINDOW_MS: "15000"
   TASK_ID: a1a1a1a1-0000-4000-8000-000000000001
   E2E_EMAIL: a@test.local
   E2E_PASSWORD: lokal-test-1

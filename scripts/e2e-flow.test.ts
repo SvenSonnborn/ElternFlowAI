@@ -3,8 +3,6 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { runInNewContext } from "node:vm";
 
-import { UNDO_WINDOW_MS } from "@/features/shared/pendingDeletes";
-
 // server.js läuft in Maestro unter GraalJS mit Globals statt Imports. Hier läuft
 // es in einem vm-Kontext mit gefälschtem `http` und gefälschter Uhr: Jeder
 // Request stellt die Uhr um seine Latenz vor, so lässt sich die Fristregel
@@ -193,10 +191,36 @@ describe("server.js flush", () => {
 });
 
 describe("flush.yaml", () => {
-  test("UNDO_WINDOW_MS im Flow gleicht der Konstante", () => {
-    const yaml = readFileSync(join(repo, ".maestro/e2e/flush.yaml"), "utf8");
-    const match = /UNDO_WINDOW_MS:\s*"?(\d+)"?/.exec(yaml);
+  const VAR = "EXPO_PUBLIC_E2E_UNDO_WINDOW_MS";
+  const workflow = readFileSync(join(repo, ".github/workflows/e2e.yml"), "utf8");
+  const buildValue = () => {
+    expect(workflow.split(VAR)).toHaveLength(2);
+    const match = new RegExp(`${VAR}:\\s*"?(\\d+)"?`).exec(workflow);
     expect(match).not.toBeNull();
-    expect(Number(match![1])).toBe(UNDO_WINDOW_MS);
+    return match![1]!;
+  };
+
+  test("UNDO_WINDOW_MS im Flow gleicht dem Wert des E2E-Builds", () => {
+    const yaml = readFileSync(join(repo, ".maestro/e2e/flush.yaml"), "utf8");
+    const match = /^\s*UNDO_WINDOW_MS:\s*"?(\d+)"?/m.exec(yaml);
+    expect(match).not.toBeNull();
+    expect(Number(match![1])).toBe(Number(buildValue()));
+    expect(Number(buildValue())).toBeGreaterThan(5000);
+  });
+
+  // Kindprozess: Die Konstante wird beim Import ausgewertet, im Testprozess
+  // ist das Modul längst geladen.
+  test("die App übernimmt den Wert des E2E-Builds", () => {
+    const value = buildValue();
+    const child = Bun.spawnSync(
+      [
+        process.execPath,
+        "-e",
+        'import("./features/shared/pendingDeletes.ts").then((m) => console.log(String(m.UNDO_WINDOW_MS)))',
+      ],
+      { cwd: repo, env: { ...process.env, [VAR]: value } },
+    );
+    expect(child.stderr.toString()).toBe("");
+    expect(child.stdout.toString().trim()).toBe(value);
   });
 });
