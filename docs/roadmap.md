@@ -28,7 +28,7 @@ entscheiden oder besorgen müssen, um sie zu entblocken.
 | Schritt                                                                               | Aufwand | Vorher nötig                                       |
 | ------------------------------------------------------------------------------------- | ------- | -------------------------------------------------- |
 | [11. E2E-Lauf mit Konto](#11-e2e-lauf-mit-konto)                                      | L       | —                                                  |
-| [12. Entscheidungsrunde](#12-entscheidungsrunde)                                      | S       | sieben Antworten von dir                           |
+| [12. Entscheidungsrunde](#12-entscheidungsrunde)                                      | S       | acht Antworten von dir                             |
 | [13. Die Entscheidungen bauen](#13-die-entscheidungen-bauen)                          | M–L     | Schritt 12                                         |
 | [14. Copy-Deck nachtragen](#14-copy-deck-nachtragen) 🎨                               | M       | Freigabe für `docs/COPY.md`                        |
 | [15. Pattern-Docs nachziehen](#15-pattern-docs-nachziehen) 🎨                         | M       | Freigabe für `patterns/`, zwei Richtungsfragen     |
@@ -95,6 +95,8 @@ ein Testkonto. Danach lassen sich weitere Abläufe ohne Handarbeit prüfen.
 7. **„Diesen und alle folgenden“ von einer per „Nur diesen“ verschobenen Occurrence übernimmt …**
    ([Calendar](./TODO.md#calendar-v1--siehe-adr-008)) — Wo und mit welchen Werten beginnt die
    abgespaltene Serie, wenn die geöffnete Occurrence per „Nur diesen“ verschoben wurde?
+8. **Design- und Sprachwahl überstehen keinen Neustart**
+   ([Einstellungen](./TODO.md#einstellungen-phase-1)) — Gilt die Wahl pro Gerät oder pro Konto?
 
 ### 13. Die Entscheidungen bauen
 
