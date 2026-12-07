@@ -45,9 +45,9 @@ set -euo pipefail
 # .github/renovate.json5). Die drei Zeilen bleiben direkt untereinander, der
 # Regex dort baut darauf. Der ganze Release-Tag steht hier, nicht nur die
 # Versionsnummer: Mit `cli-` davor findet die Datenquelle das Release.
-maestro_tag="cli-2.12.1"
+maestro_tag="cli-2.13.0"
 maestro_url="https://github.com/mobile-dev-inc/maestro/releases/download/${maestro_tag}/maestro.zip"
-maestro_sha256="54dbb0716425626604973cbb374c585ca30272375d9ce15177a1152765ddd9d7"
+maestro_sha256="ccc536679ed35e3a84b7e9e5c364f2371204c291fb331fec8c00e3e496dda5ff"
 
 usage() {
   echo "Aufruf: $0 install-maestro | boot-ios | run <ios|android> <app-pfad> | verdict <ios|android>" >&2
