@@ -26,7 +26,7 @@
 java = "temurin-17"
 node = "26"
 bun = "1.4.5"
-supabase = "3.4.0"
+supabase = "3.5.0"
 
 [env]
 # Load the gitignored .env.local into the shell. Needed so `.mcp.json` can expand
