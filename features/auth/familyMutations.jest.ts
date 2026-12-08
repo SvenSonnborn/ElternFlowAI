@@ -62,6 +62,17 @@ describe("useUpdateFamily", () => {
     expect(spy).toHaveBeenCalledWith({ queryKey: ["family", "f1", "self"] });
   });
 
+  it("legt die bestätigte Zeile in den Cache, auch wenn das Nachladen scheitert", async () => {
+    const row = { id: "f1", name: "Familie Neu" };
+    mockSingle.mockResolvedValue({ data: row, error: null });
+    const { queryClient, result } = await setup();
+    queryClient.setQueryData(["family", "f1", "self"], { id: "f1", name: "Familie Alt" });
+    await act(async () => {
+      await result.current.mutateAsync({ id: "f1", name: "Familie Neu" });
+    });
+    expect(queryClient.getQueryData(["family", "f1", "self"])).toEqual(row);
+  });
+
   it("reicht den Fehler des Servers weiter", async () => {
     jest.spyOn(console, "error").mockImplementation(() => {});
     mockSingle.mockResolvedValue({ data: null, error: { code: "42501", message: "denied" } });

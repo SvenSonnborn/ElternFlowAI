@@ -242,8 +242,12 @@ export function useUpdateFamily() {
       if (error) throw error;
       return data;
     },
-    onSuccess: (_data, vars) => {
+    onSuccess: (data, vars) => {
       // The key `useFamily` reads; step 5 and the dashboard show the name.
+      // Die bestätigte Zeile geht zuerst in den Cache: Schritt 2 vergleicht das
+      // Feld mit dem gespeicherten Namen, und das muss auch dann der neue sein,
+      // wenn das Nachladen noch läuft oder scheitert (offline).
+      qc.setQueryData(["family", vars.id, "self"], data);
       void qc.invalidateQueries({ queryKey: ["family", vars.id, "self"] });
     },
   });
