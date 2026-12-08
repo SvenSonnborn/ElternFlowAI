@@ -10,7 +10,8 @@
 --      Inventar, das jede neue definer-Funktion in public und jedes execute für anon meldet.
 --   3. Das Verhalten, auf dem die Durchsicht ihr „kein Mangel" stützt: Einladung nur mit
 --      gültigem Token und nur einmal, keine Unterscheidung zwischen unbekanntem, abgelaufenem
---      und benutztem Token, kein zweiter Beitritt, keine fremde Familie.
+--      und benutztem Token, kein zweiter Beitritt, keine fremde Familie. Dazu die Antwort von
+--      Gründen und Beitritt: die neue Eltern-Zeile, die die App direkt in ihren Cache legt.
 --   4. Einladungen nur mit Server-Token: `authenticated` darf beim Anlegen einer Einladung
 --      nur `family_id` setzen, Token und Ablauf kommen aus den Defaults.
 --   5. Das Laden des Kalenders (`events_in_range`) und sein Helfer in `private`: nur für
@@ -19,12 +20,13 @@
 -- Feste Kennungen (Seed-IDs siehe Kopf von supabase/seed.sql):
 --   Einladungen (Testfamilie)   1e000000-0000-4000-8000-0000000000NN   01 gültig, 02 abgelaufen, 03 benutzt
 --   unbekanntes Token           1e000000-0000-4000-8000-0000000000ff
+--   Nutzer ohne Familie         5e000000-0000-4000-8000-000000000001   gründet in Teil 3
 
 begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(53);
+select plan(54);
 
 -- ── Helfer ──────────────────────────────────────────────────────────────────
 
@@ -356,10 +358,12 @@ select throws_ok(
   'accept_invitation mit benutztem Token → dieselbe Meldung'
 );
 
-select is(
-  public.accept_invitation('1e000000-0000-4000-8000-000000000001', 'Ben', 'BE', '#E8A56A'),
-  'f1f1f1f1-0000-4000-8000-000000000001'::uuid,
-  'accept_invitation mit gültigem Token → B ist wieder in der Testfamilie'
+select results_eq(
+  $$ select family_id, auth_user_id, name, short, color
+     from public.accept_invitation('1e000000-0000-4000-8000-000000000001', 'Ben', 'BE', '#E8A56A') $$,
+  $$ values ('f1f1f1f1-0000-4000-8000-000000000001'::uuid, 'bbbbbbbb-0000-4000-8000-000000000001'::uuid,
+            'Ben'::text, 'BE'::text, '#E8A56A'::text) $$,
+  'accept_invitation mit gültigem Token → liefert Bs neue Eltern-Zeile in der Testfamilie'
 );
 
 reset role;
@@ -386,6 +390,29 @@ select throws_ok(
 );
 
 reset role;
+
+-- Ein Nutzer ohne Familie gründet. Die Antwort ist die Eltern-Zeile, die in der Tabelle steht,
+-- verbunden mit der neuen Familie. Die temporäre Tabelle hält die Antwort fest: Eine Abfrage im
+-- selben Statement sähe die Zeilen nicht, die die Funktion gerade angelegt hat.
+insert into auth.users (id) values ('5e000000-0000-4000-8000-000000000001');
+
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"5e000000-0000-4000-8000-000000000001","role":"authenticated"}';
+
+create temp table gegruendet as
+  select * from public.create_family('Neufamilie', 'Nora', 'NO', '#7DB6A8');
+
+reset role;
+
+select results_eq(
+  $$ select g.auth_user_id, g.name, g.short, g.color, f.name
+     from gegruendet g
+     join public.parents p on p.id = g.id and p.family_id = g.family_id
+     join public.families f on f.id = g.family_id $$,
+  $$ values ('5e000000-0000-4000-8000-000000000001'::uuid, 'Nora'::text, 'NO'::text, '#7DB6A8'::text,
+            'Neufamilie'::text) $$,
+  'create_family liefert die gespeicherte Eltern-Zeile des Aufrufers in der neuen Familie'
+);
 
 -- ── 4. Einladungen nur mit Server-Token ─────────────────────────────────────
 --

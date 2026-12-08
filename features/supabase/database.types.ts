@@ -708,7 +708,27 @@ export type Database = {
           p_short: string;
           p_token: string;
         };
-        Returns: string;
+        Returns: {
+          allergies: string[];
+          auth_user_id: string;
+          color: string;
+          created_at: string;
+          dislikes: string[];
+          family_id: string;
+          id: string;
+          intolerances: string[];
+          likes: string[];
+          locale: string;
+          name: string;
+          short: string;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "parents";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
       };
       apply_event_change: {
         Args: {
@@ -728,7 +748,27 @@ export type Database = {
           p_parent_name: string;
           p_short: string;
         };
-        Returns: string;
+        Returns: {
+          allergies: string[];
+          auth_user_id: string;
+          color: string;
+          created_at: string;
+          dislikes: string[];
+          family_id: string;
+          id: string;
+          intolerances: string[];
+          likes: string[];
+          locale: string;
+          name: string;
+          short: string;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "parents";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
       };
       current_family_id: { Args: never; Returns: string };
       delete_task: {
