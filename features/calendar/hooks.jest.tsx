@@ -468,6 +468,66 @@ describe("Kalender-Mutationen: Overlay bis zur bestätigten Serverprojektion", (
       expect(elternabende(OCTOBER)).toHaveLength(6);
       errors.mockRestore();
     });
+
+    it("forward auf einem Override: während des Speicherns Override-Titel an der Occurrence, Serientitel danach", async () => {
+      // Spec 2026-12-08, Nr. 7. „Klavier": montags 16:00 Berlin, zehnmal ab
+      // 01.06.; der 22.06. ist auf Di 23.06. 18:00 verschoben.
+      const JUNE = new Date(2026, 5, 1);
+      const klavier = row({
+        title: "Musikschule",
+        start_at: "2026-06-01T14:00:00.000Z",
+        end_at: "2026-06-01T15:00:00.000Z",
+        rrule_count: 10,
+        event_exceptions: [
+          {
+            id: "ex-2026-06-22",
+            event_id: "e1",
+            occurrence_date: "2026-06-22",
+            action: "modified",
+            override: {
+              title: "Musikschule Raum 2",
+              start_at: "2026-06-23T16:00:00.000Z",
+              end_at: "2026-06-23T17:00:00.000Z",
+            },
+            created_at: "2026-06-01T00:00:00.000Z",
+            updated_at: "2026-06-02T00:00:00.000Z",
+          },
+        ],
+      });
+      const { mutations } = await renderMonths([klavier], [JUNE]);
+      jest.mocked(fetchEventById).mockResolvedValue(klavier);
+      jest.mocked(fetchEventsInRange).mockResolvedValue([klavier]);
+
+      const save = await startSave(
+        mutations,
+        seriesVars(klavier, {
+          scope: "forward",
+          occurrenceKey: "2026-06-22",
+          baseVersion: occurrenceVersion(klavier, "2026-06-22"),
+          changes: {
+            title: "Musikschule Raum 2",
+            start_at: "2026-06-23T16:00:00.000Z",
+            end_at: "2026-06-23T17:00:00.000Z",
+            location: "Raum 5",
+            description: null,
+          },
+          tailChanges: {
+            title: "Musikschule",
+            start_at: "2026-06-22T14:00:00.000Z",
+            end_at: "2026-06-22T15:00:00.000Z",
+            location: "Raum 5",
+            description: null,
+          },
+        }),
+      );
+
+      expect(entries().map((entry) => entry.kind)).toEqual(["update"]);
+      const june = within(screen.getByTestId("monat-6"));
+      expect(june.queryAllByText("Musikschule Raum 2")).toHaveLength(1);
+      // 01., 08., 15.06. vor dem Schnitt; 29.06. und 06.07. aus der neuen Serie.
+      expect(june.queryAllByText("Musikschule")).toHaveLength(5);
+      await save.finish();
+    });
   });
 
   it("Löschen, Neuladen scheitert: Termin bleibt weg", async () => {

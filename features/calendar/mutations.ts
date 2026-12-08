@@ -69,6 +69,16 @@ export interface UpdateEventVars extends DeleteEventVars {
   changes: EventChanges;
   recurrence?: RecurrenceChanges | null;
   /**
+   * Die Werte der neuen Serie bei „dieser und folgende" auf einer Occurrence
+   * mit Override (Spec 2026-12-08, Nr. 7), Bedeutung wie
+   * `ApplyEditScopeArgs.tailChanges`. Steht hier und nicht nur im
+   * Schreibpfad, weil auch `onMutate` sie braucht: Die Anzeige muss zeigen,
+   * was das Speichern schreibt, und die Folgetermine schreibt es aus diesen
+   * Werten, nicht aus `changes`. Erneutes Senden („Erneut versuchen", „Deine
+   * Fassung speichern") reicht sie mit `{ ...vars }` unverändert weiter.
+   */
+  tailChanges?: EventChanges | null;
+  /**
    * Die Zone des Termins (`events.timezone`), für `canApplyOptimistically`s
    * Datumsvergleich (Befund C, PR #121) — nicht für den eigentlichen
    * Schreibpfad: `updateEvent` liest die Zone dafür aus dem frisch
@@ -120,6 +130,7 @@ export async function updateEvent(vars: UpdateEventVars, deps: UpdateEventDeps):
     master,
     changes: vars.changes,
     recurrence: vars.recurrence,
+    tailChanges: vars.tailChanges,
     ops,
   });
   await applySteps(vars, steps, deps);
@@ -317,6 +328,7 @@ export function useUpdateEvent() {
         occurrenceKey: vars.occurrenceKey,
         scope: vars.scope,
         changes: vars.changes,
+        ...(vars.tailChanges ? { tailChanges: vars.tailChanges } : {}),
       };
       return { id: add(payload), payload };
     },

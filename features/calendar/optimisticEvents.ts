@@ -96,6 +96,14 @@ export function patchesOccurrence(
  * mitgeschickte Regeländerung blockt: `recurrence` ist optional und `null`
  * bedeutet „Regel unverändert", beides muss weiterhin durchgehen.
  *
+ * **`tailChanges` gibt frei** (Spec 2026-12-08, Nr. 7): Bei „dieser und
+ * folgende" auf einer Occurrence mit Override verankert der Server die neue
+ * Serie aus `tailChanges` am nächsten Regel-Termin, und `changes` landet
+ * wörtlich in der Exception der Occurrence. Der Datumsvergleich unten gilt
+ * der verankerten Serien-Schreibung; die kommt dann nicht mehr aus `changes`.
+ * Ein verschobenes Override-Datum dort ist eine Literalzeit, die
+ * `visibleOccurrences` genau so zeigt, wie sie geschrieben wird.
+ *
  * **Rückfall, nicht mehr die einzige Antwort:** Eine Regeländerung und „Alle"
  * auf einer Serie rechnet `useUpdateEvent` zuerst mit `projectSeries` vor
  * (Spec 2026-11-30 §1). Diese Funktion entscheidet nur noch, wenn das nicht
@@ -131,10 +139,13 @@ export function canApplyOptimistically(args: {
   timezone: string;
   changes: EventChanges;
   recurrence?: RecurrenceChanges | null;
+  tailChanges?: EventChanges | null;
 }): boolean {
   // Eine mitgeschickte Regeländerung redefiniert die Serie unabhängig vom
   // Scope — siehe Docstring oben.
   if (args.recurrence) return false;
+  // Die Serie schreibt aus `tailChanges`, nicht aus `changes` — siehe oben.
+  if (args.tailChanges) return true;
   // Einzeltermin und `this` auf einer Serie schreiben Literalzeiten — dort
   // verschiebt eine Datumsänderung den Termin tatsächlich, und das Overlay
   // bildet sie korrekt ab.
@@ -233,6 +244,14 @@ export interface OptimisticUpdate {
   occurrenceKey: string;
   scope: EditScope;
   changes: EventChanges;
+  /**
+   * Aus `UpdateEventVars.tailChanges`, nur gesetzt, wenn der Aufrufer sie
+   * schickt (Spec 2026-12-08, Nr. 7). Dann schreibt der Server die
+   * Folgetermine aus diesen Werten und die Occurrence am Schlüssel wörtlich
+   * aus `changes`; `visibleOccurrences` zeigt beides genauso, damit die
+   * Anzeige nichts anderes zeigt, als gespeichert wird.
+   */
+  tailChanges?: EventChanges;
 }
 
 /**
@@ -664,6 +683,15 @@ export function confirmEventSave(
  * Stand. Ein Update **danach** ist eine Änderung an der neuen Serie und patcht
  * wie gewohnt.
  *
+ * **Ein Update mit `tailChanges`** („dieser und folgende" auf einem Override,
+ * Spec 2026-12-08, Nr. 7) patcht in zwei Hälften, so wie der Server schreibt:
+ * die Occurrence am Schlüssel wörtlich mit `changes` wie unter „Nur diesen"
+ * (`modifyOccurrence`), jede spätere mit `tailChanges` wie unter „dieser und
+ * folgende", also deren Wandzeit auf ihrem eigenen Datum (die neue Serie ab
+ * dem nächsten Regel-Termin). „Später" ist derselbe Schlüsselvergleich wie in
+ * `patchesOccurrence`, nicht das Anzeige-Datum: Ein Override, der hinter den
+ * nächsten Regel-Tag verschoben ist, bleibt der Override.
+ *
  * **Erst filtern, dann patchen:** Eine Löschung gewinnt gegen ein
  * gleichzeitiges Update (ADR-027 Decision 9). Seit `hidesOccurrence` und
  * `patchesOccurrence` beide gegen `occurrenceKey` vergleichen, das
@@ -720,8 +748,14 @@ export function visibleOccurrences(args: {
     if (hiding.some((entry) => hidesOccurrence(entry, target))) return [];
     let next = occurrence;
     for (const update of updates) {
-      if (patchesOccurrence(update, target)) {
+      if (!patchesOccurrence(update, target)) continue;
+      if (!update.tailChanges) {
         next = applyOptimisticChanges(next, update.scope, update.changes);
+      } else if (target.occurrenceKey === update.occurrenceKey) {
+        next = applyOptimisticChanges(next, "this", update.changes);
+      } else {
+        // Später: `patchesOccurrence` hat unter `forward` schon `>=` geprüft.
+        next = applyOptimisticChanges(next, "forward", update.tailChanges);
       }
     }
     return [next];

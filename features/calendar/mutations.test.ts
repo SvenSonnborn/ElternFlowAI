@@ -179,6 +179,50 @@ describe("updateEvent", () => {
     ]);
   });
 
+  test("reicht tailChanges an applyEditScope durch", async () => {
+    // „Klavier": montags 16:00 Berlin, zehnmal ab 01.06.; der 22.06. trägt den
+    // Override „Musikschule Raum 2" am Di 23.06. 18:00 (Spec 2026-12-08, Nr. 7).
+    const klavier = makeRelations({
+      title: "Musikschule",
+      start_at: "2026-06-01T14:00:00.000Z",
+      end_at: "2026-06-01T15:00:00.000Z",
+      rrule_count: 10,
+    });
+    const applyChange = makeApply();
+
+    await updateEvent(
+      {
+        ...BASE_VARS,
+        scope: "forward",
+        occurrenceKey: "2026-06-22",
+        changes: {
+          ...CHANGES,
+          title: "Musikschule Raum 2",
+          start_at: "2026-06-23T16:00:00.000Z",
+          end_at: "2026-06-23T17:00:00.000Z",
+        },
+        tailChanges: {
+          ...CHANGES,
+          title: "Musikschule",
+          start_at: "2026-06-22T14:00:00.000Z",
+          end_at: "2026-06-22T15:00:00.000Z",
+        },
+      },
+      { fetchMaster: makeFetch(klavier), applyChange },
+    );
+
+    expect(applyChange.mock.calls[0]![0].steps[0]).toEqual({
+      op: "insert_split_event",
+      changes: {
+        ...CHANGES,
+        title: "Musikschule",
+        start_at: "2026-06-29T14:00:00.000Z",
+        end_at: "2026-06-29T15:00:00.000Z",
+      },
+      rrule_count: 6,
+    });
+  });
+
   test("fehlender Master → EventNotFoundError, kein applyChange", async () => {
     const applyChange = makeApply();
 

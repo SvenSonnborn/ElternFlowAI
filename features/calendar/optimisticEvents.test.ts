@@ -443,6 +443,98 @@ describe("visibleOccurrences mit dem echten expandEvents", () => {
     );
     expect(out).toHaveLength(0);
   });
+
+  // „Dieser und folgende" auf einer Occurrence mit Override (Spec 2026-12-08,
+  // Nr. 7). „Klavier": montags 16:00 Berlin, zehnmal ab 01.06.; der 22.06. ist
+  // per „Nur diesen" auf Di 23.06. 18:00 verschoben.
+  const klavier = row({
+    title: "Musikschule",
+    start_at: "2026-06-01T14:00:00.000Z",
+    end_at: "2026-06-01T15:00:00.000Z",
+    rrule_count: 10,
+    event_exceptions: [
+      {
+        id: "ex-2026-06-22",
+        event_id: "e9",
+        occurrence_date: "2026-06-22",
+        action: "modified",
+        override: {
+          title: "Musikschule Raum 2",
+          start_at: "2026-06-23T16:00:00.000Z",
+          end_at: "2026-06-23T17:00:00.000Z",
+        },
+        created_at: "2026-06-01T00:00:00.000Z",
+        updated_at: "2026-06-02T00:00:00.000Z",
+      },
+    ],
+  });
+  const summer = expandEvents(
+    [klavier],
+    new Date("2026-06-01T00:00:00"),
+    new Date("2026-07-31T00:00:00"),
+    theme,
+  );
+  // Der Override plus die Formular-Änderung „Raum 5".
+  const override = changes({
+    title: "Musikschule Raum 2",
+    start_at: "2026-06-23T16:00:00.000Z",
+    end_at: "2026-06-23T17:00:00.000Z",
+    location: "Raum 5",
+    description: null,
+  });
+  // Die Regel-Seite, am Regel-Tag des Schlüssels verankert (`seriesChanges`).
+  const tailChanges = changes({
+    title: "Musikschule",
+    start_at: "2026-06-22T14:00:00.000Z",
+    end_at: "2026-06-22T15:00:00.000Z",
+    location: "Raum 5",
+    description: null,
+  });
+  const forwardOnOverride = (edited: EventChanges): OptimisticEvent => ({
+    id: "o1",
+    kind: "update",
+    eventId: "e9",
+    occurrenceKey: "2026-06-22",
+    scope: "forward",
+    changes: edited,
+    tailChanges,
+    savedAt: null,
+  });
+  const at = (occurrences: CalendarOccurrence[], key: string) =>
+    occurrences.find((o) => o.occurrenceKey === key)!;
+
+  test("forward mit tailChanges: Occurrence literal, Folgetermine mit Serienwerten", () => {
+    const out = overlay(summer, [forwardOnOverride(override)]);
+
+    expect(at(out, "2026-06-22").startAt.toISOString()).toBe("2026-06-23T16:00:00.000Z");
+    expect(at(out, "2026-06-22").title).toBe("Musikschule Raum 2");
+    expect(at(out, "2026-06-22").location).toBe("Raum 5");
+    expect(at(out, "2026-06-22").isException).toBe(true);
+    expect(at(out, "2026-06-29").title).toBe("Musikschule");
+    expect(at(out, "2026-06-29").location).toBe("Raum 5");
+    expect(at(out, "2026-06-29").startAt.toISOString()).toBe("2026-06-29T14:00:00.000Z");
+    expect(at(out, "2026-06-15")).toBe(at(summer, "2026-06-15"));
+  });
+
+  test("Override hinter dem nächsten Regel-Tag: Anzeige folgt dem Schlüssel", () => {
+    // Die Occurrence wandert auf Mi 01.07. 18:00, hinter den Regel-Tag 29.06.
+    // Nach Anzeige-Datum verglichen bekäme sie die Serienwerte.
+    const out = overlay(summer, [
+      forwardOnOverride({
+        ...override,
+        start_at: "2026-07-01T16:00:00.000Z",
+        end_at: "2026-07-01T17:00:00.000Z",
+      }),
+    ]);
+
+    expect(at(out, "2026-06-29").title).toBe("Musikschule");
+    expect(at(out, "2026-06-29").startAt.toISOString()).toBe("2026-06-29T14:00:00.000Z");
+    expect(
+      out
+        .filter((o) => o.occurrenceDate === "2026-07-01")
+        .map((o) => [o.occurrenceKey, o.title, o.startAt.toISOString()]),
+    ).toEqual([["2026-06-22", "Musikschule Raum 2", "2026-07-01T16:00:00.000Z"]]);
+  });
 });
 
 describe("Serie durch das echte expandEvents und den Löschfilter", () => {
@@ -1267,6 +1359,28 @@ describe("canApplyOptimistically", () => {
         recurrence: recurrenceChanges(),
       }),
     ).toBe(false);
+  });
+
+  test("forward mit tailChanges und verschobenem Override-Datum → true", () => {
+    // Spec 2026-12-08, Nr. 7: Die neue Serie schreibt aus `tailChanges`, nicht
+    // aus `changes` — der Datumsvergleich gegen `changes` sagt nichts mehr.
+    const override = changes({
+      start_at: "2026-06-23T16:00:00.000Z", // 18:00 Europe/Berlin, 23.06.
+      end_at: "2026-06-23T17:00:00.000Z",
+    });
+    const tailChanges = changes({
+      start_at: "2026-06-22T14:00:00.000Z", // 16:00 Europe/Berlin, 22.06.
+      end_at: "2026-06-22T15:00:00.000Z",
+    });
+    expect(
+      canApplyOptimistically({
+        ...base,
+        occurrenceKey: "2026-06-22",
+        scope: "forward",
+        changes: override,
+        tailChanges,
+      }),
+    ).toBe(true);
   });
 
   test("fehlendes oder `null` `recurrence` blockt nicht", () => {
