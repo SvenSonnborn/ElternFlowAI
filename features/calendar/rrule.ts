@@ -61,6 +61,22 @@ export function occurrencesBetween(row: EventRow, from: Date, to: Date): Date[] 
 }
 
 /**
+ * Start des ersten Regel-Termins, dessen Wandzeit-Datum in `row.timezone` nach
+ * `occurrenceKey` liegt, oder `null` (Einzeltermin, Anzahl oder `until`
+ * erschöpft).
+ *
+ * Der Vergleich läuft in Floating-Zeit gegen das Tagesende des Schlüssels, nicht
+ * gegen einen Instant: `occurrenceKey` ist ein Wandzeit-Tag (ADR-034), und ein
+ * Termin um 23:30 muss zu seinem Tag zählen, auch wenn sein UTC-Datum ein
+ * anderes ist. Liest nur die Regel — `event_exceptions` (verschobene oder
+ * gelöschte Vorkommen) bleiben unberücksichtigt; der Aufrufer räumt sie ab.
+ */
+export function nextOccurrenceAfter(row: EventRow, occurrenceKey: string): Date | null {
+  const next = buildFloatingRule(row)?.after(new Date(`${occurrenceKey}T23:59:59.999Z`), false);
+  return next ? floatingToInstant(next, row.timezone) : null;
+}
+
+/**
  * Alle Vorkommen der Serie, als echte Instants.
  *
  * Nur für begrenzte Serien aufrufen (`rrule_count` oder `rrule_until` gesetzt) —
