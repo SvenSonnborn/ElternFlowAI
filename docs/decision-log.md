@@ -2311,3 +2311,25 @@ Der Startcheck endet am Login-Screen; alles dahinter wurde bisher von Hand im Si
 - **Die `testID`s `login-email`, `login-password`, `login-submit`, `dashboard-screen` und `task-delete` sind Vertrag mit den Flows.** Je ein `*.jest.tsx` sichert sie ab; wer eine umbenennt, ändert die Flows mit.
 - **Ein weiterer Ablauf bindet `login.yaml` per `runFlow` ein.** Was er auf dem Server prüft, gehört in ein Skript nach dem Muster von `server.js`, mit den Präfixen `App:` und `Umgebung:`. Verbraucht er Seed-Daten, braucht auch er vor jedem lokalen Lauf `supabase db reset`.
 - **Hebt Renovate den Maestro-Pin, gilt er für Startcheck und E2E-Lauf zugleich.** Ob der neue Stand im E2E-Lauf hält, zeigt erst der nächste Lauf auf `main`.
+
+## ADR-069 — Onboarding-Schritt 2 als Bearbeiten-Formular, abgelaufener Einladungslink schaltet auf Gründen um, Ruleset-Bypass bleibt `always` (2026-12-08)
+
+### Status
+
+Accepted. Setzt Nr. 2, 3 und 6 der Entscheidungsrunde um ([Spec](./superpowers/specs/2026-12-08-entscheidungsrunde-design.md)). Ergänzt [ADR-016](#adr-016--native-build-gate-auf-jedem-pr-auf-github-runnern-statt-eas-2026-08-14) Decision 1: „blockierend“ gilt für andere Actors, für den Eigentümer des Repos ist das Gate eine Anzeige. Ergänzt [ADR-053](#adr-053--db-aufräumen-pg_cron-für-abgelaufene-einladungen-gezielte-entzüge-der-tabellenrechte-einladungslink-nach-kontostand-2026-11-03): Ein gemerkter Token wird jetzt auch verworfen, wenn der Server ihn ablehnt.
+
+### Context
+
+Wer aus Schritt 3 zurück auf Schritt 2 ging, sah wieder das Gründen-Formular; ein erneutes Absenden scheiterte mit `23505`, und wer sich vertippt hatte, kam nicht mehr an seinen Namen. Ein abgelaufener oder benutzter Einladungslink sperrte Schritt 2 auf den Beitritt, der mit `22023` scheiterte, und kein Weg führte zu „Familie gründen“. Dazu stand ein TODO-Eintrag offen, der das Ruleset `main protection` als Lücke beschrieb.
+
+### Decisions
+
+1. **Schritt 2 ist für ein Elternteil mit Eltern-Zeile ein Bearbeiten-Formular.** Die Eltern-Zeile entscheidet und schlägt einen gemerkten Token: Ein Beitritt scheiterte dann ohnehin mit `23505`. Das Familienfeld sieht nur das einzige Elternteil der Familie; wer per Einladung beigetreten ist, sieht wie beim Beitritt nur Name und Farbe. Der Token taugt dafür nicht, er ist nach dem Beitritt verworfen. Gespeichert wird nur, was vom gespeicherten Stand abweicht, in zwei Schreibvorgängen, Familie zuerst. Verworfen: ein RPC. Scheitert der zweite Schreibvorgang, ist die Familie schon umbenannt. Das ist harmlos: Der Nutzer sieht die Meldung und bleibt auf Schritt 2, ein zweites „Weiter“ schreibt nur noch, was noch abweicht. Dafür behält jede Tabelle ihre eigene Policy und ihren vorhandenen Schreibweg. Die Felder halten Entwürfe über den Live-Werten statt eines Lade-Zustands: Familie und Elternliste können nach dem Mount eintreffen, und ein unberührtes Feld zeigt dann einfach den Live-Wert. Verworfen: Schritt 2 beim Zurück überspringen und Zurück sperren; beides verletzt „the user can step back without losing entered data“ aus `patterns/onboarding.md`.
+2. **`22023` verwirft den Token und schaltet aufs Gründen um.** Name und Farbe bleiben stehen, die Meldung bleibt bis zum nächsten Versuch. Ein neuer Link schaltet das Formular zurück auf den Beitritt, weil der Token reaktiv aus dem Store kommt. Verworfen: den Ablauf schon beim Merken prüfen. Das wäre eine zweite Stelle neben dem Server, die über Gültigkeit entscheidet, und „benutzt“ ließe sich vorab ohnehin nicht erkennen.
+3. **Der Ruleset-Bypass bleibt `always`.** Die sieben Pflicht-Checks sind für den Eigentümer eine Anzeige, keine Schranke; das ist gewollt. Der Bypass ist der Weg, einen CodeRabbit-Befund bewusst stehen zu lassen. Zur Annahme im bisherigen TODO-Eintrag: `bypass_mode: pull_request` sperrte nur direkte Pushes auf `main`. Auf einem PR bliebe „Regeln umgehen“ verfügbar, rote CI also mergebar. Verworfen: das Ruleset teilen, Checks ohne Bypass. Ein hängender Check, etwa der iOS-Runner, blockierte dann jeden Merge bis zum bewussten Abschalten.
+
+### Consequences
+
+- **Wer Schritt 2 erweitert, pflegt beide Formen über `Step2Fields`.** Anlegen und Bearbeiten teilen sich die Felder, nicht die Schreibwege.
+- **Ein Merge mit roter CI bleibt möglich und ist eine bewusste Handlung.**
+- **Für den abgelaufenen Link fehlt ein Hinweis, was zu tun ist.** Er braucht neue Copy und steht als TODO-Eintrag in der Designer-Phase (Roadmap Schritt 14).

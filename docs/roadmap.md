@@ -27,8 +27,7 @@ entscheiden oder besorgen müssen, um sie zu entblocken.
 
 | Schritt                                                                               | Aufwand | Vorher nötig                                       |
 | ------------------------------------------------------------------------------------- | ------- | -------------------------------------------------- |
-| [12. Entscheidungsrunde](#12-entscheidungsrunde)                                      | S       | acht Antworten von dir                             |
-| [13. Die Entscheidungen bauen](#13-die-entscheidungen-bauen)                          | M–L     | Schritt 12                                         |
+| [13. Die Entscheidungen bauen](#13-die-entscheidungen-bauen)                          | M–L     | —                                                  |
 | [14. Copy-Deck nachtragen](#14-copy-deck-nachtragen) 🎨                               | M       | Freigabe für `docs/COPY.md`                        |
 | [15. Pattern-Docs nachziehen](#15-pattern-docs-nachziehen) 🎨                         | M       | Freigabe für `patterns/`, zwei Richtungsfragen     |
 | [16. Kalender-Design](#16-kalender-design) 🎨                                         | M–L     | Designer                                           |
@@ -53,41 +52,22 @@ entscheiden oder besorgen müssen, um sie zu entblocken.
 
 ## Entscheidungen, dann Bau
 
-### 12. Entscheidungsrunde
-
-**S** · Ein Gespräch, eine Frage pro Eintrag. Jede Antwort landet im ADR des Branches, der sie baut.
-
-**Vorher nötig:** deine Antworten auf diese Fragen:
-
-1. **Fehlt die bearbeitete Occurrence in der fremden Fassung, tut „Deine Fassung speichern" …**
-   ([Calendar](./TODO.md#calendar-v1--siehe-adr-008)) — Was soll „Deine Fassung speichern" für eine
-   Occurrence heißen, die die fremde Fassung nicht mehr erzeugt?
-2. **Onboarding-Schritt 2 übergeht beim Zurück aus Schritt 3 die bestehende Familie**
-   ([Auth / Onboarding](./TODO.md#auth--onboarding)) — Was zeigt Schritt 2 einem Elternteil, das
-   schon eine Familie hat?
-3. **Ein abgelaufener gemerkter Einladungstoken sperrt Schritt 2 auf den Beitritt**
-   ([Auth / Onboarding](./TODO.md#auth--onboarding)) — Token bei `22023` verwerfen und auf „Familie
-   gründen" umschalten, oder den Ablauf schon beim Merken prüfen?
-4. **Verwaiste Familien bleiben für immer stehen**
-   ([Familie](./TODO.md#familie--child-profile-live-daten-v1)) — Wie lange bleiben die Daten einer
-   verwaisten Familie stehen, und wer löscht sie wann?
-5. **`intolerances` wird nicht gelesen** ([Essen](./TODO.md#essen--meal-planner-daten-layer-v1)) —
-   Wie soll die App Intoleranzen (Laktose, Fructose, Histamin) neben dem Allergie-Urteil bewerten?
-6. **Required Status Checks binden den Repo-Admin nicht**
-   ([Renovate](./TODO.md#renovate--dependencies-siehe-adr-013)) — Bleibt der Bypass auf `always`,
-   oder geht er auf `pull_request`? Umstellen kannst nur du; das Token darf keine Rulesets ändern.
-7. **„Diesen und alle folgenden“ von einer per „Nur diesen“ verschobenen Occurrence übernimmt …**
-   ([Calendar](./TODO.md#calendar-v1--siehe-adr-008)) — Wo und mit welchen Werten beginnt die
-   abgespaltene Serie, wenn die geöffnete Occurrence per „Nur diesen“ verschoben wurde?
-8. **Design- und Sprachwahl überstehen keinen Neustart**
-   ([Einstellungen](./TODO.md#einstellungen-phase-1)) — Gilt die Wahl pro Gerät oder pro Konto?
-
 ### 13. Die Entscheidungen bauen
 
-**M–L** · Je nach Antwort ein oder mehrere Branches: Kalender und Onboarding mit Tests auf dem
-Schreibpfad, verwaiste Familien als Migration, Intoleranzen als eigenes Urteilsmodell.
+**M–L** · Vier Branches bleiben, geschnitten nach Spec [Abschnitt 5](./superpowers/specs/2026-12-08-entscheidungsrunde-design.md):
+`fix/kalender-weggefallene-occurrence` (Nr. 1 und 7), `feat/verwaiste-familien` (Nr. 4, Migration mit
+pgTAP-Test), `feat/einstellungen-merken` (Nr. 8) und `feat/laktose-hinweis` (Nr. 5, erst die Logik).
+Nr. 2, 3 und 6 sind gebaut ([ADR-069](./decision-log.md)).
 
-**Vorher nötig:** Schritt 12.
+- [Calendar](./TODO.md#calendar-v1--siehe-adr-008)
+  - Fehlt die bearbeitete Occurrence in der fremden Fassung, tut „Deine Fassung speichern" …
+  - „Diesen und alle folgenden“ von einer per „Nur diesen“ verschobenen Occurrence übernimmt …
+- [Familie](./TODO.md#familie--child-profile-live-daten-v1)
+  - Verwaiste Familien bleiben für immer stehen
+- [Essen](./TODO.md#essen--meal-planner-daten-layer-v1)
+  - `intolerances` wird nicht gelesen
+- [Einstellungen](./TODO.md#einstellungen-phase-1)
+  - Design- und Sprachwahl überstehen keinen Neustart
 
 ---
 
@@ -109,6 +89,7 @@ sie nicht (bis auf die 404-Seite, deren Keys es noch nicht gibt).
 - [Auth / Onboarding](./TODO.md#auth--onboarding)
   - Neue `dash.resume.*`-Keys fehlen in `docs/COPY.md`
   - Neue `auth.invite.*`-Keys fehlen in `docs/COPY.md`
+  - Nach einem abgelaufenen Einladungslink fehlt ein Hinweis, was zu tun ist
 - [Familie](./TODO.md#familie--child-profile-live-daten-v1)
   - Neue `familie.*`-Invite-Keys fehlen in `docs/COPY.md`
   - Neuer `color.*`-Namespace fehlt in `docs/COPY.md`
@@ -154,6 +135,7 @@ eigener Screen?
   - `patterns/homework.md` kennt keine Filterleiste und nennt drei Sektionen statt fünf
   - `dash.greeting.evening` fehlt in `docs/COPY.md` und `patterns/dashboard.md` (Pattern-Teil)
 - [Essen](./TODO.md#essen--meal-planner-daten-layer-v1)
+  - Das Handoff-Bundle führt Laktose als Allergie
   - Designer-Abstimmung Essen-Tab: Zeilen-Menü und Wochen-Blättern
   - Chip-Reihe in beiden Pattern-Docs veraltet
   - `patterns/meals.md` beschreibt drei Slot-Tabs, der Screen rendert vier
@@ -213,6 +195,7 @@ Datenschutz-Seite liefert kein Designer.
   - `hw.due` zeigt ein nacktes Datum, der Mock zeigte relative Wörter
   - Für „du gehörst nicht mehr zur Familie" fehlt ein eigener Text
 - [Weitere](./TODO.md#weitere-out-of-scope-items)
+  - Mehrere Screens zeigen ihre Fehlerbox ohne Ansage
   - Tag-Pillen im Kinderprofil sagen nicht an, dass ein Tipp das Tag entfernt
   - Die Spur eines ausgeschalteten Schalters ist im dunklen Design kaum sichtbar
   - Der Fokusrahmen der letzten Option in der Wiederholungsauswahl wird unten abgeschnitten
@@ -243,6 +226,7 @@ Function.
 - [Familie](./TODO.md#familie--child-profile-live-daten-v1)
   - E-Mail-Adresse ist nirgends änderbar
   - Einladungen sind nicht adressiert
+  - „Konto löschen“ warnt das letzte Mitglied nicht, dass die Familie mitgeht
 
 ### 21. Essen-Ausbau
 
