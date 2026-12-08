@@ -54,6 +54,7 @@ export {
   useUpdateChild,
   useDeleteChild,
   useUpdateParent,
+  useUpdateFamily,
   useCreateInvitation,
   useRegenerateInvitation,
   useRevokeInvitation,

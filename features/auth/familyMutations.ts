@@ -60,6 +60,11 @@ interface UpdateParentVars {
   color: string;
 }
 
+interface UpdateFamilyVars {
+  id: string;
+  name: string;
+}
+
 interface DeleteChildVars {
   id: string;
   familyId: string;
@@ -210,6 +215,36 @@ export function useUpdateParent() {
       void qc.invalidateQueries({ queryKey: currentParentKey(userId) });
       void qc.invalidateQueries({ queryKey: ["family", data.family_id, "parents"] });
       void qc.invalidateQueries({ queryKey: ["parent", data.id] });
+    },
+  });
+}
+
+/**
+ * Renames the family — the one `families` column a client may write, through
+ * the "families: update own" policy.
+ *
+ * Only `name` goes out: `updated_at` is stamped by the table's trigger, and the
+ * DB constraint `families_name_length` (non-blank, at most 50 characters) is
+ * mirrored client-side by `NAME_MAX_LENGTH` and the minimum-length check, so
+ * the form rejects before a round trip. First caller: onboarding step 2 when
+ * the user returns to it (entscheidungsrunde spec, Nr. 2).
+ */
+export function useUpdateFamily() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, name }: UpdateFamilyVars) => {
+      const { data, error } = await supabase
+        .from("families")
+        .update({ name })
+        .eq("id", id)
+        .select()
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: (_data, vars) => {
+      // The key `useFamily` reads; step 5 and the dashboard show the name.
+      void qc.invalidateQueries({ queryKey: ["family", vars.id, "self"] });
     },
   });
 }
