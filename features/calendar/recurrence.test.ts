@@ -2,6 +2,7 @@ import { describe, expect, mock, test } from "bun:test";
 
 import type { Database } from "@/features/supabase/database.types";
 
+import { createRecordingEventOps } from "./eventChange";
 import {
   applyDeleteScope,
   applyEditScope,
@@ -966,5 +967,182 @@ describe("Zonenfeste `dateOnly` → `zonedDateKey`-Vergleiche (ADR-034)", () => 
     // liefe stattdessen, obwohl ab dem ersten Vorkommen gelöscht wird.
     expect(ops.deleteMaster).toHaveBeenCalledWith("evt-1");
     expect(ops.setRruleUntil).not.toHaveBeenCalled();
+  });
+});
+
+describe("applyEditScope — dieser und folgende auf einer Occurrence mit Override (Spec 2026-12-08, Nr. 7)", () => {
+  // Montags 16:00 Berlin ab 2026-06-01, zehn Mal: 06-01 … 08-03.
+  const klavier = (overrides: Partial<EventRow> = {}) =>
+    makeMaster({
+      title: "Musikschule",
+      start_at: "2026-06-01T14:00:00.000Z",
+      end_at: "2026-06-01T15:00:00.000Z",
+      rrule_count: 10,
+      ...overrides,
+    });
+  // Der Override: auf Dienstag 18:00 verschoben.
+  const changes: EventChanges = {
+    title: "Musikschule Raum 2",
+    start_at: "2026-06-23T16:00:00.000Z",
+    end_at: "2026-06-23T17:00:00.000Z",
+    location: "Raum 5",
+    description: null,
+  };
+  // Die Regel-Seite, am Regel-Tag der Occurrence verankert.
+  const tailChanges: EventChanges = {
+    title: "Musikschule",
+    start_at: "2026-06-22T14:00:00.000Z",
+    end_at: "2026-06-22T15:00:00.000Z",
+    location: "Raum 5",
+    description: null,
+  };
+
+  async function run(
+    master: EventRow,
+    occurrenceKey: string,
+    extra: Partial<Parameters<typeof applyEditScope>[0]> = { tailChanges },
+  ) {
+    const ops = makeOps();
+    await applyEditScope({
+      ops,
+      scope: "forward",
+      eventId: "evt-1",
+      occurrenceKey,
+      isRecurring: true,
+      master,
+      changes,
+      ...extra,
+    });
+    return ops;
+  }
+
+  test("Anzahl-Serie: neue Serie ab dem nächsten Regel-Termin, alte endet mit der Occurrence", async () => {
+    const calls = makeRecordingOps();
+    await applyEditScope({
+      ops: calls.ops,
+      scope: "forward",
+      eventId: "evt-1",
+      occurrenceKey: "2026-06-22",
+      isRecurring: true,
+      master: klavier(),
+      changes,
+      tailChanges,
+    });
+    expect(calls.calls).toEqual([
+      "insertSplitEvent",
+      "setRruleCount",
+      "deleteExceptionsFromDate",
+      "modifyOccurrence",
+    ]);
+    const ops = await run(klavier(), "2026-06-22");
+    expect(ops.insertSplitEvent).toHaveBeenCalledWith(
+      klavier(),
+      {
+        title: "Musikschule",
+        start_at: "2026-06-29T14:00:00.000Z",
+        end_at: "2026-06-29T15:00:00.000Z",
+        location: "Raum 5",
+        description: null,
+      },
+      6,
+    );
+    expect(ops.setRruleCount).toHaveBeenCalledWith("evt-1", 4);
+    expect(ops.deleteExceptionsFromDate).toHaveBeenCalledWith("evt-1", "2026-06-22");
+    expect(ops.modifyOccurrence).toHaveBeenCalledWith("evt-1", "2026-06-22", changes);
+    expect(ops.updateMaster).not.toHaveBeenCalled();
+  });
+
+  test("Serie ohne Ende: Ende am Tag der Occurrence", async () => {
+    const master = klavier({ rrule_count: null });
+    const ops = await run(master, "2026-06-22");
+    expect(ops.insertSplitEvent).toHaveBeenCalledWith(
+      master,
+      expect.objectContaining({ start_at: "2026-06-29T14:00:00.000Z" }),
+      null,
+    );
+    expect(ops.setRruleUntil).toHaveBeenCalledWith("evt-1", "2026-06-22T21:59:59.999Z");
+    expect(ops.deleteExceptionsFromDate).toHaveBeenCalledWith("evt-1", "2026-06-22");
+    expect(ops.modifyOccurrence).toHaveBeenCalledWith("evt-1", "2026-06-22", changes);
+  });
+
+  test("erste Occurrence: kein updateMaster, alte Serie behält nur sie", async () => {
+    const ops = await run(klavier(), "2026-06-01");
+    expect(ops.updateMaster).not.toHaveBeenCalled();
+    expect(ops.setRruleCount).toHaveBeenCalledWith("evt-1", 1);
+    expect(ops.insertSplitEvent).toHaveBeenCalledWith(
+      klavier(),
+      expect.objectContaining({ start_at: "2026-06-08T14:00:00.000Z" }),
+      9,
+    );
+  });
+
+  test("letzte Occurrence: keine neue Serie", async () => {
+    const ops = await run(klavier(), "2026-08-03");
+    expect(ops.insertSplitEvent).not.toHaveBeenCalled();
+    expect(ops.setRruleCount).toHaveBeenCalledWith("evt-1", 10);
+    expect(ops.deleteExceptionsFromDate).toHaveBeenCalledWith("evt-1", "2026-08-03");
+    expect(ops.modifyOccurrence).toHaveBeenCalledWith("evt-1", "2026-08-03", changes);
+  });
+
+  test("über die Zeitumstellung: neue Serie behält die Wandzeit", async () => {
+    const master = klavier({ rrule_count: null });
+    const ops = await run(master, "2026-10-19", {
+      tailChanges: {
+        ...tailChanges,
+        start_at: "2026-10-19T14:00:00.000Z",
+        end_at: "2026-10-19T15:00:00.000Z",
+      },
+    });
+    expect(ops.insertSplitEvent).toHaveBeenCalledWith(
+      master,
+      expect.objectContaining({ start_at: "2026-10-26T15:00:00.000Z" }),
+      null,
+    );
+  });
+
+  test("Override hinter dem nächsten Regel-Tag: neue Serie beginnt trotzdem am nächsten Regel-Tag", async () => {
+    const later: EventChanges = {
+      ...changes,
+      start_at: "2026-07-01T16:00:00.000Z",
+      end_at: "2026-07-01T17:00:00.000Z",
+    };
+    const ops = await run(klavier(), "2026-06-22", { tailChanges, changes: later });
+    expect(ops.insertSplitEvent).toHaveBeenCalledWith(
+      klavier(),
+      expect.objectContaining({ start_at: "2026-06-29T14:00:00.000Z" }),
+      6,
+    );
+    expect(ops.modifyOccurrence).toHaveBeenCalledWith("evt-1", "2026-06-22", later);
+  });
+
+  test("über createRecordingEventOps: höchstens vier Schritte", async () => {
+    const { ops, steps } = createRecordingEventOps({
+      eventId: "evt-1",
+      occurrenceKey: "2026-06-22",
+    });
+    await applyEditScope({
+      ops,
+      scope: "forward",
+      eventId: "evt-1",
+      occurrenceKey: "2026-06-22",
+      isRecurring: true,
+      master: klavier(),
+      changes,
+      tailChanges,
+    });
+    expect(steps.map((s) => s.op)).toEqual([
+      "insert_split_event",
+      "set_rrule_count",
+      "delete_exceptions_from",
+      "modify_occurrence",
+    ]);
+  });
+
+  test("ohne tailChanges bleibt der Schritt wie bisher", async () => {
+    const ops = await run(klavier(), "2026-06-22", {});
+    expect(ops.insertSplitEvent).toHaveBeenCalledWith(klavier(), changes, 7);
+    expect(ops.setRruleCount).toHaveBeenCalledWith("evt-1", 3);
+    expect(ops.deleteExceptionsFromDate).toHaveBeenCalledWith("evt-1", "2026-06-22");
+    expect(ops.modifyOccurrence).not.toHaveBeenCalled();
   });
 });

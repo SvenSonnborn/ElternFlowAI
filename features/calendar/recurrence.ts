@@ -2,7 +2,7 @@ import { addDays, format, parseISO } from "date-fns";
 
 import type { Database } from "@/features/supabase/database.types";
 
-import { allOccurrences } from "./rrule";
+import { allOccurrences, nextOccurrenceAfter } from "./rrule";
 import { ruleOf, sameRule } from "./rule";
 import {
   floatingToInstant,
@@ -105,6 +105,15 @@ export interface ApplyEditScopeArgs {
    * that scope whenever this is present.
    */
   recurrence?: RecurrenceChanges | null;
+  /**
+   * Die Werte der neuen Serie bei „dieser und folgende" auf einer Occurrence
+   * **mit Override** (Spec 2026-12-08, Nr. 7), verankert am Regel-Tag von
+   * `occurrenceKey` (so liefert sie `seriesChanges`). `changes` trägt dort den
+   * Override der Occurrence; ohne `tailChanges` startete die neue Serie bei
+   * dessen Datum und Uhrzeit statt bei der Regel. `applyEditScope` schiebt
+   * sie selbst auf den nächsten Regel-Termin. Nie zusammen mit `recurrence`.
+   */
+  tailChanges?: EventChanges | null;
 }
 
 function dayBefore(occurrenceKey: string): string {
@@ -290,8 +299,18 @@ export function anchorChangesToDate(
   };
 }
 
+/**
+ * Wendet eine Bearbeitung im gewählten Umfang an. „dieser und folgende"
+ * schneidet die Serie an `occurrenceKey`; trägt die Occurrence einen Override
+ * (`tailChanges` gesetzt, Spec 2026-12-08, Nr. 7), endet die alte Serie *mit*
+ * ihr, die neue beginnt am nächsten Regel-Termin (`nextOccurrenceAfter`), und
+ * die Occurrence behält ihren wörtlichen Override per `modifyOccurrence`. Das
+ * sind höchstens vier Schritte, und es gibt keine `updateMaster`-Abkürzung für
+ * die erste Occurrence: Der Master bliebe sonst ohne Schnitt zurück.
+ */
 export async function applyEditScope(args: ApplyEditScopeArgs): Promise<void> {
   const { ops, scope, eventId, occurrenceKey, isRecurring, master, changes, recurrence } = args;
+  const { tailChanges } = args;
 
   if (recurrence) {
     // Exceptions are keyed by the occurrence dates the *old* rule produced, so a
@@ -325,6 +344,22 @@ export async function applyEditScope(args: ApplyEditScopeArgs): Promise<void> {
       return;
     }
     await ops.updateMaster(eventId, changes);
+    return;
+  }
+
+  if (scope === "forward" && isRecurring && tailChanges) {
+    const next = nextOccurrenceAfter(master, occurrenceKey);
+    const tail = next && anchorChangesToDate(next, tailChanges, master.timezone);
+    if (master.rrule_count != null) {
+      const consumed = consumedBefore(master, occurrenceKey);
+      if (tail) await ops.insertSplitEvent(master, tail, master.rrule_count - consumed - 1);
+      await ops.setRruleCount(eventId, consumed + 1);
+    } else {
+      if (tail) await ops.insertSplitEvent(master, tail, null);
+      await ops.setRruleUntil(eventId, endOfDayInstant(occurrenceKey, master.timezone));
+    }
+    await ops.deleteExceptionsFromDate(eventId, occurrenceKey);
+    await ops.modifyOccurrence(eventId, occurrenceKey, changes);
     return;
   }
 
