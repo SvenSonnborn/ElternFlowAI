@@ -1,11 +1,11 @@
-import { QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import { createElement, type ReactNode } from "react";
 
 import { createTestQueryClient } from "@/testing/renderScreen";
 
 import { useAcceptInvitation, useCreateFamily, useUpdateFamily } from "./familyMutations";
-import { useCurrentParent } from "./useCurrentParent";
+import { currentParentKey, useCurrentParent } from "./useCurrentParent";
 
 const mockSingle = jest.fn<
   Promise<unknown>,
@@ -111,7 +111,7 @@ async function setupWithParent<T>(useMutationHook: () => T) {
   await waitFor(() => {
     expect(result.current.parent.isSuccess).toBe(true);
   });
-  return { result };
+  return { queryClient, result };
 }
 
 describe("Gründen und Beitreten", () => {
@@ -147,4 +147,69 @@ describe("Gründen und Beitreten", () => {
     expect(result.current.parent.data).toEqual(ROW);
     expect(mockParentRead).toHaveBeenCalledTimes(1);
   });
+
+  it("useCreateFamily: ein laufendes Lesen überschreibt die Zeile nicht", async () => {
+    const { queryClient, result } = await setupWithParent(() => useCreateFamily());
+    const finishRead = await startHangingRead(queryClient);
+    await act(async () => {
+      await result.current.mutation.mutateAsync({
+        familyName: "Familie Becker",
+        parentName: "Anna",
+        short: "AN",
+        color: "#7DB6A8",
+      });
+    });
+    await act(() => {
+      finishRead();
+    });
+    // Der Cache, nicht `result.current`: Der Hook rendert erst später neu.
+    const key = currentParentKey("test-user-id");
+    await waitFor(() => {
+      expect(queryClient.getQueryState(key)?.fetchStatus).toBe("idle");
+    });
+    expect(queryClient.getQueryData(key)).toEqual(ROW);
+  });
+
+  it("useAcceptInvitation: ein laufendes Lesen überschreibt die Zeile nicht", async () => {
+    const { queryClient, result } = await setupWithParent(() => useAcceptInvitation());
+    const finishRead = await startHangingRead(queryClient);
+    await act(async () => {
+      await result.current.mutation.mutateAsync({
+        token: "t1",
+        parentName: "Anna",
+        short: "AN",
+        color: "#7DB6A8",
+      });
+    });
+    await act(() => {
+      finishRead();
+    });
+    // Der Cache, nicht `result.current`: Der Hook rendert erst später neu.
+    const key = currentParentKey("test-user-id");
+    await waitFor(() => {
+      expect(queryClient.getQueryState(key)?.fetchStatus).toBe("idle");
+    });
+    expect(queryClient.getQueryData(key)).toEqual(ROW);
+  });
 });
+
+// Ein Lesen, das vor dem Anlegen startet (auf Web etwa beim Zurückkehren in
+// den Tab), hängt hier, bis der Test es mit `null` beendet.
+async function startHangingRead(queryClient: QueryClient) {
+  let resolveRead: (v: unknown) => void = () => {};
+  mockParentRead.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        resolveRead = resolve;
+      }),
+  );
+  await act(() => {
+    void queryClient.refetchQueries({ queryKey: ["currentParent"] });
+  });
+  await waitFor(() => {
+    expect(mockParentRead).toHaveBeenCalledTimes(2);
+  });
+  return () => {
+    resolveRead({ data: null, error: null });
+  };
+}

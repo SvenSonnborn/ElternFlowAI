@@ -90,8 +90,8 @@ function Step2Create() {
       router.push("/(onboarding)/3");
       // Der Token kommt reaktiv aus dem Store; `push` und Verwerfen laufen im
       // selben Tick und React bündelt beide. Entscheidend ist, das Verwerfen
-      // nicht vor dem `push` abzuwarten: Sonst schaltete das Formular vor dem
-      // Wechsel kurz auf „Familie gründen" um.
+      // nicht vor dem `push` abzuwarten: Die Eltern-Zeile steht schon im Cache,
+      // und Schritt 2 zeigte sonst vor dem Wechsel kurz das Bearbeiten-Formular.
       if (isInvitePath) void clearPendingInviteToken(inviteToken);
     } catch (err) {
       const key = mapAuthError(err);

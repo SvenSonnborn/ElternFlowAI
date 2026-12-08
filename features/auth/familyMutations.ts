@@ -1,11 +1,11 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 
 import type { Database } from "@/features/supabase/database.types";
 
 import { supabase } from "@/features/supabase";
 
 import { useSession } from "./session";
-import { currentParentKey } from "./useCurrentParent";
+import { currentParentKey, type ParentRow } from "./useCurrentParent";
 
 type ChildInsert = Database["public"]["Tables"]["children"]["Insert"];
 type ChildUpdate = Database["public"]["Tables"]["children"]["Update"];
@@ -88,7 +88,7 @@ type RegenerateInvitationVars = RevokeInvitationVars;
  * Die RPC antwortet mit der neuen Eltern-Zeile, und die geht direkt in den
  * Cache von `useCurrentParent` (ADR-069). Ein Nachladen danach ließe ein
  * Fenster offen: Wer aus Schritt 3 sofort zurückgeht, sähe noch das
- * Gründen-Formular und gründete ein zweites Mal.
+ * Gründen-Formular, und ein zweites Absenden scheiterte mit `23505`.
  */
 export function useCreateFamily() {
   const qc = useQueryClient();
@@ -104,9 +104,7 @@ export function useCreateFamily() {
       if (error) throw error;
       return data;
     },
-    onSuccess: (row) => {
-      qc.setQueryData(currentParentKey(userId), row);
-    },
+    onSuccess: (row) => putParentRow(qc, userId, row),
   });
 }
 
@@ -132,10 +130,16 @@ export function useAcceptInvitation() {
       if (error) throw error;
       return data;
     },
-    onSuccess: (row) => {
-      qc.setQueryData(currentParentKey(userId), row);
-    },
+    onSuccess: (row) => putParentRow(qc, userId, row),
   });
+}
+
+// Ein Lesen, das vor dem Anlegen gestartet ist (auf Web etwa beim Zurückkehren
+// in den Tab), schreibt sein `null` sonst nach der Zeile in den Cache.
+async function putParentRow(qc: QueryClient, userId: string | null, row: ParentRow) {
+  const queryKey = currentParentKey(userId);
+  await qc.cancelQueries({ queryKey });
+  qc.setQueryData<ParentRow | null>(queryKey, row);
 }
 
 export function useCreateChild() {
