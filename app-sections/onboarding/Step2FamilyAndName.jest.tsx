@@ -364,4 +364,27 @@ describe("Step2FamilyAndName", () => {
     expect(usePendingInviteStore.getState().token).toBe("T");
     expect(screen.getByRole("button", { name: "Familie beitreten" })).toBeTruthy();
   });
+
+  it("Gründen scheitert, dann Link abgelaufen: die Link-Meldung verdrängt die alte", async () => {
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    mockRpc.mockImplementation((fn) =>
+      Promise.resolve(
+        fn === "create_family"
+          ? { data: null, error: { code: "42501", message: "denied" } }
+          : { data: null, error: { code: "22023", message: "invitation invalid or expired" } },
+      ),
+    );
+    await renderScreen(<Step2FamilyAndName />);
+    await tippe("Familienname", "Familie Becker");
+    await tippe("Dein Name", "Anna Becker");
+    await weiter();
+    expect(await screen.findByText("Bitte erneut anmelden.")).toBeOnTheScreen();
+
+    await act(() => usePendingInviteStore.setState({ token: "T", hydrated: true, done: null }));
+    await fireEvent.press(screen.getByRole("button", { name: "Familie beitreten" }));
+    await waitFor(() => expect(usePendingInviteStore.getState().token).toBeNull());
+
+    expect(screen.getByText(LINK_ABGELAUFEN)).toBeOnTheScreen();
+    expect(screen.queryByText("Bitte erneut anmelden.")).toBeNull();
+  });
 });
