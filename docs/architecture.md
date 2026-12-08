@@ -249,6 +249,13 @@ Grenze. Getestet wird die Datenbankseite gegen eine lokale Supabase
 ([supabase/SETUP.md](../supabase/SETUP.md) §7): pgTAP und Integrationstests mit zwei Clients über
 `bun run test:db`.
 
+„Dieser und folgende“ auf einer Occurrence mit Override lässt diese Occurrence in der alten Serie
+stehen: Die Serie endet an ihrem Tag, die neue beginnt am nächsten Regel-Termin
+(`nextOccurrenceAfter`) mit den Serienwerten aus `tailChanges`, nicht mit dem Override. Das Overlay
+zeigt denselben Stand, und `showConflict` in
+[EventEditScreen.tsx](../app-sections/event/EventEditScreen.tsx) vergleicht bei gesetztem
+`tailChanges` auch die fremde Serie. Warum: [ADR-070](./decision-log.md).
+
 Die Anzeige wartet nicht auf den Server: Ein Overlay über den Range-Queries (`visibleOccurrences` in
 [optimisticEvents.ts](../features/calendar/optimisticEvents.ts)) legt Einträge der Arten `create`,
 `update`, `series` und `delete` über die expandierten Occurrences. Ein Eintrag lebt, bis die
