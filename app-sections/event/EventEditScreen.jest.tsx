@@ -1032,7 +1032,7 @@ describe("EventEditScreen: dieser und folgende auf einer Occurrence mit Override
   });
 
   /** Öffnet `klavier` an `occ`, wählt `scope`; `edit` ändert das Formular, dann wird gespeichert. */
-  async function saveOn(occ: string, scope: EditScope, edit: () => Promise<void>) {
+  async function pressSaveOn(occ: string, scope: EditScope, edit: () => Promise<void>) {
     mockSearchParams = { id: "e1", occ };
     const queryClient = createTestQueryClient();
     queryClient.setQueryData(calendarKeys.one("e1"), klavier);
@@ -1040,6 +1040,11 @@ describe("EventEditScreen: dieser und folgende auf einer Occurrence mit Override
     await edit();
     mockPickScope.mockResolvedValue(scope);
     await fireEvent.press(screen.getByRole("button", { name: i18n.t("cal.edit.save") }));
+  }
+
+  /** Wie `pressSaveOn`, wartet auf genau einen Aufruf und gibt dessen `vars` zurück. */
+  async function saveOn(occ: string, scope: EditScope, edit: () => Promise<void>) {
+    await pressSaveOn(occ, scope, edit);
     await waitFor(() => expect(mockUpdateEvent).toHaveBeenCalledTimes(1));
     return savedVars() as SaveVars & { tailChanges?: EventChanges };
   }
@@ -1099,5 +1104,42 @@ describe("EventEditScreen: dieser und folgende auf einer Occurrence mit Override
   it("„Nur diesen“ auf dem Override: kein tailChanges", async () => {
     const vars = await saveOn("2026-06-22", "this", setLocation);
     expect(vars.tailChanges).toBeUndefined();
+  });
+
+  it("fremde Serienänderung: Dialog statt stillem Überschreiben", async () => {
+    // Der Override-Titel des 22.06. verdeckt die Umbenennung; nur der Vergleich auf der
+    // Regel-Seite sieht, dass `tailChanges.title` „Musikschule Nord“ überschriebe.
+    mockUpdateEvent.mockRejectedValueOnce(
+      new EventConflictError({
+        ...klavier,
+        title: "Musikschule Nord",
+        updated_at: "2026-10-01T09:00:00.000Z",
+      }),
+    );
+    await pressSaveOn("2026-06-22", "forward", setLocation);
+
+    await waitFor(() => expect(useConflictStore.getState().queue).toHaveLength(1));
+    expect(mockUpdateEvent).toHaveBeenCalledTimes(1);
+    const { rows } = useConflictStore.getState().queue[0]!;
+    expect(rows).toEqual([
+      {
+        label: i18n.t("cal.edit.fieldTitle"),
+        theirs: `${i18n.t("conflict.theirs")}: Musikschule Nord`,
+        mine: `${i18n.t("conflict.mine")}: Musikschule`,
+      },
+    ]);
+  });
+
+  it("fremde Änderung ohne Inhaltsabweichung: stilles Nachspeichern mit denselben tailChanges", async () => {
+    const theirs = { ...klavier, updated_at: "2026-10-01T09:00:00.000Z" };
+    mockUpdateEvent.mockRejectedValueOnce(new EventConflictError(theirs));
+    await pressSaveOn("2026-06-22", "forward", setLocation);
+
+    await waitFor(() => expect(mockUpdateEvent).toHaveBeenCalledTimes(2));
+    const [[first], [second]] = mockUpdateEvent.mock.calls;
+    expect(first.tailChanges).toBeDefined();
+    expect(second.tailChanges).toEqual(first.tailChanges);
+    expect(second.baseVersion).toBe(occurrenceVersion(theirs, "2026-06-22"));
+    expect(useConflictStore.getState().queue).toHaveLength(0);
   });
 });
