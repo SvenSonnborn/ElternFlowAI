@@ -57,8 +57,11 @@ entscheiden oder besorgen müssen, um sie zu entblocken.
 **M–L** · Vier Branches bleiben, geschnitten nach Spec [Abschnitt 5](./superpowers/specs/2026-12-08-entscheidungsrunde-design.md):
 `fix/kalender-weggefallene-occurrence` (Nr. 1 und 7), `feat/verwaiste-familien` (Nr. 4, Migration mit
 pgTAP-Test), `feat/einstellungen-merken` (Nr. 8) und `feat/laktose-hinweis` (Nr. 5, erst die Logik).
-Nr. 2, 3 und 6 sind gebaut ([ADR-069](./decision-log.md)).
+Nr. 2, 3 und 6 sind gebaut ([ADR-069](./decision-log.md)). Dazu kommt `fix/onboarding-doppeltippen`,
+ein Fund aus dem Branch zu Nr. 2 und 3: Ein Doppeltippen kann ein Kind doppelt anlegen.
 
+- [Auth / Onboarding](./TODO.md#auth--onboarding)
+  - Doppeltes Tippen auf „Weiter“ im Onboarding ist nicht abgefangen
 - [Calendar](./TODO.md#calendar-v1--siehe-adr-008)
   - Fehlt die bearbeitete Occurrence in der fremden Fassung, tut „Deine Fassung speichern" …
   - „Diesen und alle folgenden“ von einer per „Nur diesen“ verschobenen Occurrence übernimmt …
@@ -82,7 +85,9 @@ sie selbst. Bis dahin lässt sich nur der Code-Teil vorbereiten.
 ### 14. Copy-Deck nachtragen
 
 **M** · Reine Nachträge: Die Keys sind gebaut und in beiden Katalogen übersetzt, nur das Deck kennt
-sie nicht (bis auf die 404-Seite, deren Keys es noch nicht gibt).
+sie nicht. Zwei Ausnahmen: Die 404-Seite hat noch keine Keys. Der Hinweis nach einem abgelaufenen
+Einladungslink braucht neue Copy im Deck; danach kommt er in beide Kataloge, und Schritt 2 des
+Onboardings zeigt ihn an.
 
 - [Calendar](./TODO.md#calendar-v1--siehe-adr-008)
   - Neue Kalender-Keys fehlen in `docs/COPY.md`
