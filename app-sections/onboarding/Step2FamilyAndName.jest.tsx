@@ -1,5 +1,5 @@
 import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
-import { fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { router } from "expo-router";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
@@ -88,6 +88,26 @@ async function gruenden() {
   await tippe("Dein Name", "Anna Becker");
   await weiter();
   await waitFor(() => expect(router.push).toHaveBeenCalledWith("/(onboarding)/3"));
+}
+
+const LINK_ABGELAUFEN = "Der Link ist abgelaufen oder wurde bereits verwendet.";
+
+// Beitritt mit gemerktem Token "T", den der Server mit `code` ablehnt.
+async function abgelaufen(code = "22023") {
+  // Der QueryClient der Tests meldet jede gescheiterte Mutation per console.error.
+  jest.spyOn(console, "error").mockImplementation(() => {});
+  usePendingInviteStore.setState({ token: "T", hydrated: true, done: null });
+  mockRpc.mockImplementation((fn) =>
+    Promise.resolve(
+      fn === "accept_invitation"
+        ? { data: null, error: { code, message: "invitation invalid or expired" } }
+        : { data: "f1", error: null },
+    ),
+  );
+  await renderScreen(<Step2FamilyAndName />);
+  await tippe("Dein Name", "Anna Becker");
+  await fireEvent.press(screen.getByRole("radio", { name: "Blau" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Familie beitreten" }));
 }
 
 // `rerender` ersetzt den ganzen Baum aus `renderScreen` samt Providern, der
@@ -280,5 +300,52 @@ describe("Step2FamilyAndName", () => {
     expect(await screen.findByText("Bitte erneut anmelden.")).toBeOnTheScreen();
     expect(mockWrite).toHaveBeenCalledWith("families", { name: "Familie Neu" }, { id: "f1" });
     expect(router.push).not.toHaveBeenCalled();
+  });
+
+  // Meldungen nach Text, nicht nach Rolle (siehe oben): `queryByRole("alert")`
+  // wäre auch bei sichtbarer Meldung null.
+  it("22023: Token weg, Gründen-Formular, Meldung, Name und Farbe bleiben", async () => {
+    await abgelaufen();
+    await waitFor(() => expect(usePendingInviteStore.getState().token).toBeNull());
+
+    expect(screen.getByText(LINK_ABGELAUFEN)).toBeOnTheScreen();
+    expect(screen.getByLabelText("Familienname")).toBeTruthy();
+    expect(screen.getByLabelText("Dein Name")).toHaveDisplayValue("Anna Becker");
+    expect(screen.getByRole("radio", { name: "Blau" })).toBeChecked();
+    expect(screen.getByRole("button", { name: "Weiter" })).toBeTruthy();
+  });
+
+  it("danach ein neuer Link: wieder Beitritt, ohne alte Meldung", async () => {
+    await abgelaufen();
+    await screen.findByLabelText("Familienname");
+    await act(() => usePendingInviteStore.setState({ token: "T2", hydrated: true, done: null }));
+
+    expect(screen.getByRole("button", { name: "Familie beitreten" })).toBeTruthy();
+    expect(screen.queryByText(LINK_ABGELAUFEN)).toBeNull();
+    expect(screen.queryByLabelText("Familienname")).toBeNull();
+  });
+
+  it("nach dem Umschalten gründen: Name und Farbe gehen mit, alte Meldung weg", async () => {
+    await abgelaufen();
+    await screen.findByLabelText("Familienname");
+    await tippe("Familienname", "Familie Becker");
+    await weiter();
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/(onboarding)/3"));
+
+    expect(mockRpc).toHaveBeenCalledWith("create_family", {
+      p_family_name: "Familie Becker",
+      p_parent_name: "Anna Becker",
+      p_short: "AB",
+      p_color: "#5BB0E0",
+    });
+    expect(screen.queryByText(LINK_ABGELAUFEN)).toBeNull();
+  });
+
+  it("anderer Fehler (42501): Token bleibt, Beitritt bleibt", async () => {
+    await abgelaufen("42501");
+
+    expect(await screen.findByText("Bitte erneut anmelden.")).toBeOnTheScreen();
+    expect(usePendingInviteStore.getState().token).toBe("T");
+    expect(screen.getByRole("button", { name: "Familie beitreten" })).toBeTruthy();
   });
 });
