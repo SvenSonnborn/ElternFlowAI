@@ -180,10 +180,9 @@ export function ruleAnchor(
  * (`ruleConflicts`). Sonst ist die Liste leer, und der Dialog bleibt ohne
  * Zeilen. Ändert die eigene Seite an einer weggefallenen Occurrence nur den
  * Titel, ist das mit „Nur diesen" und „alle Termine" richtig: Ihr
- * Schreibvorgang fasst die Regel dann nicht an. Mit „dieser und folgende"
- * fasst er sie doch an, außer am ersten Termin der Serie: Der Schnitt
- * schreibt das Serienende der fremden Regel neu (`setRruleUntil` bzw.
- * `setRruleCount`), ohne dass der Dialog etwas davon zeigt (`docs/TODO.md`).
+ * Schreibvorgang fasst die Regel dann nicht an. Unter „dieser und folgende" ist die
+ * Liste immer leer (eine Regeländerung erzwingt „Alle", siehe `onSave`), und der
+ * Screen zeigt statt des Dialogs einen Fehler-Toast (Spec Nr. 1).
  *
  * Hat die andere Seite die Regel-Spalten nicht geändert, bleibt in der Praxis
  * nur der erste Grund für das fehlende `theirs`: Sie hat genau diese
