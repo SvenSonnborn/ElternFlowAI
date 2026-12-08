@@ -153,7 +153,8 @@ eigener Screen?
   - Ganztägig ist im Edit-Form nicht umschaltbar
   - Eine Datumsänderung unter Scope „alle Termine" wird stillschweigend verworfen
   - Der Konflikt-Dialog verschweigt, was an einer Regeländerung hängt
-  - Eine fremde Absage der bearbeiteten Occurrence erscheint als Dialog ohne Zeilen …
+  - Eine fremde Absage der bearbeiteten Occurrence erscheint unter „alle Termine“ als Dialog ohne Zeilen
+  - Der Konflikt-Dialog zeigt ein Feld nur einmal, das auf beiden Seiten abweicht
   - Die Zone eines neuen Termins kommt unsichtbar vom Gerät
   - Bestandstermine tragen pauschal `Europe/Berlin`
   - Punkte auf der Heute-Zelle sind unsichtbar
@@ -409,6 +410,7 @@ Datenpunkt zu raten; die rechte Spalte nennt das Signal.
 | **Wiederholung lässt sich nicht „ab hier“ ändern** ([Calendar](./TODO.md#calendar-v1--siehe-adr-008))                                                           | es ein Nutzersignal gibt; ohne das ist es Spekulation                                                                                                                                                     |
 | **Balken-Budget im Monatsraster ist zwei pro Tag** ([Calendar](./TODO.md#calendar-v1--siehe-adr-008))                                                           | drei parallele Spannen real vorkommen                                                                                                                                                                     |
 | **Deep-Links von vor diesem PR können auf die falsche Occurrence schreiben, nicht nur eine andere anzeigen** ([Calendar](./TODO.md#calendar-v1--siehe-adr-008)) | **gar nicht** — kein Fix vorgesehen. Der Eintrag hält fest, dass die Prämisse „nur ein falsches Ziel" nicht mehr uneingeschränkt gilt.                                                                    |
+| **Nach „dieser und folgende“ zeigt die Anzeige spätere Exceptions weiter an** ([Calendar](./TODO.md#calendar-v1--siehe-adr-008))                                | der Nachlauf bis zur Serverprojektion real auffällt                                                                                                                                                       |
 | **Toasts liegen hinter nativen Modal-Screens** ([Toast](./TODO.md#toast))                                                                                       | ein Sheet einen Toast zeigen will, solange es offen ist                                                                                                                                                   |
 | **Erledigte Tasks sind nur 7 Tage weit sichtbar** ([Aufgaben](./TODO.md#aufgaben--tasks-daten-layer-v1))                                                        | ein Verlauf-/Archiv-Screen entsteht (braucht eigene paginierte Query)                                                                                                                                     |
 | **`useCreateTask` ist nicht optimistisch** ([Aufgaben](./TODO.md#aufgaben--tasks-daten-layer-v1))                                                               | ein Screen die Latenz beim Anlegen spürbar macht                                                                                                                                                          |
