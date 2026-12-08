@@ -69,6 +69,8 @@ function Step2Create() {
     const short = deriveShort(parentName);
     try {
       if (isInvitePath && inviteToken) {
+        // Ein alter Gründen-Fehler gewänne sonst nach 22023 gegen „Link abgelaufen".
+        createFamily.reset();
         await acceptInvitation.mutateAsync({
           token: inviteToken,
           parentName: parentName.trim(),
