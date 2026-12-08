@@ -460,6 +460,13 @@ export function EventEditScreen() {
    * die **frische** Version als Basis — kein `force`-Flag, kein Bypass: Er kann
    * erneut kollidieren, wenn ein Dritter dazwischenschreibt.
    *
+   * Fehlt die bearbeitete Occurrence in der fremden Fassung und gibt es keine
+   * Regel-Zeilen, endet das unter „Nur diesen“ und „Dieser und folgende“ im
+   * Fehler-Toast „Der Termin existiert nicht mehr.“ statt in einem Dialog ohne
+   * Zeilen (Spec Nr. 1, Entscheidung A). Der Toast hat bewusst kein „Erneut
+   * versuchen“: Ein zweiter Versuch scheitert genauso, die Occurrence gibt es
+   * nicht mehr. Unter „Alle“ bleibt der Dialog, dort gilt die Änderung der Serie.
+   *
    * Läuft synchron im `.catch()` von `save()` — ein Wurf hier (z. B.
    * `expandEvents` an einer kaputten RRULE-Zeile, oder `format` an einem
    * ungültigen `Date`) ließe die daraus entstehende Promise unbehandelt: Es
@@ -523,8 +530,9 @@ export function EventEditScreen() {
       // etwas geändert". Ohne Basis lässt sich das gar nicht feststellen, also
       // muss der Dialog erscheinen — ohne Zeilen, aber sichtbar. Genau die
       // Überlegung, die auch `theirs === null` (die andere Seite hat die
-      // Occurrence abgesagt, oder ihre Regel erzeugt sie nicht mehr) in den
-      // Dialog statt ins Durchspeichern schickt.
+      // Occurrence abgesagt, oder ihre Regel erzeugt sie nicht mehr) nicht ins
+      // Durchspeichern schickt: Es gibt keine Occurrence, gegen die sich
+      // vergleichen ließe.
       const fields =
         theirsSide && baseSide
           ? differingEventFields(theirsSide, vars.changes, baseSide, vars.recurrence)
@@ -562,22 +570,36 @@ export function EventEditScreen() {
         ? { recurrence: vars.recurrence, startAt: recurrenceAnchor, timezone: vars.timezone }
         : null;
 
+      // Die Occurrence fehlt in der fremden Fassung: abgesagt, oder die
+      // fremde Regel erzeugt sie nicht mehr. `err.row` kennt die fremde
+      // Regel trotzdem; Zeilen entstehen nur bei einer Regel-Kollision
+      // (ADR-038).
+      const rowsWithoutOccurrence =
+        theirsSide === null
+          ? recurrenceRowsWithoutOccurrence(
+              row,
+              expanded,
+              baseOccurrence?.rrule ?? null,
+              mineRuleSide,
+              t,
+            )
+          : [];
+      if (theirsSide === null && vars.scope !== "all" && rowsWithoutOccurrence.length === 0) {
+        show({
+          title: t("cal.edit.error.saveFailed"),
+          message: t("cal.error.eventGone"),
+          variant: "error",
+          position: "bottom",
+        });
+        return;
+      }
+
       conflict.show({
         title: t("conflict.title"),
         body: t("conflict.body.event"),
         rows:
           theirsSide === null
-            ? // Die Occurrence fehlt in der fremden Fassung: abgesagt, oder die
-              // fremde Regel erzeugt sie nicht mehr. `err.row` kennt die fremde
-              // Regel trotzdem; Zeilen entstehen nur bei einer Regel-Kollision
-              // (ADR-038).
-              recurrenceRowsWithoutOccurrence(
-                row,
-                expanded,
-                baseOccurrence?.rrule ?? null,
-                mineRuleSide,
-                t,
-              )
+            ? rowsWithoutOccurrence
             : fields.flatMap((field) => {
                 if (field !== "recurrence") {
                   return [

@@ -842,6 +842,81 @@ describe("EventEditScreen: unter „Alle“ nur Geändertes in die Serie", () =>
   });
 });
 
+describe("EventEditScreen: bearbeitete Occurrence fehlt in der fremden Fassung", () => {
+  beforeEach(() => {
+    mockUpdateEvent.mockReset();
+    mockUpdateEvent.mockResolvedValue(undefined);
+    mockPickScope.mockReset();
+    mockShowToast.mockReset();
+    mockNavState = stackedOverDetail();
+    useConflictStore.setState({ queue: [] });
+  });
+
+  /** Ändert den Ort an der Occurrence 22.06., speichert mit `scope`; die fremde Fassung ist `theirs`. */
+  async function saveAgainst(theirs: EventWithRelations, scope: EditScope) {
+    mockUpdateEvent.mockRejectedValueOnce(new EventConflictError(theirs));
+    mockSearchParams = { id: "e1", occ: "2026-06-22" };
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(calendarKeys.one("e1"), klavier);
+    await renderScreen(<EventEditScreen />, { queryClient });
+    await fireEvent.changeText(
+      screen.getByLabelText(i18n.t("cal.edit.fieldLocation")),
+      "Turnhalle",
+    );
+    mockPickScope.mockResolvedValue(scope);
+    await fireEvent.press(screen.getByRole("button", { name: i18n.t("cal.edit.save") }));
+    await waitFor(() => expect(mockUpdateEvent).toHaveBeenCalledTimes(1));
+  }
+
+  const cancelled: EventWithRelations = {
+    ...klavier,
+    event_exceptions: [
+      {
+        ...klavier.event_exceptions![0]!,
+        action: "cancelled",
+        override: null,
+        updated_at: "2026-10-01T09:00:00.000Z",
+      },
+    ],
+  };
+
+  function expectGoneToast() {
+    expect(useConflictStore.getState().queue).toHaveLength(0);
+    expect(mockShowToast).toHaveBeenLastCalledWith({
+      title: i18n.t("cal.edit.error.saveFailed"),
+      message: i18n.t("cal.error.eventGone"),
+      variant: "error",
+      position: "bottom",
+    });
+  }
+
+  it("„Nur diesen“, fremde Seite hat die Occurrence abgesagt: Toast statt Dialog, nichts gespeichert", async () => {
+    await saveAgainst(cancelled, "this");
+
+    await waitFor(expectGoneToast);
+    expect(mockUpdateEvent).toHaveBeenCalledTimes(1);
+  });
+
+  it("„Dieser und folgende“, fremde Regel endet vor der Occurrence: Toast statt Dialog", async () => {
+    await saveAgainst(
+      { ...klavier, rrule_count: 2, event_exceptions: [], updated_at: "2026-10-01T09:00:00.000Z" },
+      "forward",
+    );
+
+    await waitFor(expectGoneToast);
+    expect(mockUpdateEvent).toHaveBeenCalledTimes(1);
+  });
+
+  it("„Alle“, Occurrence fehlt: Dialog wie bisher", async () => {
+    await saveAgainst(cancelled, "all");
+
+    await waitFor(() => expect(useConflictStore.getState().queue).toHaveLength(1));
+    expect(mockShowToast).not.toHaveBeenCalledWith(
+      expect.objectContaining({ message: i18n.t("cal.error.eventGone") }),
+    );
+  });
+});
+
 describe("EventEditScreen: Datumsformat folgt der Sprache", () => {
   /** Do 01.10.2026 12:00–13:00 in Ortszeit, damit Tag und Uhrzeit in jeder Zone gelten. */
   const localEvent: EventWithRelations = {
