@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import type { Database } from "@/features/supabase/database.types";
 
-import { allOccurrences, occurrencesBetween } from "./rrule";
+import { allOccurrences, nextOccurrenceAfter, occurrencesBetween } from "./rrule";
 import { instantToFloating } from "./timezone";
 
 type EventRow = Database["public"]["Tables"]["events"]["Row"];
@@ -132,5 +132,51 @@ describe("Unabhängigkeit von der Zone des Termins", () => {
       new Date("2026-11-30T23:59:59.000Z"),
     );
     expect(new Set(out.map((d) => wallClock(d, "America/New_York")))).toEqual(new Set(["18:00"]));
+  });
+});
+
+describe("nextOccurrenceAfter", () => {
+  // Montags 16:00 Berlin ab 2026-06-01, zehn Termine (letzter: 2026-08-03).
+  const klavier = (overrides: Partial<EventRow> = {}) =>
+    row({
+      start_at: "2026-06-01T14:00:00.000Z",
+      end_at: "2026-06-01T15:00:00.000Z",
+      rrule_byweekday: [1],
+      rrule_count: 10,
+      ...overrides,
+    });
+
+  test("nächster Termin nach 2026-06-22 ist 2026-06-29 16:00 Berlin", () => {
+    expect(nextOccurrenceAfter(klavier(), "2026-06-22")?.toISOString()).toBe(
+      "2026-06-29T14:00:00.000Z",
+    );
+  });
+
+  test("über die Zeitumstellung behält die Wandzeit", () => {
+    const r = klavier({
+      start_at: "2026-10-19T14:00:00.000Z",
+      end_at: "2026-10-19T15:00:00.000Z",
+      rrule_count: null,
+    });
+    expect(nextOccurrenceAfter(r, "2026-10-19")?.toISOString()).toBe("2026-10-26T15:00:00.000Z");
+  });
+
+  test("letzter Termin einer Anzahl-Serie → null", () => {
+    expect(nextOccurrenceAfter(klavier(), "2026-08-03")).toBeNull();
+  });
+
+  test("Serienende am Tag des Schlüssels → null", () => {
+    // Ende des Tages 2026-06-22 in Berlin (endOfDayInstant, Grenze inklusive).
+    const r = klavier({ rrule_count: null, rrule_until: "2026-06-22T21:59:59.999Z" });
+    expect(nextOccurrenceAfter(r, "2026-06-22")).toBeNull();
+  });
+
+  test("Termin kurz vor Mitternacht zählt zu seinem Tag", () => {
+    const r = row({
+      start_at: "2026-06-22T21:30:00.000Z",
+      end_at: "2026-06-22T22:00:00.000Z",
+      rrule_freq: "daily",
+    });
+    expect(nextOccurrenceAfter(r, "2026-06-22")?.toISOString()).toBe("2026-06-23T21:30:00.000Z");
   });
 });
