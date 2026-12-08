@@ -101,7 +101,7 @@ async function abgelaufen(code = "22023") {
     Promise.resolve(
       fn === "accept_invitation"
         ? { data: null, error: { code, message: "invitation invalid or expired" } }
-        : { data: "f1", error: null },
+        : { data: PARENT, error: null },
     ),
   );
   await renderScreen(<Step2FamilyAndName />);
@@ -136,7 +136,7 @@ describe("Step2FamilyAndName", () => {
     mockParent = null;
     mockFamily = undefined;
     mockParents = undefined;
-    mockRpc.mockReset().mockResolvedValue({ data: "f1", error: null });
+    mockRpc.mockReset().mockResolvedValue({ data: PARENT, error: null });
     mockWrite.mockReset().mockImplementation((table, values) =>
       Promise.resolve({
         data: { ...(table === "parents" ? PARENT : FAMILY), ...values },
