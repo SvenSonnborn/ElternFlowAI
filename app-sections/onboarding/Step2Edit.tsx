@@ -64,6 +64,10 @@ export function Step2Edit({ parent }: { parent: ParentRow }) {
 
   async function onSubmit() {
     if (!canSubmit) return;
+    // Ein Weiter, das einen Schreibvorgang überspringt, ließe dessen alte
+    // Meldung stehen.
+    updateFamily.reset();
+    updateParent.reset();
     try {
       if (familyChanged) {
         await updateFamily.mutateAsync({ id: parent.family_id, name: familyName.trim() });

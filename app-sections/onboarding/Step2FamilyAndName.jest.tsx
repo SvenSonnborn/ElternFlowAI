@@ -302,6 +302,22 @@ describe("Step2FamilyAndName", () => {
     expect(router.push).not.toHaveBeenCalled();
   });
 
+  it("Eltern-Zeile scheitert, dann gespeicherter Name zurück: alte Meldung weg", async () => {
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    mockWrite.mockResolvedValue({ data: null, error: { code: "42501", message: "denied" } });
+    bearbeiten();
+    await renderScreen(<Step2FamilyAndName />);
+    await tippe("Dein Name", "Ben");
+    await weiter();
+    expect(await screen.findByText("Bitte erneut anmelden.")).toBeOnTheScreen();
+
+    await tippe("Dein Name", "Anna Becker");
+    await weiter();
+
+    expect(router.push).toHaveBeenCalledWith("/(onboarding)/3");
+    expect(screen.queryByText("Bitte erneut anmelden.")).toBeNull();
+  });
+
   // Meldungen nach Text, nicht nach Rolle (siehe oben): `queryByRole("alert")`
   // wäre auch bei sichtbarer Meldung null.
   it("22023: Token weg, Gründen-Formular, Meldung, Name und Farbe bleiben", async () => {
