@@ -1,19 +1,25 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { act, renderHook } from "@testing-library/react-native";
+import { act, renderHook, waitFor } from "@testing-library/react-native";
 import { createElement, type ReactNode } from "react";
 
 import { createTestQueryClient } from "@/testing/renderScreen";
 
-import { useUpdateFamily } from "./familyMutations";
+import { useAcceptInvitation, useCreateFamily, useUpdateFamily } from "./familyMutations";
+import { useCurrentParent } from "./useCurrentParent";
 
 const mockSingle = jest.fn<
   Promise<unknown>,
   [table: string, values: unknown, filters: Record<string, unknown>]
 >();
+const mockRpc = jest.fn<Promise<unknown>, [fn: string, args: unknown]>();
+const mockParentRead = jest.fn<Promise<unknown>, []>();
 
 jest.mock("@/features/supabase", () => ({
   supabase: {
+    rpc: (fn: string, args: unknown) => mockRpc(fn, args),
     from: (table: string) => ({
+      // Das Lesen der eigenen Eltern-Zeile in `useCurrentParent`.
+      select: () => ({ eq: () => ({ maybeSingle: () => mockParentRead() }) }),
       update: (values: unknown) => {
         const filters: Record<string, unknown> = {};
         const chain = {
@@ -82,5 +88,63 @@ describe("useUpdateFamily", () => {
         code: "42501",
       });
     });
+  });
+});
+
+const ROW = {
+  id: "p1",
+  family_id: "f1",
+  auth_user_id: "test-user-id",
+  name: "Anna",
+  short: "AN",
+  color: "#7DB6A8",
+};
+
+async function setupWithParent<T>(useMutationHook: () => T) {
+  const queryClient = createTestQueryClient();
+  const wrapper = ({ children }: { children: ReactNode }) =>
+    createElement(QueryClientProvider, { client: queryClient }, children);
+  const { result } = await renderHook(
+    () => ({ parent: useCurrentParent(), mutation: useMutationHook() }),
+    { wrapper },
+  );
+  await waitFor(() => {
+    expect(result.current.parent.isSuccess).toBe(true);
+  });
+  return { result };
+}
+
+describe("Gründen und Beitreten", () => {
+  beforeEach(() => {
+    mockRpc.mockReset().mockResolvedValue({ data: ROW, error: null });
+    mockParentRead.mockReset().mockResolvedValue({ data: null, error: null });
+  });
+
+  it("useCreateFamily legt die Eltern-Zeile aus der Antwort in den Cache, ohne nachzuladen", async () => {
+    const { result } = await setupWithParent(() => useCreateFamily());
+    await act(async () => {
+      await result.current.mutation.mutateAsync({
+        familyName: "Familie Becker",
+        parentName: "Anna",
+        short: "AN",
+        color: "#7DB6A8",
+      });
+    });
+    expect(result.current.parent.data).toEqual(ROW);
+    expect(mockParentRead).toHaveBeenCalledTimes(1);
+  });
+
+  it("useAcceptInvitation legt die Eltern-Zeile aus der Antwort in den Cache, ohne nachzuladen", async () => {
+    const { result } = await setupWithParent(() => useAcceptInvitation());
+    await act(async () => {
+      await result.current.mutation.mutateAsync({
+        token: "t1",
+        parentName: "Anna",
+        short: "AN",
+        color: "#7DB6A8",
+      });
+    });
+    expect(result.current.parent.data).toEqual(ROW);
+    expect(mockParentRead).toHaveBeenCalledTimes(1);
   });
 });

@@ -81,6 +81,15 @@ interface RevokeInvitationVars {
 
 type RegenerateInvitationVars = RevokeInvitationVars;
 
+/**
+ * Gründet die Familie und legt den Aufrufer als ihr erstes Elternteil an, in
+ * einer Transaktion über die RPC `create_family`.
+ *
+ * Die RPC antwortet mit der neuen Eltern-Zeile, und die geht direkt in den
+ * Cache von `useCurrentParent` (ADR-069). Ein Nachladen danach ließe ein
+ * Fenster offen: Wer aus Schritt 3 sofort zurückgeht, sähe noch das
+ * Gründen-Formular und gründete ein zweites Mal.
+ */
 export function useCreateFamily() {
   const qc = useQueryClient();
   const { userId } = useSession();
@@ -93,14 +102,22 @@ export function useCreateFamily() {
         p_color: color,
       });
       if (error) throw error;
-      return data; // family_id
+      return data;
     },
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: currentParentKey(userId) });
+    onSuccess: (row) => {
+      qc.setQueryData(currentParentKey(userId), row);
     },
   });
 }
 
+/**
+ * Tritt per Einladungs-Token einer Familie bei, über die RPC
+ * `accept_invitation`; sie prüft das Token und stempelt es als benutzt.
+ *
+ * Wie bei `useCreateFamily` geht die Eltern-Zeile aus der Antwort direkt in
+ * den Cache von `useCurrentParent` (ADR-069), damit ein sofortiges Zurück aus
+ * Schritt 3 das Bearbeiten-Formular zeigt.
+ */
 export function useAcceptInvitation() {
   const qc = useQueryClient();
   const { userId } = useSession();
@@ -113,10 +130,10 @@ export function useAcceptInvitation() {
         p_color: color,
       });
       if (error) throw error;
-      return data; // family_id
+      return data;
     },
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: currentParentKey(userId) });
+    onSuccess: (row) => {
+      qc.setQueryData(currentParentKey(userId), row);
     },
   });
 }
