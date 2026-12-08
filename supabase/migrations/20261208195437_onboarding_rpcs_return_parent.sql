@@ -10,7 +10,7 @@
 --
 -- Rollout: vor dem Client-Merge einspielen. Der alte Client wertet die Antwort nicht aus.
 
-drop function public.create_family(text, text, text, text);
+drop function if exists public.create_family(text, text, text, text);
 
 create function public.create_family(
   p_family_name text,
@@ -52,7 +52,7 @@ grant execute on function public.create_family(text, text, text, text) to authen
 comment on function public.create_family(text, text, text, text) is
   'Onboarding: legt eine Familie an und den Aufrufer als ihr erstes Elternteil. Rückgabe: die neue Eltern-Zeile. Fehler: 42501 ohne Nutzer, 23505 wenn der Nutzer schon eine Eltern-Zeile hat.';
 
-drop function public.accept_invitation(uuid, text, text, text);
+drop function if exists public.accept_invitation(uuid, text, text, text);
 
 create function public.accept_invitation(
   p_token uuid,
