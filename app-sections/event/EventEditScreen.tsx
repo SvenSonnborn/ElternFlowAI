@@ -520,10 +520,19 @@ export function EventEditScreen() {
       // Occurrence sähe der Vergleich eine fremde Änderung am Master nicht, und
       // das stille Nachspeichern überschriebe sie. Die Version bleibt die von
       // `theirs`, die Regel-Occurrence trägt keine (`pickRuleOccurrence`).
+      // „Dieser und folgende" auf einem Override (Spec 2026-12-08, Nr. 7)
+      // schreibt beide Seiten: die Occurrence wörtlich (`vars.changes`, darum
+      // bleibt `seriesWrite` hier falsch) und die neue Serie aus
+      // `vars.tailChanges`. Verglichen wird darum auch auf beiden Seiten, die
+      // Regel-Seite aus demselben Grund wie unter „Alle": Der Override verdeckt
+      // eine fremde Änderung am Master, und das stille Nachspeichern trüge die
+      // veralteten `tailChanges` in die neue Serie.
       const seriesWrite = vars.scope === "all" && vars.isRecurring && baseRuleOccurrence !== null;
       const theirsSide =
         theirs && seriesWrite ? pickRuleOccurrence(row, theirs.occurrenceKey, theme) : theirs;
       const baseSide = seriesWrite ? baseRuleOccurrence : baseOccurrence;
+      const theirsRule =
+        vars.tailChanges && theirs ? pickRuleOccurrence(row, theirs.occurrenceKey, theme) : null;
 
       // Fehlt die Basis (theoretisch: der Konflikt trifft vor der
       // Hydration ein), bleibt `fields` leer — aber der Guard darunter prüft
@@ -535,10 +544,18 @@ export function EventEditScreen() {
       // Occurrence abgesagt, oder ihre Regel erzeugt sie nicht mehr) nicht ins
       // Durchspeichern schickt: Es gibt keine Occurrence, gegen die sich
       // vergleichen ließe.
+      // Für die Regel-Seite unter Nr. 7 gilt dasselbe: `ruleFields` ist `null`,
+      // wenn sie sich nicht feststellen lässt (keine fremde Regel-Occurrence
+      // oder keine eingefrorene Basis), und `null` speichert nicht still
+      // durch. Ist dann auch `fields` leer, erscheint der Dialog ohne Zeilen.
       const fields =
         theirsSide && baseSide
           ? differingEventFields(theirsSide, vars.changes, baseSide, vars.recurrence)
           : [];
+      const ruleFields =
+        vars.tailChanges && theirsRule && baseRuleOccurrence
+          ? differingEventFields(theirsRule, vars.tailChanges, baseRuleOccurrence)
+          : null;
       // Der Zähler begrenzt **nur** diese stille Wiederholung, nicht den Tap
       // auf „Deine Fassung speichern": Ohne ihn liefe `speichern → Konflikt →
       // kein Feld weicht ab → speichern` beliebig oft, solange ein zweiter
@@ -546,20 +563,46 @@ export function EventEditScreen() {
       // Roundtrip, ohne dass der Nutzer je etwas sähe. Nach dem Limit fällt
       // der Ablauf in den Dialog darunter, der dann ohne Vergleichszeilen
       // erscheint (es weicht ja nichts ab) — sichtbar statt endlos.
-      if (theirs && theirsSide && baseSide && fields.length === 0) {
+      if (
+        theirs &&
+        theirsSide &&
+        baseSide &&
+        fields.length === 0 &&
+        (!vars.tailChanges || ruleFields?.length === 0)
+      ) {
         if (autoRetries < MAX_CONFLICT_AUTO_RETRIES) {
           save({ ...vars, baseVersion: theirs.version }, autoRetries + 1);
           return;
         }
       }
 
-      const mineSource = {
-        title: vars.changes.title,
-        startAt: new Date(vars.changes.start_at),
-        endAt: new Date(vars.changes.end_at),
-        location: vars.changes.location,
-        description: vars.changes.description,
-      };
+      const sourceOf = (changes: EventChanges) => ({
+        title: changes.title,
+        startAt: new Date(changes.start_at),
+        endAt: new Date(changes.end_at),
+        location: changes.location,
+        description: changes.description,
+      });
+      const mineSource = sourceOf(vars.changes);
+
+      // Die Regel-Zeilen unter Nr. 7: fremde Serie gegen `tailChanges`, nur für
+      // Felder, die die Occurrence-Seite nicht schon zeigt. Eine Regel führt
+      // `tailChanges` nicht mit, `recurrence` kommt hier also nicht vor.
+      const tailSource = vars.tailChanges ? sourceOf(vars.tailChanges) : null;
+      const ruleRows =
+        theirsRule && tailSource && ruleFields
+          ? ruleFields.flatMap((field) =>
+              field === "recurrence" || fields.includes(field)
+                ? []
+                : [
+                    {
+                      label: t(FIELD_LABEL_KEY[field]),
+                      theirs: `${t("conflict.theirs")}: ${formatField(field, theirsRule)}`,
+                      mine: `${t("conflict.mine")}: ${formatField(field, tailSource)}`,
+                    },
+                  ],
+            )
+          : [];
 
       // Die eigene Regel-Seite, gelesen von beiden Zweigen unten. `startAt`
       // ist `recurrenceAnchor` (oben im Screen), nicht `vars.changes.start_at`:
@@ -602,33 +645,35 @@ export function EventEditScreen() {
         rows:
           theirsSide === null
             ? rowsWithoutOccurrence
-            : fields.flatMap((field) => {
-                if (field !== "recurrence") {
-                  return [
+            : fields
+                .flatMap((field) => {
+                  if (field !== "recurrence") {
+                    return [
+                      {
+                        label: t(FIELD_LABEL_KEY[field]),
+                        theirs: `${t("conflict.theirs")}: ${formatField(field, theirsSide)}`,
+                        mine: `${t("conflict.mine")}: ${formatField(field, mineSource)}`,
+                      },
+                    ];
+                  }
+                  // `differingEventFields` meldet die Regel nur, wenn dieser
+                  // Schreibvorgang eine mitführt — der leere Zweig ist für den
+                  // Compiler da, nicht für einen Laufzeitfall.
+                  if (!mineRuleSide) return [];
+                  // Anker wie im Zweig ohne `theirs`, nicht `theirs.startAt`:
+                  // Das ist der per Override aufgelöste Start und läge bei einer
+                  // verschobenen Occurrence neben dem Wochentag der Regel.
+                  return recurrenceConflictRows(
                     {
-                      label: t(FIELD_LABEL_KEY[field]),
-                      theirs: `${t("conflict.theirs")}: ${formatField(field, theirsSide)}`,
-                      mine: `${t("conflict.mine")}: ${formatField(field, mineSource)}`,
+                      rrule: theirsSide.rrule,
+                      startAt: ruleAnchor(row, expanded),
+                      timezone: theirsSide.timezone,
                     },
-                  ];
-                }
-                // `differingEventFields` meldet die Regel nur, wenn dieser
-                // Schreibvorgang eine mitführt — der leere Zweig ist für den
-                // Compiler da, nicht für einen Laufzeitfall.
-                if (!mineRuleSide) return [];
-                // Anker wie im Zweig ohne `theirs`, nicht `theirs.startAt`:
-                // Das ist der per Override aufgelöste Start und läge bei einer
-                // verschobenen Occurrence neben dem Wochentag der Regel.
-                return recurrenceConflictRows(
-                  {
-                    rrule: theirsSide.rrule,
-                    startAt: ruleAnchor(row, expanded),
-                    timezone: theirsSide.timezone,
-                  },
-                  mineRuleSide,
-                  t,
-                );
-              }),
+                    mineRuleSide,
+                    t,
+                  );
+                })
+                .concat(ruleRows),
         keepMineLabel: t("conflict.keepMine"),
         keepTheirsLabel: t("conflict.keepTheirs"),
         onKeepMine: () => {
