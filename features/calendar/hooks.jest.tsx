@@ -449,6 +449,25 @@ describe("Kalender-Mutationen: Overlay bis zur bestätigten Serverprojektion", (
       },
     );
 
+    it("Alle mit tailChanges: der update-Eintrag trägt sie nicht", async () => {
+      // `tailChanges` gilt nur unter „dieser und folgende“; ein Eintrag mit ihnen
+      // ließe das Overlay Folgetermine mit den Serienwerten malen.
+      const master = row();
+      const { mutations } = await renderMonths([master]);
+      jest.mocked(fetchEventById).mockResolvedValue(master);
+      jest.mocked(fetchEventsInRange).mockResolvedValue([master]);
+
+      const save = await startSave(
+        mutations,
+        seriesVars(master, { tailChanges: seriesVars(master).changes }),
+      );
+
+      const [entry] = entries();
+      expect(entry!.kind).toBe("update");
+      expect(entry).not.toHaveProperty("tailChanges");
+      await save.finish();
+    });
+
     it("Fall 9: Server lehnt ab, Eintrag weg, der Monat zeigt den alten Satz", async () => {
       const master = row();
       const { queryClient, mutations } = await renderMonths([master]);

@@ -186,8 +186,8 @@ export function ruleAnchor(
  *
  * Hat die andere Seite die Regel-Spalten nicht geändert, bleibt in der Praxis
  * nur der erste Grund für das fehlende `theirs`: Sie hat genau diese
- * Occurrence abgesagt. Ein Randfall bleibt: „dieser und folgende" am ersten
- * Termin schreibt die Änderungen wörtlich (`updateMaster` ohne
+ * Occurrence abgesagt. Ein Randfall bleibt: „dieser und folgende" ohne Override am
+ * ersten Termin schreibt die Änderungen wörtlich (`updateMaster` ohne
  * `anchoredChanges`), eine Datumsänderung verschiebt dann den Serienanker
  * und kann die Schlüssel verschieben, ohne dass sich eine Regel-Spalte
  * ändert.

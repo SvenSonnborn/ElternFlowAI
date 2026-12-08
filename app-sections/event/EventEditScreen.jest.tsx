@@ -1130,6 +1130,30 @@ describe("EventEditScreen: dieser und folgende auf einer Occurrence mit Override
     ]);
   });
 
+  it("Feld auf beiden Seiten abweichend: genau eine Zeile, die der Occurrence", async () => {
+    // Der Nutzer setzt den Ort auf „Raum 5“, die andere Seite auf „Raum 9“: Occurrence-
+    // und Serien-Seite weichen im selben Feld ab. ADR-070 und TODO.md halten fest, dass
+    // nur die Zeile der Occurrence-Seite erscheint.
+    mockUpdateEvent.mockRejectedValueOnce(
+      new EventConflictError({
+        ...klavier,
+        location: "Raum 9",
+        updated_at: "2026-10-01T09:00:00.000Z",
+      }),
+    );
+    await pressSaveOn("2026-06-22", "forward", setLocation);
+
+    await waitFor(() => expect(useConflictStore.getState().queue).toHaveLength(1));
+    const { rows } = useConflictStore.getState().queue[0]!;
+    expect(rows).toEqual([
+      {
+        label: i18n.t("cal.edit.fieldLocation"),
+        theirs: `${i18n.t("conflict.theirs")}: Raum 9`,
+        mine: `${i18n.t("conflict.mine")}: Raum 5`,
+      },
+    ]);
+  });
+
   it("fremde Änderung ohne Inhaltsabweichung: stilles Nachspeichern mit denselben tailChanges", async () => {
     const theirs = { ...klavier, updated_at: "2026-10-01T09:00:00.000Z" };
     mockUpdateEvent.mockRejectedValueOnce(new EventConflictError(theirs));

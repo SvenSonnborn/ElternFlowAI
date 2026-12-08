@@ -328,7 +328,10 @@ export function useUpdateEvent() {
         occurrenceKey: vars.occurrenceKey,
         scope: vars.scope,
         changes: vars.changes,
-        ...(vars.tailChanges ? { tailChanges: vars.tailChanges } : {}),
+        // Wie das Schreib-Gate in `applyEditScope`: nur „dieser und folgende“.
+        ...(vars.tailChanges && vars.scope === "forward" && vars.isRecurring
+          ? { tailChanges: vars.tailChanges }
+          : {}),
       };
       return { id: add(payload), payload };
     },

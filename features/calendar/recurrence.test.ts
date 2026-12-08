@@ -1115,6 +1115,50 @@ describe("applyEditScope — dieser und folgende auf einer Occurrence mit Overri
     expect(ops.modifyOccurrence).toHaveBeenCalledWith("evt-1", "2026-06-22", later);
   });
 
+  test("tailChanges mit anderer Startzeit: die neue Serie startet in deren Wandzeit", async () => {
+    // Master 16:00 Berlin, `tailChanges` schiebt auf 17:00 (15:00Z im Sommer).
+    const ops = await run(klavier(), "2026-06-22", {
+      tailChanges: {
+        ...tailChanges,
+        start_at: "2026-06-22T15:00:00.000Z",
+        end_at: "2026-06-22T16:00:00.000Z",
+      },
+    });
+    expect(ops.insertSplitEvent).toHaveBeenCalledWith(
+      klavier(),
+      expect.objectContaining({
+        start_at: "2026-06-29T15:00:00.000Z",
+        end_at: "2026-06-29T16:00:00.000Z",
+      }),
+      6,
+    );
+  });
+
+  test("Until-Serie, letzte Occurrence: keine neue Serie, Ende am Tag der Occurrence, höchstens drei Schritte", async () => {
+    const master = klavier({ rrule_count: null, rrule_until: "2026-08-03T21:59:59.999Z" });
+    const { ops, steps } = createRecordingEventOps({
+      eventId: "evt-1",
+      occurrenceKey: "2026-08-03",
+    });
+    await applyEditScope({
+      ops,
+      scope: "forward",
+      eventId: "evt-1",
+      occurrenceKey: "2026-08-03",
+      isRecurring: true,
+      master,
+      changes,
+      tailChanges,
+    });
+    const names = steps.map((s) => s.op);
+    expect(names).not.toContain("insert_split_event");
+    expect(names).toContain("modify_occurrence");
+    expect(steps.length).toBeLessThanOrEqual(3);
+    // Das Ende bleibt der Tag der Occurrence (Berlin, Sommerzeit).
+    const until = steps.find((s) => s.op === "set_rrule_until");
+    if (until) expect(JSON.stringify(until)).toContain("2026-08-03T21:59:59.999Z");
+  });
+
   test("über createRecordingEventOps: höchstens vier Schritte", async () => {
     const { ops, steps } = createRecordingEventOps({
       eventId: "evt-1",

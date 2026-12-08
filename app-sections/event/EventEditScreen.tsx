@@ -586,8 +586,8 @@ export function EventEditScreen() {
       const mineSource = sourceOf(vars.changes);
 
       // Die Regel-Zeilen unter Nr. 7: fremde Serie gegen `tailChanges`, nur für
-      // Felder, die die Occurrence-Seite nicht schon zeigt. Eine Regel führt
-      // `tailChanges` nicht mit, `recurrence` kommt hier also nicht vor.
+      // Felder, die die Occurrence-Seite nicht schon zeigt.
+      // `tailChanges` führt keine Regel mit, `recurrence` kommt hier also nicht vor.
       const tailSource = vars.tailChanges ? sourceOf(vars.tailChanges) : null;
       const ruleRows =
         theirsRule && tailSource && ruleFields
@@ -806,6 +806,9 @@ export function EventEditScreen() {
     let changes = formChanges;
     let tailChanges: EventChanges | undefined;
     const rule = initial.ruleOccurrence;
+    // Eine Exception-Occurrence hat immer `ruleOccurrence`: `movedExceptionOccurrences`
+    // blendet Exceptions aus, deren Schlüssel die Regel nicht erzeugt. Fehlte sie
+    // doch, fiele „dieser und folgende“ still auf den alten Vorwärtspfad zurück.
     if (
       isRecurring &&
       rule &&
