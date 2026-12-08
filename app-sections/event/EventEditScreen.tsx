@@ -6,6 +6,8 @@ import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import type { EventChanges } from "@/features/calendar/recurrence";
+
 import {
   DateTimePickerSheet,
   Field,
@@ -751,12 +753,22 @@ export function EventEditScreen() {
     // Formular, sonst zählte schon das Schnappen eines ganztägigen Termins als
     // Änderung. Hier und nicht später: Retry, stilles Nachspeichern und „Deine
     // Fassung speichern" schicken `{ ...vars }` weiter.
+    // „Dieser und folgende" auf einem Override (Spec 2026-12-08, Nr. 7): Die
+    // Occurrence bleibt wörtlich das Formular (`changes`, sie behält ihren
+    // Override samt Änderungen), die neue Serie folgt derselben Regel wie unter
+    // „Alle" (`tailChanges`): nur Geändertes gilt, der Rest kommt aus der Serie,
+    // nicht aus dem Override.
     let changes = formChanges;
+    let tailChanges: EventChanges | undefined;
     const rule = initial.ruleOccurrence;
-    if (scope === "all" && isRecurring && rule) {
+    if (
+      isRecurring &&
+      rule &&
+      (scope === "all" || (scope === "forward" && initial.occurrence.isException))
+    ) {
       const openedRange = { startAt: initial.startAt, endAt: initial.endAt };
       const opened = allDay ? toAllDayRange(openedRange, initial.occurrence.timezone) : openedRange;
-      changes = seriesChanges({
+      const forSeries = seriesChanges({
         form: formChanges,
         opened: {
           title: initial.title.trim(),
@@ -773,8 +785,10 @@ export function EventEditScreen() {
           description: rule.description,
         },
         timeZone: initial.occurrence.timezone,
-        literal: recurrenceChanges?.rrule_freq === null,
+        literal: scope === "all" && recurrenceChanges?.rrule_freq === null,
       });
+      if (scope === "all") changes = forSeries;
+      else tailChanges = forSeries;
     }
     const vars = {
       scope,
@@ -787,6 +801,7 @@ export function EventEditScreen() {
       // dort oben.
       timezone: initial.occurrence.timezone,
       changes,
+      ...(tailChanges && { tailChanges }),
       recurrence: recurrenceChanges,
       baseVersion,
       // Eine Kennung für diese Absicht. „Erneut versuchen", das stille

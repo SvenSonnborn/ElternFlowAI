@@ -1021,3 +1021,83 @@ describe("EventEditScreen: Konflikt an einem fremd verschobenen Einzeltermin", (
     expect(start?.theirs).toContain("Fr., 2. Okt. 2026, 12:00");
   });
 });
+
+describe("EventEditScreen: dieser und folgende auf einer Occurrence mit Override", () => {
+  beforeEach(() => {
+    mockUpdateEvent.mockReset();
+    mockUpdateEvent.mockResolvedValue(undefined);
+    mockPickScope.mockReset();
+    mockNavState = stackedOverDetail();
+    useConflictStore.setState({ queue: [] });
+  });
+
+  /** Öffnet `klavier` an `occ`, wählt `scope`; `edit` ändert das Formular, dann wird gespeichert. */
+  async function saveOn(occ: string, scope: EditScope, edit: () => Promise<void>) {
+    mockSearchParams = { id: "e1", occ };
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(calendarKeys.one("e1"), klavier);
+    await renderScreen(<EventEditScreen />, { queryClient });
+    await edit();
+    mockPickScope.mockResolvedValue(scope);
+    await fireEvent.press(screen.getByRole("button", { name: i18n.t("cal.edit.save") }));
+    await waitFor(() => expect(mockUpdateEvent).toHaveBeenCalledTimes(1));
+    return savedVars() as SaveVars & { tailChanges?: EventChanges };
+  }
+
+  const setLocation = () =>
+    fireEvent.changeText(screen.getByLabelText(i18n.t("cal.edit.fieldLocation")), "Raum 5");
+
+  it("nur Ort geändert: Occurrence behält Override, Serie bekommt nur den Ort", async () => {
+    const vars = await saveOn("2026-06-22", "forward", setLocation);
+
+    expect(vars.changes).toMatchObject({
+      title: "Musikschule Raum 2",
+      start_at: "2026-06-23T16:00:00.000Z",
+      location: "Raum 5",
+    });
+    expect(vars.tailChanges).toMatchObject({
+      title: "Musikschule",
+      start_at: "2026-06-22T14:00:00.000Z",
+      end_at: "2026-06-22T15:00:00.000Z",
+      location: "Raum 5",
+    });
+  });
+
+  it("Uhrzeit geändert: Serie bekommt die neue Wandzeit am Regel-Tag", async () => {
+    const vars = await saveOn("2026-06-22", "forward", async () => {
+      // 18:30 Berlin am Tag des Overrides (23.06.).
+      await fireEvent.press(
+        screen.getByRole("button", { name: new RegExp(`^${i18n.t("cal.edit.fieldStart")},`) }),
+      );
+      await act(() => {
+        mockPickerProps?.onPick(new Date("2026-06-23T16:30:00.000Z"));
+      });
+    });
+
+    expect(vars.tailChanges?.start_at).toBe("2026-06-22T16:30:00.000Z");
+    expect(vars.tailChanges?.title).toBe("Musikschule");
+  });
+
+  it("reines Datum geändert: gilt nur für die Occurrence", async () => {
+    const vars = await saveOn("2026-06-22", "forward", async () => {
+      const label = i18n.t("cal.edit.fieldStartDate").replace(/[()]/g, "\\$&");
+      await fireEvent.press(screen.getByRole("button", { name: new RegExp(`^${label},`) }));
+      await act(() => {
+        mockPickerProps?.onPick(new Date("2026-06-25T16:00:00.000Z"));
+      });
+    });
+
+    expect(vars.changes.start_at.startsWith("2026-06-25")).toBe(true);
+    expect(vars.tailChanges?.start_at).toBe("2026-06-22T14:00:00.000Z");
+  });
+
+  it("Occurrence ohne Override: kein tailChanges", async () => {
+    const vars = await saveOn("2026-06-29", "forward", setLocation);
+    expect(vars.tailChanges).toBeUndefined();
+  });
+
+  it("„Nur diesen“ auf dem Override: kein tailChanges", async () => {
+    const vars = await saveOn("2026-06-22", "this", setLocation);
+    expect(vars.tailChanges).toBeUndefined();
+  });
+});
