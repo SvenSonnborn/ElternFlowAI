@@ -251,16 +251,16 @@ Grenze. Getestet wird die Datenbankseite gegen eine lokale Supabase
 
 „Dieser und folgende“ auf einer Occurrence mit Override lässt diese Occurrence in der alten Serie
 stehen: Die Serie endet an ihrem Tag, die neue beginnt am nächsten Regel-Termin
-(`nextOccurrenceAfter`) mit den Serienwerten aus `tailChanges`, nicht mit dem Override. Das Overlay
-zeigt denselben Stand, und `showConflict` in
-[EventEditScreen.tsx](../app-sections/event/EventEditScreen.tsx) vergleicht bei gesetztem
-`tailChanges` auch die fremde Serie. Warum: [ADR-070](./decision-log.md).
+(`nextOccurrenceAfter`) mit den Serienwerten aus `tailChanges`, nicht mit dem Override.
+`showConflict` in [EventEditScreen.tsx](../app-sections/event/EventEditScreen.tsx) vergleicht bei
+gesetztem `tailChanges` auch die fremde Serie. Warum: [ADR-070](./decision-log.md).
 
 Die Anzeige wartet nicht auf den Server: Ein Overlay über den Range-Queries (`visibleOccurrences` in
 [optimisticEvents.ts](../features/calendar/optimisticEvents.ts)) legt Einträge der Arten `create`,
 `update`, `series` und `delete` über die expandierten Occurrences. Ein Eintrag lebt, bis die
 bestätigte Serverprojektion jeder Ansicht ihn überholt hat, nicht bis zum ersten Refetch
-([ADR-051](./decision-log.md)). Wo ein Patch der Occurrences nicht reicht, ersetzt `series` die
+([ADR-051](./decision-log.md)). Bei „dieser und folgende“ auf einem Override zeigt es denselben Stand
+wie der Schreibpfad. Wo ein Patch der Occurrences nicht reicht, ersetzt `series` die
 ganze Serie durch eine vorausgerechnete Masterzeile (`projectSeries` in
 [seriesProjection.ts](../features/calendar/seriesProjection.ts)); warum das Overlay die
 Occurrence-Ebene modelliert, steht in [ADR-027](./decision-log.md), warum die Serie ersetzt wird,
