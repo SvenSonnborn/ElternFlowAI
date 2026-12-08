@@ -1,29 +1,45 @@
 import { router } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { View } from "react-native";
 
-import { Field, RadioGroup, SelectionPressable } from "@/app-sections/shared";
-import { touchTarget } from "@/design-system";
-import { useTheme } from "@/design-system/ThemeProvider";
-import { Button, Text } from "@/design-system/ui";
+import { Button } from "@/design-system/ui";
 import {
-  AVATAR_COLOR_NAMES,
   AVATAR_COLORS,
   clearPendingInviteToken,
   deriveShort,
   mapAuthError,
-  NAME_MAX_LENGTH,
   useAcceptInvitation,
   useCreateFamily,
+  useCurrentParent,
   usePendingInviteStore,
 } from "@/features/auth";
 
 import { OnboardingShell } from "./OnboardingShell";
+import { Step2Edit } from "./Step2Edit";
+import { Step2Fields } from "./Step2Fields";
 
+/**
+ * Onboarding-Schritt 2: Wer schon eine Eltern-Zeile hat, bearbeitet
+ * (`Step2Edit`), alle anderen gründen eine Familie oder treten per Einladung
+ * bei. Die Auswahl fällt bei jedem Render, nicht einmal beim Mount, weil
+ * Schritt 2 im Stack hinter Schritt 3 gemountet bleibt: Nach dem Gründen
+ * schaltet dieselbe Instanz auf die Bearbeitung um, und wer zurückkommt, legt
+ * keine zweite Familie an.
+ *
+ * Die Eltern-Zeile schlägt einen gemerkten Einladungstoken (Spec
+ * 2026-12-08-entscheidungsrunde, Nr. 2, „Eltern-Zeile und neuer Link
+ * zugleich"): Ein Beitritt scheiterte ohnehin mit 23505.
+ */
 export function Step2FamilyAndName() {
+  const parent = useCurrentParent();
+  // `AuthGate` lädt die Eltern-Zeile, bevor es das Onboarding zeigt. Ein
+  // „lädt noch" fällt deshalb aufs Gründen-Formular und schaltet um, sobald
+  // die Zeile da ist.
+  return parent.data ? <Step2Edit parent={parent.data} /> : <Step2Create />;
+}
+
+function Step2Create() {
   const { t } = useTranslation();
-  const { theme } = useTheme();
   const createFamily = useCreateFamily();
   const acceptInvitation = useAcceptInvitation();
 
@@ -96,91 +112,14 @@ export function Step2FamilyAndName() {
         />
       }
     >
-      <Text variant="h2" tone="ink" style={{ marginTop: 12 }}>
-        {t("onb.s2.title")}
-      </Text>
-      <Text variant="body" tone="inkSecondary" style={{ marginTop: 8 }}>
-        {t("onb.s2.sub")}
-      </Text>
-
-      {errorKey ? (
-        <View
-          className="mt-4 rounded-xl border border-danger bg-danger-soft p-3"
-          accessibilityRole="alert"
-        >
-          <Text variant="body" tone="danger">
-            {t(errorKey)}
-          </Text>
-        </View>
-      ) : null}
-
-      <View style={{ gap: 16, marginTop: 24 }}>
-        {!isInvitePath ? (
-          <Field
-            label={t("onb.s2.familyField")}
-            iconName="users"
-            value={familyName}
-            onChangeText={setFamilyName}
-            placeholder={t("onb.s2.familyPlaceholder")}
-            maxLength={NAME_MAX_LENGTH}
-          />
-        ) : null}
-        <Field
-          label={t("onb.s2.parentName.label")}
-          iconName="user"
-          value={parentName}
-          onChangeText={setParentName}
-          placeholder={t("onb.s2.parentName.placeholder")}
-          maxLength={NAME_MAX_LENGTH}
-        />
-        <View>
-          <Text
-            variant="caption"
-            tone="inkSecondary"
-            style={{ textTransform: "uppercase", fontWeight: "700", letterSpacing: 1.2 }}
-          >
-            {t("onb.s2.color.label")}
-          </Text>
-          <RadioGroup
-            accessibilityLabel={t("onb.s2.color.label")}
-            // 44er-Boxen Kante an Kante; die Reihe bricht im 44er-Raster um.
-            style={{ flexDirection: "row", flexWrap: "wrap", marginTop: 4 }}
-          >
-            {AVATAR_COLORS.map((c) => (
-              <SelectionPressable
-                key={c}
-                onPress={() => setColor(c)}
-                accessibilityRole="radio"
-                accessibilityLabel={t(AVATAR_COLOR_NAMES[c])}
-                accessibilityHint={t("parent.colorOption")}
-                aria-checked={color === c}
-                className="items-center justify-center"
-                style={{ width: touchTarget.min, height: touchTarget.min }}
-              >
-                <View
-                  style={{
-                    width: 36,
-                    height: 36,
-                    borderRadius: 18,
-                    backgroundColor: c,
-                    borderWidth: 3,
-                    borderColor: color === c ? theme.ink : "transparent",
-                  }}
-                />
-              </SelectionPressable>
-            ))}
-          </RadioGroup>
-        </View>
-      </View>
-
-      <View className="mt-6 rounded-2xl border border-line bg-card-subtle p-4">
-        <Text variant="bodyEmph" tone="ink">
-          {t("onb.s2.privacy.title")}
-        </Text>
-        <Text variant="caption" tone="inkSecondary" style={{ marginTop: 4 }}>
-          {t("onb.s2.privacy.sub")}
-        </Text>
-      </View>
+      <Step2Fields
+        errorKey={errorKey}
+        family={isInvitePath ? null : { value: familyName, onChange: setFamilyName }}
+        parentName={parentName}
+        onParentName={setParentName}
+        color={color}
+        onColor={setColor}
+      />
     </OnboardingShell>
   );
 }
