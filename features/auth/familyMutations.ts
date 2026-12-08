@@ -220,10 +220,10 @@ export function useUpdateParent() {
 }
 
 /**
- * Renames the family — the one `families` column a client may write, through
- * the "families: update own" policy.
+ * Renames the family through the "families: update own" policy.
  *
- * Only `name` goes out: `updated_at` is stamped by the table's trigger, and the
+ * Only `name` goes out. The policy limits the row, not the columns; `settings`
+ * is client-writable too. `updated_at` is stamped by the table's trigger, and the
  * DB constraint `families_name_length` (non-blank, at most 50 characters) is
  * mirrored client-side by `NAME_MAX_LENGTH` and the minimum-length check, so
  * the form rejects before a round trip. First caller: onboarding step 2 when
