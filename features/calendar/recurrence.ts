@@ -304,9 +304,9 @@ export function anchorChangesToDate(
  * schneidet die Serie an `occurrenceKey`; trägt die Occurrence einen Override
  * (`tailChanges` gesetzt, Spec 2026-12-08, Nr. 7), endet die alte Serie *mit*
  * ihr, die neue beginnt am nächsten Regel-Termin (`nextOccurrenceAfter`), und
- * die Occurrence behält ihren wörtlichen Override per `modifyOccurrence`. Das
+ * die Occurrence behält ihren Override samt Formularänderungen per `modifyOccurrence`. Das
  * sind höchstens vier Schritte, und es gibt keine `updateMaster`-Abkürzung für
- * die erste Occurrence: Der Master bliebe sonst ohne Schnitt zurück.
+ * die erste Occurrence: Der Override flösse sonst in die ganze Serie.
  */
 export async function applyEditScope(args: ApplyEditScopeArgs): Promise<void> {
   const { ops, scope, eventId, occurrenceKey, isRecurring, master, changes, recurrence } = args;

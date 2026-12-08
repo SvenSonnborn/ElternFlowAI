@@ -490,14 +490,17 @@ describe("visibleOccurrences mit dem echten expandEvents", () => {
     location: "Raum 5",
     description: null,
   });
-  const forwardOnOverride = (edited: EventChanges): OptimisticEvent => ({
+  const forwardOnOverride = (
+    edited: EventChanges,
+    tail: EventChanges = tailChanges,
+  ): OptimisticEvent => ({
     id: "o1",
     kind: "update",
     eventId: "e9",
     occurrenceKey: "2026-06-22",
     scope: "forward",
     changes: edited,
-    tailChanges,
+    tailChanges: tail,
     savedAt: null,
   });
   const at = (occurrences: CalendarOccurrence[], key: string) =>
@@ -514,6 +517,38 @@ describe("visibleOccurrences mit dem echten expandEvents", () => {
     expect(at(out, "2026-06-29").location).toBe("Raum 5");
     expect(at(out, "2026-06-29").startAt.toISOString()).toBe("2026-06-29T14:00:00.000Z");
     expect(at(out, "2026-06-15")).toBe(at(summer, "2026-06-15"));
+  });
+
+  test("forward mit tailChanges: eine spätere Occurrence mit Titel-Override zeigt die Serienwerte", () => {
+    const withLaterOverride = row({
+      ...klavier,
+      event_exceptions: [
+        ...(klavier.event_exceptions ?? []),
+        {
+          id: "ex-2026-07-06",
+          event_id: "e9",
+          occurrence_date: "2026-07-06",
+          action: "modified",
+          override: { title: "Musikschule Konzert" },
+          created_at: "2026-06-01T00:00:00.000Z",
+          updated_at: "2026-06-02T00:00:00.000Z",
+        },
+      ],
+    });
+    const expanded = expandEvents(
+      [withLaterOverride],
+      new Date("2026-06-01T00:00:00"),
+      new Date("2026-07-31T00:00:00"),
+      theme,
+    );
+    expect(at(expanded, "2026-07-06").title).toBe("Musikschule Konzert");
+
+    const out = overlay(expanded, [
+      forwardOnOverride(override, { ...tailChanges, title: "Klavier neu" }),
+    ]);
+
+    expect(at(out, "2026-07-06").title).toBe("Klavier neu");
+    expect(at(out, "2026-06-22").title).toBe("Musikschule Raum 2");
   });
 
   test("Override hinter dem nächsten Regel-Tag: Anzeige folgt dem Schlüssel", () => {

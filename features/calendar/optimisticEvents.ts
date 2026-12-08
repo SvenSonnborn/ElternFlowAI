@@ -245,8 +245,8 @@ export interface OptimisticUpdate {
   scope: EditScope;
   changes: EventChanges;
   /**
-   * Aus `UpdateEventVars.tailChanges`, nur gesetzt, wenn der Aufrufer sie
-   * schickt (Spec 2026-12-08, Nr. 7). Dann schreibt der Server die
+   * Aus `UpdateEventVars.tailChanges`, nur gesetzt unter `scope: "forward"`
+   * einer Serie, wie das Schreib-Gate in `applyEditScope` (Spec 2026-12-08, Nr. 7). Dann schreibt der Server die
    * Folgetermine aus diesen Werten und die Occurrence am Schlüssel wörtlich
    * aus `changes`; `visibleOccurrences` zeigt beides genauso, damit die
    * Anzeige nichts anderes zeigt, als gespeichert wird.
