@@ -54,11 +54,15 @@ function Step2Create() {
   const parentOk = parentName.trim().length >= 2;
   const pending = createFamily.isPending || acceptInvitation.isPending;
   const canSubmit = inviteChecked && familyOk && parentOk && !pending;
-  const errorKey = createFamily.error
-    ? mapAuthError(createFamily.error)
-    : acceptInvitation.error
-      ? mapAuthError(acceptInvitation.error)
-      : null;
+  // Beim Beitritt zählt nur ein Fehler zum aktuellen Token: Kommt ein neuer
+  // Link, verschwindet die alte Meldung. Beim Gründen bleibt der Beitrittsfehler
+  // stehen, damit „Link abgelaufen" nach dem Umschalten sichtbar bleibt.
+  const error = isInvitePath
+    ? acceptInvitation.variables?.token === inviteToken
+      ? acceptInvitation.error
+      : null
+    : (createFamily.error ?? acceptInvitation.error);
+  const errorKey = error ? mapAuthError(error) : null;
 
   async function onSubmit() {
     if (!canSubmit) return;
@@ -72,6 +76,8 @@ function Step2Create() {
           color,
         });
       } else {
+        // Die Link-Meldung geht mit dem neuen Versuch.
+        acceptInvitation.reset();
         await createFamily.mutateAsync({
           familyName: familyName.trim(),
           parentName: parentName.trim(),
@@ -86,10 +92,17 @@ function Step2Create() {
       // Wechsel kurz auf „Familie gründen" um.
       if (isInvitePath) void clearPendingInviteToken(inviteToken);
     } catch (err) {
+      const key = mapAuthError(err);
       // If the user already belongs to a family (23505), the AuthGate would
       // route to /(tabs) on its next render anyway — make it explicit.
-      if (mapAuthError(err) === "auth.error.alreadyInFamily") {
+      if (key === "auth.error.alreadyInFamily") {
         router.replace("/(tabs)");
+      } else if (key === "auth.error.linkExpired" && isInvitePath) {
+        // Abgelaufen oder benutzt (22023): Token verwerfen, das Formular schaltet
+        // auf „Familie gründen" um, Name und Farbe bleiben. Der Server ist die
+        // eine Stelle, die über Ablauf entscheidet — kein Vorab-Check beim
+        // Merken (Spec 2026-12-08-entscheidungsrunde, Nr. 3).
+        void clearPendingInviteToken(inviteToken);
       }
     }
   }
