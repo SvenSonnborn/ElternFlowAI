@@ -206,6 +206,29 @@ describe("applyOptimisticChanges · Serie mit Scope `all` über eine Zeitumstell
     expect(out.startAt.toISOString()).toBe("2026-10-27T17:00:00.000Z");
     expect(out.endAt.toISOString()).toBe("2026-10-27T18:00:00.000Z");
   });
+
+  test("die Dauer zählt in Wandzeit, wenn die bearbeitete Spanne die Umstellung überquert", () => {
+    // So, 05.04.2026, 01:00–04:00 Europe/Berlin (CEST, +2 h).
+    const displayed = occ({
+      occurrenceKey: "2026-04-05",
+      occurrenceDate: "2026-04-05",
+      startAt: new Date("2026-04-04T23:00:00.000Z"),
+      endAt: new Date("2026-04-05T02:00:00.000Z"),
+    });
+    // Gespeichert aus der Occurrence vom 29.03.: 01:00 CET bis 04:00 CEST —
+    // drei Wandzeit-, aber nur zwei absolute Stunden. Der Schreibpfad
+    // (`anchorChangesToDate`) speichert drei Wandzeitstunden.
+    const out = applyOptimisticChanges(
+      displayed,
+      "all",
+      changes({
+        start_at: "2026-03-29T00:00:00.000Z",
+        end_at: "2026-03-29T02:00:00.000Z",
+      }),
+    );
+    expect(out.startAt.toISOString()).toBe("2026-04-04T23:00:00.000Z");
+    expect(out.endAt.toISOString()).toBe("2026-04-05T02:00:00.000Z");
+  });
 });
 
 describe("applyOptimisticChanges · Serie mit Scope `this`", () => {

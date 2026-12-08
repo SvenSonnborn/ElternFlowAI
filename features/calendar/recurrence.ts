@@ -276,7 +276,8 @@ function anchoredChanges(master: EventRow, changes: EventChanges): EventChanges 
  * `timeZone`. Warum in Wandzeit und nicht absolut, steht an `anchoredChanges`.
  * `seriesChanges` (`app-sections/event/seriesChanges.ts`) verankert damit eine
  * geänderte Uhrzeit am Tag der Regel-Occurrence statt am Master (Spec
- * 2026-11-19, B5).
+ * 2026-11-19, B5). `applyOptimisticChanges` rechnet die Anzeige damit, damit
+ * sie dem Gespeicherten auch über eine Zeitumstellung hinweg gleicht.
  */
 export function anchorChangesToDate(
   dateSource: Date,
