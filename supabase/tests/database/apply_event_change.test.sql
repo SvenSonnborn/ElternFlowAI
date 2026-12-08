@@ -20,7 +20,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(147);
+select plan(151);
 
 -- ── Helfer ──────────────────────────────────────────────────────────────────
 
@@ -100,7 +100,7 @@ begin
 
   -- Serie mit rrule_count 10 (e3)
   perform pg_temp.clone_event('e3e3e3e3-0000-4000-8000-000000000001', ('e3e3e3e3-0000-4000-8000-1000000000' || n)::uuid)
-  from unnest(array['09','10']) as n;
+  from unnest(array['09','10','48']) as n;
 
   -- Fall 37: jede übernommene Spalte weicht vom Wert ab, den ein Insert ohne sie bekäme
   -- (Default oder null). child_id muss null sein (events_one_person_only); dass das Kind
@@ -124,6 +124,13 @@ begin
   select ('e2e2e2e2-0000-4000-8000-1000000000' || n)::uuid, d::date, 'cancelled', null, '2026-10-01T00:00:00Z'
   from unnest(array['06', '07', '17']) as n,
        unnest(array['2026-11-16', '2026-11-30']) as d;
+
+  -- Fall 48: je eine modified-Exception auf dem Schlüssel (17.11.) und dahinter (24.11.).
+  insert into public.event_exceptions (event_id, occurrence_date, action, override, updated_at) values
+    ('e3e3e3e3-0000-4000-8000-100000000048', '2026-11-17', 'modified',
+     '{"title":"Alt am Schlüssel"}', '2026-10-01T00:00:00Z'),
+    ('e3e3e3e3-0000-4000-8000-100000000048', '2026-11-24', 'modified',
+     '{"title":"Alt dahinter"}', '2026-10-01T00:00:00Z');
 
   -- Fall 46: zwei Erinnerungen, eine an alle, eine an B (nicht an den Aufrufer A). Die an
   -- B ist schon einmal verschickt, damit sich zeigt, dass `sent_at` nicht mitwandert.
@@ -561,6 +568,50 @@ select results_eq(
      group by s.id $$,
   $$ values (0::bigint) $$,
   '47 die neue Serie hat keine Erinnerungen'
+);
+
+-- 48 „Dieser und folgende" auf einer Occurrence mit Override (Spec 2026-12-08, Nr. 7):
+--    insert_split_event, set_rrule_count, delete_exceptions_from, modify_occurrence in einem
+--    Aufruf, alle mit demselben Schlüssel. Charakterisiert den vorhandenen Schreibpfad — der
+--    Test besteht ohne Migration, das ist seine Aussage. Serie ab 03.11. (consumed vor dem
+--    17.11. = 2): alte Serie behält 3, die neue bekommt 10 - 2 - 1 = 7.
+select is(
+  public.apply_event_change(
+    '0a000000-0000-4000-8000-000000000048', 'e3e3e3e3-0000-4000-8000-100000000048', '2026-11-17',
+    pg_temp.master_version('e3e3e3e3-0000-4000-8000-100000000048'),
+    pg_temp.exception_version('e3e3e3e3-0000-4000-8000-100000000048', '2026-11-17'),
+    '[{"op":"insert_split_event","changes":{"title":"Schulprojekt (Split 48)","start_at":"2026-11-24T07:00:00.000Z",
+       "end_at":"2026-11-24T08:00:00.000Z","location":null,"description":null},"rrule_count":7},
+      {"op":"set_rrule_count","count":3},
+      {"op":"delete_exceptions_from"},
+      {"op":"modify_occurrence","override":{"title":"Schulprojekt (verschoben)","start_at":"2026-11-18T09:00:00.000Z",
+       "end_at":"2026-11-18T10:00:00.000Z","location":null,"description":null}}]'),
+  'applied',
+  '48 vier Schritte mit demselben Schlüssel → applied'
+);
+
+select results_eq(
+  $$ select count(*) filter (where id = 'e3e3e3e3-0000-4000-8000-100000000048'),
+            count(*) filter (where title = 'Schulprojekt (Split 48)')
+     from public.events
+     where id = 'e3e3e3e3-0000-4000-8000-100000000048' or title = 'Schulprojekt (Split 48)' $$,
+  $$ values (1::bigint, 1::bigint) $$,
+  '48 genau zwei Termine: die alte Serie und die abgespaltene'
+);
+
+select results_eq(
+  $$ select (select rrule_count from public.events where id = 'e3e3e3e3-0000-4000-8000-100000000048'),
+            (select rrule_count from public.events where title = 'Schulprojekt (Split 48)') $$,
+  $$ values (3, 7) $$,
+  '48 die alte Serie endet mit der Occurrence (consumed + 1), die neue trägt den Rest'
+);
+
+select results_eq(
+  $$ select occurrence_date, action::text, override ->> 'title'
+     from public.event_exceptions where event_id = 'e3e3e3e3-0000-4000-8000-100000000048'
+       and occurrence_date >= '2026-11-17' $$,
+  $$ values ('2026-11-17'::date, 'modified'::text, 'Schulprojekt (verschoben)'::text) $$,
+  '48 die Exception dahinter ist weg, auf dem Schlüssel liegt genau ein modified mit dem neuen Override'
 );
 
 -- ── Konflikte (EF409) ───────────────────────────────────────────────────────
