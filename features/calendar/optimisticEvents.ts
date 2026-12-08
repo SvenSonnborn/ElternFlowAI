@@ -10,7 +10,8 @@ import type { CalendarOccurrence } from "./types";
 
 import { hidesOccurrence } from "./pendingDeletes";
 import { calendarKeys } from "./queries";
-import { mergeDateAndTimeOfDay, zonedDateKey } from "./timezone";
+import { anchorChangesToDate } from "./recurrence";
+import { zonedDateKey } from "./timezone";
 
 /**
  * Das Occurrence-Overlay für optimistische Kalender-Änderungen.
@@ -178,18 +179,17 @@ export function applyOptimisticChanges(
   scope: EditScope,
   changes: EventChanges,
 ): CalendarOccurrence {
-  const newStart = new Date(changes.start_at);
-  const newEnd = new Date(changes.end_at);
-
   const viaException = occurrence.isRecurring && scope === "this";
   const literalTimes = !occurrence.isRecurring || viaException;
 
-  const startAt = literalTimes
-    ? newStart
-    : mergeDateAndTimeOfDay(occurrence.startAt, newStart, occurrence.timezone);
-  const endAt = literalTimes
-    ? newEnd
-    : new Date(startAt.getTime() + (newEnd.getTime() - newStart.getTime()));
+  // Dieselbe Verankerung wie im Schreibpfad, samt Wandzeit-Dauer — sonst
+  // weicht das Ende ab, sobald die bearbeitete Spanne eine Zeitumstellung
+  // überquert.
+  const { start_at, end_at } = literalTimes
+    ? changes
+    : anchorChangesToDate(occurrence.startAt, changes, occurrence.timezone);
+  const startAt = new Date(start_at);
+  const endAt = new Date(end_at);
 
   return {
     ...occurrence,
