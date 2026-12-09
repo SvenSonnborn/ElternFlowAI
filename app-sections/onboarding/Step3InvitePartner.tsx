@@ -8,6 +8,7 @@ import { Button, Text } from "@/design-system/ui";
 import { useCurrentParent, useInvitePartner } from "@/features/auth";
 
 import { OnboardingShell } from "./OnboardingShell";
+import { useStepLock } from "./useStepLock";
 
 export function Step3InvitePartner() {
   const { t } = useTranslation();
@@ -16,18 +17,26 @@ export function Step3InvitePartner() {
   const familyId = parent.data?.family_id;
   const invite = useInvitePartner(familyId);
 
+  const lock = useStepLock();
+
   const { errorKey } = invite;
 
   async function onSend() {
+    if (!lock.tryLock()) return;
     try {
-      if (await invite.send()) router.push("/(onboarding)/4");
+      if (await invite.send()) {
+        router.push("/(onboarding)/4");
+        return;
+      }
     } catch {
       /* error rendered below; Share.share rejects when the user dismisses,
          which we treat as a soft-skip — don't navigate. */
     }
+    lock.unlock();
   }
 
   function onLater() {
+    if (!lock.tryLock()) return;
     router.push("/(onboarding)/4");
   }
 
