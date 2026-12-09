@@ -2369,14 +2369,14 @@ Accepted. Setzt `fix/onboarding-doppeltippen` um, den Fund aus dem Branch zu [AD
 
 ### Context
 
-Ein schneller Doppeltipp auf „Weiter“ im Onboarding löste den Schreibvorgang zweimal aus: zwei Familien in Schritt 2, zwei Einladungen in Schritt 3, zwei Kinder in Schritt 4, zwei Navigationen in Schritt 5. `isPending` und `disabled` schlossen das nicht aus. Beide greifen erst mit dem nächsten Render, und der zweite Tap kommt vor ihm. Dazu gab es eine Lücke zwischen dem Ende der Mutation und dem Verlassen des Schritts. Dieselbe Lücke hatten die Einladungs-Aktionen im Familie-Tab.
+Ein schneller Doppeltipp auf „Weiter“ im Onboarding löste den Schreibvorgang zweimal aus: zwei Familien in Schritt 2, zwei Einladungen in Schritt 3, zwei Kinder in Schritt 4, zwei Navigationen in Schritt 5. `isPending` und `disabled` schlossen das nicht aus. Beide greifen erst mit dem nächsten Render, und der zweite Tap kommt vor ihm. Dazu gab es eine Lücke zwischen dem Ende der Mutation und dem Verlassen des Schritts. Im Familie-Tab, der keinen Schritt verlässt, löste ein Doppeltipp oder eine zweite Einladungs-Aktion, während die erste noch lief, eine Aktion zweimal aus.
 
 ### Decisions
 
 1. **Eine synchrone Sperre kommt zu `isPending` dazu, ersetzt es nicht.** `createSubmitLock` setzt den Zustand im selben Tick des ersten Taps. `isPending` bleibt für die Anzeige.
 2. **Im Onboarding gibt es eine Sperre pro Schritt (`useStepLock`), sie ist frei bei Bleiben und bei Fokus.** Bleibt der Nutzer im Schritt (Fehler, Validierung), öffnet sie sich sofort. Verlässt er ihn, öffnet sie erst die Rückkehr über `useFocusEffect`. Eine Zeitsperre gibt es nicht: Sie wäre für einen langsamen Schreibvorgang zu kurz und für einen schnellen Wiederholer zu lang. Die Ansätze und ihre Gründe stehen in der Spec.
 3. **Die Sperre von Schritt 2 lebt im Elternteil.** Die Formen Gründen, Beitreten und Bearbeiten ([ADR-069](#adr-069--onboarding-schritt-2-als-bearbeiten-formular-gründen-und-beitreten-liefern-die-eltern-zeile-abgelaufener-einladungslink-schaltet-auf-gründen-um-ruleset-bypass-bleibt-always-2026-12-08)) wechseln beim Schreiben, und eine Sperre in der Form ginge mit ihr unter.
-4. **Im Familie-Tab sperrt eine einzige Sperre alle Einladungs-Aktionen und öffnet erst mit dem Ende der Aktion.** Wer „Link teilen“ tippt, kann nicht gleichzeitig widerrufen. „Widerrufen“ sperrt vor dem Bestätigungsdialog und wartet auf `mutateAsync`, sonst wäre die Sperre mit dem Dialog schon wieder offen.
+4. **Im Familie-Tab sperrt eine einzige Sperre alle Einladungs-Aktionen und öffnet erst mit dem Ende der Aktion.** Wer „Erneut teilen“ tippt, kann nicht gleichzeitig widerrufen. „Widerrufen“ sperrt vor dem Bestätigungsdialog und wartet auf `mutateAsync`, sonst wäre die Sperre mit dem Dialog schon wieder offen. „Abbrechen“ im Dialog öffnet die Sperre wieder.
 5. **`createSubmitLock` liegt in `app-sections/shared`.** Es entstand für `EventCreateScreen` und `EventEditScreen` und wird jetzt von Onboarding und Familie-Tab benutzt.
 
 ### Consequences

@@ -68,6 +68,8 @@ aus dem Branch zu Nr. 2 und 3, ist gebaut ([ADR-071](./decision-log.md)).
   - `intolerances` wird nicht gelesen
 - [Einstellungen](./TODO.md#einstellungen-phase-1)
   - Design- und Sprachwahl überstehen keinen Neustart
+- [Weitere](./TODO.md#weitere-out-of-scope-items)
+  - Weitere Schreib-Knöpfe sperren nicht synchron
 
 ---
 
