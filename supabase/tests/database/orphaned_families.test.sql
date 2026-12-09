@@ -16,17 +16,18 @@
 --   Eltern-Zeilen P1–P5                       9b9b9b9b-0000-4000-8000-10000000000N   N = 1..5
 --     P1 und P2 in F1, P3 in F2, P4 und P5 in F3
 --   Daten von F1 (Kind, Rezept, Termin …)     9b9b9b9b-0000-4000-8000-2000000000NN
---   committete Wettlauf-Familien              9a9a9a9a-0000-4000-8000-f000000000NN   NN = 61, 62
+--   committete Wettlauf-Familien              9a9a9a9a-0000-4000-8000-f000000000NN   NN = 61, 62, 63
 --   committete auth-Nutzer                    9a9a9a9a-0000-4000-8000-0000000NNNMM   NN = Familie, MM = Mitglied
 --   committete Eltern-Zeilen                  9a9a9a9a-0000-4000-8000-1000000NNNMM
---     61: Mitglieder 01 und 02 · 62: Mitglied 01, 02 tritt im Wettlauf bei
+--     61: Mitglieder 01 und 02 · 62 und 63: Mitglied 01, 02 tritt im Wettlauf bei
+--   committete Einladung von 63               9a9a9a9a-0000-4000-8000-a00000000063
 
 begin;
 
 create extension if not exists pgtap with schema extensions;
 create extension if not exists dblink with schema extensions;
 
-select plan(11);
+select plan(13);
 
 -- ── Helfer ──────────────────────────────────────────────────────────────────
 
@@ -108,9 +109,14 @@ $$;
 -- committeten Stand. Rückgabe ist A's Befehlsstatus (`DELETE 1`), ein Fehler als
 -- „SQLSTATE Detail". Wartete A nicht, sagt die Rückgabe das, mit A's Status dahinter.
 --
+-- `p_b_after` ist ein zweiter Schritt von B, den B ausführt, während A schon an ihm wartet —
+-- wie accept_invitation, das erst die Einladung sperrt und danach die Eltern-Zeile einfügt.
+-- Scheitert er, meldet die Rückgabe B's SQLSTATE statt A's Status.
+--
 -- Wirft der Ablauf selbst, räumt der Handler auf, bevor er den Fehler weiterreicht: Danach
 -- ist die Testtransaktion abgebrochen, und das Aufräumen am Ende des Abschnitts liefe nicht mehr.
-create function pg_temp.race(p_b_user uuid, p_b_sql text, p_a_user uuid, p_a_sql text)
+create function pg_temp.race(p_b_user uuid, p_b_sql text, p_a_user uuid, p_a_sql text,
+                             p_b_after text default null)
 returns text
 language plpgsql
 as $$
@@ -121,6 +127,7 @@ declare
   v_deadline  timestamptz;
   v_result    text;
   v_detail    text;
+  v_b_error   text;
 begin
   begin
     perform extensions.dblink_connect('b', pg_temp.dsn());
@@ -147,6 +154,14 @@ begin
       perform pg_sleep(0.01);
     end loop;
 
+    if p_b_after is not null then
+      begin
+        perform extensions.dblink_exec('b', p_b_after);
+      exception when others then
+        v_b_error := sqlstate;
+      end;
+    end if;
+    -- Nach einem Fehler ist B's Transaktion abgebrochen; commit rollt sie dann zurück.
     perform extensions.dblink_exec('b', 'commit');
 
     begin
@@ -169,6 +184,9 @@ begin
   if not v_waited then
     return 'A hat nicht an der Sperre von B gewartet: ' || coalesce(v_result, 'null');
   end if;
+  if v_b_error is not null then
+    return 'B scheiterte im zweiten Schritt: ' || v_b_error;
+  end if;
   return v_result;
 end;
 $$;
@@ -184,17 +202,23 @@ begin
   perform pg_temp.committed($q$
     insert into auth.users (id) values
       ('9a9a9a9a-0000-4000-8000-000000006101'), ('9a9a9a9a-0000-4000-8000-000000006102'),
-      ('9a9a9a9a-0000-4000-8000-000000006201'), ('9a9a9a9a-0000-4000-8000-000000006202');
+      ('9a9a9a9a-0000-4000-8000-000000006201'), ('9a9a9a9a-0000-4000-8000-000000006202'),
+      ('9a9a9a9a-0000-4000-8000-000000006301'), ('9a9a9a9a-0000-4000-8000-000000006302');
     insert into public.families (id, name) values
       ('9a9a9a9a-0000-4000-8000-f00000000061', 'Wettlauf 61'),
-      ('9a9a9a9a-0000-4000-8000-f00000000062', 'Wettlauf 62');
+      ('9a9a9a9a-0000-4000-8000-f00000000062', 'Wettlauf 62'),
+      ('9a9a9a9a-0000-4000-8000-f00000000063', 'Wettlauf 63');
     insert into public.parents (id, auth_user_id, family_id, name, short, color) values
       ('9a9a9a9a-0000-4000-8000-100000006101', '9a9a9a9a-0000-4000-8000-000000006101',
        '9a9a9a9a-0000-4000-8000-f00000000061', 'Erste', 'ER', '#A78BFA'),
       ('9a9a9a9a-0000-4000-8000-100000006102', '9a9a9a9a-0000-4000-8000-000000006102',
        '9a9a9a9a-0000-4000-8000-f00000000061', 'Zweite', 'ZW', '#E8A56A'),
       ('9a9a9a9a-0000-4000-8000-100000006201', '9a9a9a9a-0000-4000-8000-000000006201',
-       '9a9a9a9a-0000-4000-8000-f00000000062', 'Einzige', 'EI', '#A78BFA');
+       '9a9a9a9a-0000-4000-8000-f00000000062', 'Einzige', 'EI', '#A78BFA'),
+      ('9a9a9a9a-0000-4000-8000-100000006301', '9a9a9a9a-0000-4000-8000-000000006301',
+       '9a9a9a9a-0000-4000-8000-f00000000063', 'Einzige', 'EI', '#A78BFA');
+    insert into public.family_invitations (family_id, token) values
+      ('9a9a9a9a-0000-4000-8000-f00000000063', '9a9a9a9a-0000-4000-8000-a00000000063');
   $q$);
 end;
 $$;
@@ -235,6 +259,34 @@ select results_eq(
   $$ select auth_user_id from public.parents where family_id = '9a9a9a9a-0000-4000-8000-f00000000062' $$,
   $$ values ('9a9a9a9a-0000-4000-8000-000000006202'::uuid) $$,
   '62 danach steht die Familie noch, mit genau der Zeile der Beigetretenen'
+);
+
+-- 63 Wie 62, aber in der Reihenfolge von accept_invitation: B sperrt erst die Einladung und fügt
+-- die Eltern-Zeile erst ein, während A schon wartet. Sperrte der Trigger zuerst die Familie,
+-- wartete A in der Kaskade auf die Einladung und B beim Einfügen auf die Familie: ein Deadlock,
+-- und eine der beiden Seiten scheiterte mit 40P01.
+select is(
+  pg_temp.race(
+    null,
+    $q$ do $d$ begin
+          perform 1 from public.family_invitations
+          where token = '9a9a9a9a-0000-4000-8000-a00000000063' for update;
+        end $d$ $q$,
+    '9a9a9a9a-0000-4000-8000-000000006301',
+    $q$ delete from public.parents where auth_user_id = '9a9a9a9a-0000-4000-8000-000000006301' $q$,
+    $q$ insert into public.parents (id, auth_user_id, family_id, name, short, color)
+        values ('9a9a9a9a-0000-4000-8000-100000006302', '9a9a9a9a-0000-4000-8000-000000006302',
+                '9a9a9a9a-0000-4000-8000-f00000000063', 'Neue', 'NE', '#E8A56A');
+        update public.family_invitations set used_at = now()
+        where token = '9a9a9a9a-0000-4000-8000-a00000000063' $q$),
+  'DELETE 1',
+  '63 das letzte Mitglied geht, während eine Einladung angenommen wird → kein Deadlock'
+);
+
+select results_eq(
+  $$ select auth_user_id from public.parents where family_id = '9a9a9a9a-0000-4000-8000-f00000000063' $$,
+  $$ values ('9a9a9a9a-0000-4000-8000-000000006302'::uuid) $$,
+  '63 danach steht die Familie noch, mit genau der Zeile der Beigetretenen'
 );
 
 do $$
