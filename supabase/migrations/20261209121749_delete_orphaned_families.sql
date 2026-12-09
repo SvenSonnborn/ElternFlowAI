@@ -2,8 +2,9 @@
 -- Spec: docs/superpowers/specs/2026-12-08-entscheidungsrunde-design.md (§3, Nr. 4)
 -- Idempotent.
 --
--- Geht das letzte Mitglied einer Familie, auf welchem Weg auch immer (Austritt in der App,
--- Konto löschen über auth.users, ein Delete von Hand), löscht der Trigger die Familie. Alles,
+-- Geht das letzte Mitglied einer Familie, auf welchem Weg auch immer (Delete per API über die
+-- Policy `parents: delete self`, Löschen des Kontos in auth.users, ein Delete von Hand),
+-- löscht der Trigger die Familie. Alles,
 -- was an ihr hängt, geht über `on delete cascade` mit: Kinder, Termine, Aufgaben, eigene
 -- Typen und Rezepte, Essensplan, Einladungen, Erinnerungen. supabase/tests/database/
 -- orphaned_families.test.sql hält per Inventar fest, dass parents die einzige Tabelle ohne
@@ -23,8 +24,8 @@ set search_path = ''
 as $$
 begin
   -- Erst die Familie sperren, dann zählen. Zwei Sitzungen, die gleichzeitig die beiden
-  -- letzten Mitglieder löschen, sähen sonst jede die noch nicht committete Zeile der anderen,
-  -- und die Familie bliebe ohne Eltern stehen. Mit der Sperre wartet die zweite.
+  -- letzten Mitglieder löschen, sähen sonst jede noch die Zeile der anderen, deren Löschen
+  -- nicht committet ist, und die Familie bliebe ohne Eltern stehen. Mit der Sperre wartet die zweite.
   --
   -- `for update`, nicht `for no key update`: Ein gleichzeitiger Beitritt (Insert in parents)
   -- hält über den Fremdschlüssel eine Schlüssel-Sperre (`for key share`) auf der Familie.
