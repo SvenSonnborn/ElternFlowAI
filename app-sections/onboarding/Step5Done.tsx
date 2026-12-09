@@ -13,10 +13,12 @@ import {
 } from "@/features/auth";
 
 import { OnboardingShell } from "./OnboardingShell";
+import { useStepLock } from "./useStepLock";
 
 export function Step5Done() {
   const { t } = useTranslation();
   const { theme } = useTheme();
+  const lock = useStepLock();
   const parent = useCurrentParent();
   const familyId = parent.data?.family_id;
   const family = useFamily(familyId);
@@ -62,7 +64,10 @@ export function Step5Done() {
             variant="solid"
             size="lg"
             block
-            onPress={() => router.replace("/(tabs)")}
+            onPress={() => {
+              if (!lock.tryLock()) return;
+              router.replace("/(tabs)");
+            }}
           />
           {!showEmptyVariant && childList.length > 0 ? (
             <Button
@@ -71,7 +76,10 @@ export function Step5Done() {
               variant="ghost"
               size="lg"
               block
-              onPress={() => router.push("/(onboarding)/4")}
+              onPress={() => {
+                if (!lock.tryLock()) return;
+                router.push("/(onboarding)/4");
+              }}
             />
           ) : null}
         </View>
