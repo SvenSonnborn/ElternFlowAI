@@ -54,16 +54,14 @@ entscheiden oder besorgen müssen, um sie zu entblocken.
 
 ### 13. Die Entscheidungen bauen
 
-**M–L** · Drei Branches bleiben, geschnitten nach Spec [Abschnitt 5](./superpowers/specs/2026-12-08-entscheidungsrunde-design.md):
-`feat/verwaiste-familien` (Nr. 4, Migration mit pgTAP-Test), `feat/einstellungen-merken` (Nr. 8) und
-`feat/laktose-hinweis` (Nr. 5, erst die Logik). Nr. 2, 3 und 6 sind gebaut ([ADR-069](./decision-log.md)),
-Nr. 1 und 7 ebenso ([ADR-070](./decision-log.md)). Auch `fix/onboarding-doppeltippen`, ein Fund
-aus dem Branch zu Nr. 2 und 3, ist gebaut ([ADR-071](./decision-log.md)).
+**M–L** · Zwei Branches bleiben, geschnitten nach Spec [Abschnitt 5](./superpowers/specs/2026-12-08-entscheidungsrunde-design.md):
+`feat/einstellungen-merken` (Nr. 8) und `feat/laktose-hinweis` (Nr. 5, erst die Logik). Nr. 2, 3 und 6
+sind gebaut ([ADR-069](./decision-log.md)), Nr. 1 und 7 ebenso ([ADR-070](./decision-log.md)), Nr. 4
+auch ([ADR-072](./decision-log.md)). Auch `fix/onboarding-doppeltippen`, ein Fund aus dem Branch zu
+Nr. 2 und 3, ist gebaut ([ADR-071](./decision-log.md)).
 
 - [Auth / Onboarding](./TODO.md#auth--onboarding)
   - Zurück auf den ausgefüllten Schritt 4 und erneut „Weiter“ legt ein zweites Kind an
-- [Familie](./TODO.md#familie--child-profile-live-daten-v1)
-  - Verwaiste Familien bleiben für immer stehen
 - [Essen](./TODO.md#essen--meal-planner-daten-layer-v1)
   - `intolerances` wird nicht gelesen
 - [Einstellungen](./TODO.md#einstellungen-phase-1)

@@ -134,7 +134,9 @@ Tabellen, die `postgres` anlegt, gilt dasselbe über die Default-ACLs; neue Funk
 in `public`, `private` und `pg_temp` sind für `anon` ebenfalls nicht erreichbar, `authenticated` und
 `service_role` führen Funktionen aus ([ADR-060](./decision-log.md)). Ein pg_cron-Job
 (`purge-expired-invitations`) löscht nachts abgelaufene, unbenutzte Einladungen über
-`private.purge_expired_invitations()` ([ADR-053](./decision-log.md)).
+`private.purge_expired_invitations()` ([ADR-053](./decision-log.md)). Geht die letzte Eltern-Zeile
+einer Familie, löscht der Trigger `delete_orphaned_family` die Familie mit allem, was an ihr hängt
+([ADR-072](./decision-log.md)).
 
 ## Kalender
 
