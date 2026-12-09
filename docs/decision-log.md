@@ -2384,3 +2384,32 @@ Ein schneller Doppeltipp auf „Weiter“ im Onboarding löste den Schreibvorgan
 - **Erster Einsatz von `useFocusEffect` in der App.** Jest stellt ihn per Mock nach (`testing/focusEffect.ts`); der echte Fokus ist nur im Sichtlauf prüfbar. Der Sichtlauf auf Web (Produktions-Export gegen die lokale Supabase, echter Expo-Router-Stack) zeigt: Nach „Zurück“ über den Pfeil öffnet sich die Sperre in den Schritten 2, 3 und 4, der Knopf arbeitet wieder, und ein Doppelklick legt genau eine Familie (Schritt 2) und löst genau eine Navigation aus (Schritte 3, 4, 5). Die nativen Zurück-Gesten (iOS-Wischen, Android-Zurücktaste) sind nicht einzeln geprüft; dort ist das Fokus-Ereignis Standardverhalten von React Navigation.
 - **Wer einen weiteren Schritt oder Knopf mit Schreibvorgang baut, sperrt ihn über dieselben Bausteine.** Die Regel steht in `CLAUDE.md`.
 - **Der Eintrag zu Schritt 4 in [docs/TODO.md](./TODO.md) bleibt offen.** Zurück auf den ausgefüllten Schritt und erneutes „Weiter“ legt weiter ein zweites Kind an; die Sperre fängt nur den Doppeltipp, nicht die bewusste Wiederholung.
+
+## ADR-072 — Verwaiste Familien: Die letzte Eltern-Zeile nimmt die Familie mit, gesperrt erst über die Einladungen, dann über die Familie (2026-12-09)
+
+### Status
+
+Accepted. Setzt `feat/verwaiste-familien` aus Roadmap-Schritt 13 um. Spec: [2026-12-08-entscheidungsrunde-design.md](./superpowers/specs/2026-12-08-entscheidungsrunde-design.md), Nr. 4.
+
+### Context
+
+Ging das letzte Mitglied einer Familie, blieb die Familie ohne Besitzer stehen, mit ihren Kindern, Terminen, Aufgaben und Einladungen. Das geschah, sobald die letzte Eltern-Zeile ging: per API über die Policy `parents: delete self` oder beim Löschen des Kontos in `auth.users`, das die Eltern-Zeile per Kaskade mitnimmt. Einen Bildschirm für Austritt oder „Konto löschen“ hat die App noch nicht. Niemand konnte die Familie danach noch erreichen, nur eine offene Einladung führte weiter in sie hinein. `docs/TODO.md` führte das als offene Lücke, die Entscheidungsrunde hat sie entschieden.
+
+### Decisions
+
+1. **Ein Trigger `after delete` auf `parents` löscht die Familie, sobald ihre letzte Eltern-Zeile geht, auf jedem Weg.** Ein Delete per API, das Löschen des Kontos und ein Delete von Hand laufen alle über ihn. Alles, was an der Familie hängt, geht über `on delete cascade` mit. Die Funktion läuft als `security definer`, weil `families` keine Delete-Policy hat: Ein Mitglied darf seine Familie nicht selbst löschen.
+2. **Sofort, ohne Aufbewahrungsfrist und ohne Aufräumen von Altfällen.** Eine Frist über pg_cron hielte Kinderdaten, die niemand mehr abholen kann. Nie zu löschen scheidet aus Datenschutzgründen aus. Altfälle gibt es nicht: Die App ist nicht veröffentlicht, und auf live steht keine verwaiste Familie (Stand 2026-12-08).
+3. **Der Trigger sperrt erst die Einladungen der Familie, dann die Familie selbst mit `for update`, und prüft danach in einer eigenen Anweisung.**
+   - Die Sperre auf der Familie lässt von zwei gleichzeitig gehenden letzten Mitgliedern das zweite warten. Ohne sie sähe jedes noch die Zeile des anderen, deren Löschen nicht committet ist, und die Familie bliebe stehen.
+   - `for update` statt `for no key update`, weil ein gleichzeitiger Beitritt über den Fremdschlüssel `for key share` auf der Familie hält und nur `for update` darauf wartet.
+   - Die Einladungen zuerst, weil `accept_invitation` und `regenerate_invitation` erst die Einladung sperren und danach mit Fremdschlüssel auf die Familie schreiben. In umgekehrter Reihenfolge verklemmten sich Gehen und Beitreten, und eine Seite scheiterte mit 40P01.
+   - Die Prüfung als eigene Anweisung bekommt unter READ COMMITTED einen frischen Snapshot und sieht nach dem Warten, was die andere Sitzung committet hat. Unter REPEATABLE READ sähe sie den Stand vom Beginn der Transaktion, und zwei gleichzeitig Gehende ließen die Familie stehen. Kein Weg der App setzt eine andere Stufe als den Standard READ COMMITTED.
+4. **Keine Lösch-Reihenfolge.** Verweise ohne cascade zwischen mitgelöschten Zeilen, etwa ein eingeplantes eigenes Rezept oder ein Termin mit eigenem Typ, prüft Postgres erst nach der ganzen Kaskade. Dann sind beide Seiten weg.
+5. **Nur Delete, kein Update.** Die Update-Policy auf `parents` hält `family_id` fest, eine Zeile verlässt ihre Familie also nur per Delete.
+
+### Consequences
+
+- **Gehen und Beitreten gleichzeitig: Wer die Einladung zuerst sperrt, gewinnt.** Sperrt der Beitritt zuerst, wartet der Trigger, sieht danach die neue Eltern-Zeile, und die Familie bleibt mit dem Beigetretenen stehen. Sperrt der Trigger zuerst, ist die Einladung mit der Familie weg. `accept_invitation` antwortet dann mit 22023, und die App zeigt wie bei einem abgelaufenen Link den Weg zum Gründen ([ADR-069](#adr-069--onboarding-schritt-2-als-bearbeiten-formular-gründen-und-beitreten-liefern-die-eltern-zeile-abgelaufener-einladungslink-schaltet-auf-gründen-um-ruleset-bypass-bleibt-always-2026-12-08)). Eine Eltern-Zeile ohne Einladung, etwa von Hand eingefügt, scheitert an der gelöschten Familie mit 23503.
+- **Jedes Gehen sperrt die Familie, nicht nur das des letzten Mitglieds, und kann sich mit einem gleichzeitigen Schreiben in derselben Familie verklemmen.** Schreibt währenddessen ein anderes Mitglied oder ein zweites Gerät, kann Postgres eine der beiden Seiten mit 40P01 abbrechen. Einen halben Zustand gibt es dabei nicht, und ein zweiter Versuch ist der Ausweg. Ist die Familie bis dahin weg, endet ein wiederholter Beitritt wie oben mit 22023. Eine Reihenfolge, die jede Verklemmung ausschließt, gibt es nicht: Jede verklemmt sich mit einer Transaktion, die in der umgekehrten sperrt. Abgestimmt ist sie deshalb nur auf den einen festen Weg, auf dem ein Nicht-Mitglied in die Familie schreibt, die Einladungen.
+- **Jede neue Tabelle mit Verweis auf `families` braucht `on delete cascade`.** Ein Inventar-Test in `orphaned_families.test.sql` lässt nur `parents.family_id` ohne cascade zu. Eine neue Tabelle ohne cascade macht ihn rot, statt später das Löschen der Familie zu blockieren.
+- **„Konto löschen“ warnt das letzte Mitglied noch nicht, dass die Familie mit allem mitgeht.** Der Text fehlt im Design und steht als 🎨-Eintrag in [docs/TODO.md](./TODO.md).
