@@ -2377,7 +2377,7 @@ Ein schneller Doppeltipp auf „Weiter“ im Onboarding löste den Schreibvorgan
 2. **Im Onboarding gibt es eine Sperre pro Schritt (`useStepLock`), sie ist frei bei Bleiben und bei Fokus.** Bleibt der Nutzer im Schritt (Fehler, Validierung), öffnet sie sich sofort. Verlässt er ihn, öffnet sie erst die Rückkehr über `useFocusEffect`. Eine Zeitsperre gibt es nicht: Sie wäre für einen langsamen Schreibvorgang zu kurz und für einen schnellen Wiederholer zu lang. Die Ansätze und ihre Gründe stehen in der Spec.
 3. **Die Sperre von Schritt 2 lebt im Elternteil.** Die Formen Gründen, Beitreten und Bearbeiten ([ADR-069](#adr-069--onboarding-schritt-2-als-bearbeiten-formular-gründen-und-beitreten-liefern-die-eltern-zeile-abgelaufener-einladungslink-schaltet-auf-gründen-um-ruleset-bypass-bleibt-always-2026-12-08)) wechseln beim Schreiben, und eine Sperre in der Form ginge mit ihr unter.
 4. **Im Familie-Tab sperrt eine einzige Sperre alle Einladungs-Aktionen und öffnet erst mit dem Ende der Aktion.** Wer „Link teilen“ tippt, kann nicht gleichzeitig widerrufen. „Widerrufen“ sperrt vor dem Bestätigungsdialog und wartet auf `mutateAsync`, sonst wäre die Sperre mit dem Dialog schon wieder offen.
-5. **`createSubmitLock` liegt in `app-sections/shared`.** Es war ein Baustein des Termin-Formulars ([ADR-059](#adr-059--kalender-stille-fehler-im-schreibpfad-laden-über-events_in_range-regel-occurrence-als-anker-2026-11-24)) und wird jetzt von Onboarding und Familie-Tab benutzt.
+5. **`createSubmitLock` liegt in `app-sections/shared`.** Es entstand für `EventCreateScreen` und `EventEditScreen` und wird jetzt von Onboarding und Familie-Tab benutzt.
 
 ### Consequences
 
