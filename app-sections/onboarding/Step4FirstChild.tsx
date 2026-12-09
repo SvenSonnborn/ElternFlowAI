@@ -25,12 +25,14 @@ import {
 import { ALLERGY_KEYS, type AllergyKey } from "@/features/children";
 
 import { OnboardingShell } from "./OnboardingShell";
+import { useStepLock } from "./useStepLock";
 
 export function Step4FirstChild() {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const parent = useCurrentParent();
   const createChild = useCreateChild();
+  const lock = useStepLock();
 
   const [name, setName] = useState("");
   const [birthday, setBirthday] = useState<Date | null>(null);
@@ -55,6 +57,7 @@ export function Step4FirstChild() {
 
   async function onSave() {
     if (!familyId || !canSubmit) return;
+    if (!lock.tryLock()) return;
     try {
       await createChild.mutateAsync({
         familyId,
@@ -69,10 +72,12 @@ export function Step4FirstChild() {
       router.push("/(onboarding)/5");
     } catch {
       /* error rendered below */
+      lock.unlock();
     }
   }
 
   function onSkip() {
+    if (!lock.tryLock()) return;
     router.push("/(onboarding)/5");
   }
 
