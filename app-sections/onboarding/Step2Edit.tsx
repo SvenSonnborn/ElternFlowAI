@@ -2,6 +2,8 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import type { SubmitLock } from "@/app-sections/shared";
+
 import { Button } from "@/design-system/ui";
 import {
   deriveShort,
@@ -34,8 +36,12 @@ import { Step2Fields } from "./Step2Fields";
  * eigene Policy und ihren vorhandenen Schreibweg. Scheitert die Eltern-Zeile,
  * ist der Familienname schon gespeichert und wird nachgeladen; ein erneutes
  * „Weiter" schreibt dann nur noch, was weiter abweicht.
+ *
+ * `lock` kommt von `Step2FamilyAndName` und ist dieselbe Sperre wie beim
+ * Gründen (warum, steht dort). Freigegeben wird hier nur bei Fehler; nach
+ * „Weiter" bleibt sie zu, bis Schritt 2 wieder den Fokus bekommt.
  */
-export function Step2Edit({ parent }: { parent: ParentRow }) {
+export function Step2Edit({ parent, lock }: { parent: ParentRow; lock: SubmitLock }) {
   const { t } = useTranslation();
   const family = useFamily(parent.family_id);
   const parents = useFamilyParents(parent.family_id);
@@ -64,6 +70,7 @@ export function Step2Edit({ parent }: { parent: ParentRow }) {
 
   async function onSubmit() {
     if (!canSubmit) return;
+    if (!lock.tryLock()) return;
     // Ein Weiter, das einen Schreibvorgang überspringt, ließe dessen alte
     // Meldung stehen.
     updateFamily.reset();
@@ -83,6 +90,7 @@ export function Step2Edit({ parent }: { parent: ParentRow }) {
       router.push("/(onboarding)/3");
     } catch {
       // Die Meldung zeigt `errorKey`; der Nutzer bleibt auf Schritt 2.
+      lock.unlock();
     }
   }
 

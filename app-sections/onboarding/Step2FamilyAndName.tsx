@@ -2,6 +2,8 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import type { SubmitLock } from "@/app-sections/shared";
+
 import { Button } from "@/design-system/ui";
 import {
   AVATAR_COLORS,
@@ -17,6 +19,7 @@ import {
 import { OnboardingShell } from "./OnboardingShell";
 import { Step2Edit } from "./Step2Edit";
 import { Step2Fields } from "./Step2Fields";
+import { useStepLock } from "./useStepLock";
 
 /**
  * Onboarding-Schritt 2: Wer schon eine Eltern-Zeile hat, bearbeitet
@@ -26,19 +29,25 @@ import { Step2Fields } from "./Step2Fields";
  * schaltet dieselbe Instanz auf die Bearbeitung um, und wer zurückkommt, legt
  * keine zweite Familie an.
  *
+ * Die Sperre gegen Doppeltippen lebt hier und geht an beide Formulare, damit
+ * der Wechsel auf die Bearbeiten-Maske keine frische, freie Sperre mitbringt:
+ * Sonst wäre „Weiter" direkt nach dem Gründen, während Schritt 3 noch
+ * hereinfährt, wieder bedienbar (Spec 2026-12-09-onboarding-doppeltippen).
+ *
  * Die Eltern-Zeile schlägt einen gemerkten Einladungstoken (Spec
  * 2026-12-08-entscheidungsrunde, Nr. 2, „Eltern-Zeile und neuer Link
  * zugleich"): Ein Beitritt scheiterte ohnehin mit 23505.
  */
 export function Step2FamilyAndName() {
   const parent = useCurrentParent();
+  const lock = useStepLock();
   // `AuthGate` lädt die Eltern-Zeile, bevor es das Onboarding zeigt. Ein
   // „lädt noch" fällt deshalb aufs Gründen-Formular und schaltet um, sobald
   // die Zeile da ist.
-  return parent.data ? <Step2Edit parent={parent.data} /> : <Step2Create />;
+  return parent.data ? <Step2Edit parent={parent.data} lock={lock} /> : <Step2Create lock={lock} />;
 }
 
-function Step2Create() {
+function Step2Create({ lock }: { lock: SubmitLock }) {
   const { t } = useTranslation();
   const createFamily = useCreateFamily();
   const acceptInvitation = useAcceptInvitation();
@@ -66,6 +75,7 @@ function Step2Create() {
 
   async function onSubmit() {
     if (!canSubmit) return;
+    if (!lock.tryLock()) return;
     const short = deriveShort(parentName);
     try {
       if (isInvitePath && inviteToken) {
@@ -99,7 +109,12 @@ function Step2Create() {
       // route to /(tabs) on its next render anyway — make it explicit.
       if (key === "auth.error.alreadyInFamily") {
         router.replace("/(tabs)");
-      } else if (key === "auth.error.linkExpired" && isInvitePath) {
+        return;
+      }
+      // Jeder andere Fehler lässt den Nutzer auf Schritt 2, auch 22023: Das
+      // Formular schaltet aufs Gründen um, und „Weiter" muss sofort gründen.
+      lock.unlock();
+      if (key === "auth.error.linkExpired" && isInvitePath) {
         // Abgelaufen oder benutzt (22023): Token verwerfen, das Formular schaltet
         // auf „Familie gründen" um, Name und Farbe bleiben. Der Server ist die
         // eine Stelle, die über Ablauf entscheidet — kein Vorab-Check beim

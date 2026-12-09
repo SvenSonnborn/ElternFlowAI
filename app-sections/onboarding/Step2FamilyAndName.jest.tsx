@@ -5,7 +5,9 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ThemeProvider } from "@/design-system/ThemeProvider";
 import { usePendingInviteStore } from "@/features/auth";
+import { refocus } from "@/testing/focusEffect";
 import { renderScreen } from "@/testing/renderScreen";
+import { tapTwice } from "@/testing/tapTwice";
 
 import { Step2FamilyAndName } from "./Step2FamilyAndName";
 
@@ -67,6 +69,9 @@ jest.mock("@/features/supabase", () => ({
 
 jest.mock("expo-router", () => ({
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
+  useFocusEffect:
+    jest.requireActual<typeof import("@/testing/focusEffect")>("@/testing/focusEffect")
+      .useFocusEffectMock,
 }));
 
 function bearbeiten() {
@@ -161,6 +166,17 @@ describe("Step2FamilyAndName", () => {
     expect(router.push).toHaveBeenCalledWith("/(onboarding)/3");
   });
 
+  it("Doppeltipp auf Weiter: gründet einmal", async () => {
+    await renderScreen(<Step2FamilyAndName />);
+    await tippe("Familienname", "Familie Becker");
+    await tippe("Dein Name", "Anna Becker");
+    await tapTwice(screen.getByRole("button", { name: "Weiter" }));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/(onboarding)/3"));
+
+    expect(mockRpc).toHaveBeenCalledTimes(1);
+    expect(router.push).toHaveBeenCalledTimes(1);
+  });
+
   it("mit Eltern-Zeile: füllt Familienname, Name und Farbe vor", async () => {
     bearbeiten();
     await renderScreen(<Step2FamilyAndName />);
@@ -180,10 +196,17 @@ describe("Step2FamilyAndName", () => {
 
     expect(screen.getByLabelText("Familienname")).toHaveDisplayValue("Familie Becker");
     expect(screen.queryByRole("button", { name: "Familie beitreten" })).toBeNull();
-    // Ohne diesen Schritt bliebe der Test auch vorher grün: Das alte Formular
-    // behielt die getippten Werte und legte erst beim Absenden eine zweite
-    // Familie an.
+    // Lücke 2: Die Bearbeiten-Maske erbt die Sperre vom Gründen, ein Tap
+    // während des Übergangs zu Schritt 3 tut nichts.
     await weiter();
+    expect(router.push).toHaveBeenCalledTimes(1);
+
+    // Zurück auf Schritt 2 gibt frei. Ohne das Absenden bliebe der Test auch
+    // vor dem Umbau auf die Bearbeitung grün: Das alte Formular behielt die
+    // getippten Werte und legte erst beim Absenden eine zweite Familie an.
+    await refocus();
+    await weiter();
+    expect(router.push).toHaveBeenCalledTimes(2);
     expect(mockRpc).toHaveBeenCalledTimes(1);
     expect(mockWrite).not.toHaveBeenCalled();
   });
@@ -233,6 +256,17 @@ describe("Step2FamilyAndName", () => {
       expect.objectContaining({ name: "Ben Krüger", short: "BK", color: "#5BB0E0" }),
       { id: "p1", auth_user_id: "test-user-id" },
     );
+  });
+
+  it("Bearbeitung, Doppeltipp: schreibt einmal", async () => {
+    bearbeiten();
+    await renderScreen(<Step2FamilyAndName />);
+    await tippe("Dein Name", "Ben");
+    await tapTwice(screen.getByRole("button", { name: "Weiter" }));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/(onboarding)/3"));
+
+    expect(mockWrite).toHaveBeenCalledTimes(1);
+    expect(router.push).toHaveBeenCalledTimes(1);
   });
 
   it("per Einladung beigetreten: kein Familienfeld", async () => {
