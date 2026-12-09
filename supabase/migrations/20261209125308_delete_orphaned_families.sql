@@ -60,7 +60,7 @@ end;
 $$;
 
 comment on function public.delete_orphaned_family() is
-  'Trigger auf parents: Löscht die Familie, sobald ihre letzte Eltern-Zeile geht. Siehe Migration 20261209121749_delete_orphaned_families.sql.';
+  'Trigger auf parents: Löscht die Familie, sobald ihre letzte Eltern-Zeile geht. Siehe Migration 20261209125308_delete_orphaned_families.sql.';
 
 -- Trigger-Funktionen ruft niemand per RPC auf; Postgres prüft EXECUTE nur bei CREATE TRIGGER,
 -- nicht beim Feuern (siehe 20261026163759_calendar_transaction_rpc.sql).
