@@ -31,9 +31,17 @@ begin
   -- Nur `for update` wartet darauf; mit der schwächeren Sperre sähe der Trigger den Beitritt
   -- nicht, löschte die Familie, und der Beitretende bekäme 23503.
   --
+  -- Davor die Einladungen der Familie: accept_invitation und regenerate_invitation sperren erst
+  -- die Einladung und fügen danach eine Zeile mit Fremdschlüssel auf die Familie ein. Sperrte
+  -- der Trigger zuerst die Familie, wartete seine Kaskade auf die Einladung und die Annahme auf
+  -- die Familie: ein Deadlock, und das Gehen oder der Beitritt scheiterte mit 40P01. In
+  -- derselben Reihenfolge wartet der Trigger, bis die Annahme committet hat, und sieht danach
+  -- ihre Eltern-Zeile.
+  --
   -- Ist die Familie schon weg, weil dieselbe Anweisung mehrere ihrer Eltern-Zeilen löscht und
-  -- der Trigger einer früheren Zeile sie mitgenommen hat, findet die Sperre nichts, und der
+  -- der Trigger einer früheren Zeile sie mitgenommen hat, finden beide Sperren nichts, und der
   -- Delete unten trifft null Zeilen.
+  perform 1 from public.family_invitations where family_id = old.family_id for update;
   perform 1 from public.families where id = old.family_id for update;
 
   -- Eine eigene Anweisung, damit sie unter READ COMMITTED einen frischen Snapshot bekommt und
