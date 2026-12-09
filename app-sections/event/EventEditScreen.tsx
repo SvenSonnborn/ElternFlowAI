@@ -10,6 +10,7 @@ import type { EventChanges } from "@/features/calendar/recurrence";
 
 import {
   DateTimePickerSheet,
+  createSubmitLock,
   Field,
   MAX_CONFLICT_AUTO_RETRIES,
   newRequestId,
@@ -61,7 +62,6 @@ import { RecurrenceCountField } from "./RecurrenceCountField";
 import { RecurrenceRadio } from "./RecurrenceRadio";
 import { pickScope } from "./scopeDialog";
 import { seriesChanges } from "./seriesChanges";
-import { createSubmitLock } from "./submitLock";
 
 /**
  * Welcher Copy-Key welches Feld benennt — die Beschriftungen des Formulars.
