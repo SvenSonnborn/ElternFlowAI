@@ -26,7 +26,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(54);
+select plan(57);
 
 -- ── Helfer ──────────────────────────────────────────────────────────────────
 
@@ -96,6 +96,16 @@ select ok(
   'authenticated hat kein execute auf events_timezone_known'
 );
 
+select ok(
+  not has_function_privilege('anon', 'public.delete_orphaned_family()', 'execute'),
+  'anon hat kein execute auf delete_orphaned_family'
+);
+
+select ok(
+  not has_function_privilege('authenticated', 'public.delete_orphaned_family()', 'execute'),
+  'authenticated hat kein execute auf delete_orphaned_family'
+);
+
 -- Vorher endete ein direkter Aufruf erst im Funktionsrumpf (0A000, „trigger functions can
 -- only be called as triggers"); jetzt lehnt ihn schon die Rechteprüfung ab.
 set local role authenticated;
@@ -117,6 +127,12 @@ select throws_ok(
   $$ select public.set_reminder_family_id() $$,
   '42501', null,
   'set_reminder_family_id direkt aufgerufen → 42501'
+);
+
+select throws_ok(
+  $$ select public.delete_orphaned_family() $$,
+  '42501', null,
+  'delete_orphaned_family direkt aufgerufen → 42501'
 );
 
 -- ── 1. … und die Trigger feuern weiter ──────────────────────────────────────
@@ -212,7 +228,7 @@ select results_eq(
      where n.nspname = 'public' and p.prosecdef
      order by 1 $$,
   $$ values ('accept_invitation'::text), ('broadcast_family_change'), ('create_family'),
-            ('current_family_id'), ('regenerate_invitation') $$,
+            ('current_family_id'), ('delete_orphaned_family'), ('regenerate_invitation') $$,
   'Inventar: genau diese security-definer-Funktionen liegen in public'
 );
 
