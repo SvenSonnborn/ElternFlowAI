@@ -40,7 +40,7 @@ app-sections/            Real screen implementations
 │                        ActionSheetIOS auf iOS, sonst scopeSheetStore · ScopeSheet · ScopeSheetHost, ADR-039)
 ├─ meal/                 Essen einplanen: Auswahl · Tag/Slot-Wahl · der gemeinsame Einplan-Ablauf
 │                        (`runPlanning` · `useMealPlanning` — Allergie-Hinweis, Ersetzen-Dialog, ADR-043)
-├─ onboarding/           5-Schritt-Onboarding: Familie · Partner einladen · erstes Kind (ADR-005)
+├─ onboarding/           5-Schritt-Onboarding: Familie · Partner einladen · erstes Kind (ADR-005) · useStepLock (Sperre je Schritt, ADR-071)
 ├─ modals/
 ├─ parent-profile/       ParentProfileScreen
 ├─ recipe/               RecipeScreen
@@ -51,6 +51,7 @@ app-sections/            Real screen implementations
    · Toast · useUndoableDelete · AllergenBadge · recipeA11y · mealPlaceholder · SyncNotice
    · conflictStore · ConflictDialog · ConflictDialogHost · newRequestId (Kennung pro Absicht, ADR-044)
    · DecorativeSwitch (Schalter als Anzeige in einer Schalter-Zeile, ADR-054)
+   · submitLock (synchrone Sperre gegen Doppeltippen, ADR-071)
    — von mehr als einem Tab benutzt)
 
 design-system/           Handoff bundle + theming runtime
@@ -124,7 +125,9 @@ plugins/                 Expo-Config-Plugins (in `app.json` eingetragen)
 └─ withE2eCleartext.test.ts Manifest mit und ohne Variable, in einer Kopie ohne `android/`
 
 testing/                 Jest-Setup + renderScreen für Komponenten-Tests (*.jest.tsx, ADR-042)
-└─ timeZone.{test,jest}.ts Wächter der festen Testzone `Europe/Berlin`, je Runner einer (ADR-066)
+├─ timeZone.{test,jest}.ts Wächter der festen Testzone `Europe/Berlin`, je Runner einer (ADR-066)
+├─ tapTwice.ts           zwei Taps im selben Tick, für die Doppeltipp-Tests (ADR-071)
+└─ focusEffect.ts        Mock von `useFocusEffect` für Jest, wiederholt den Effekt auf Abruf (ADR-071)
 
 supabase/                Schema + lokale Supabase (ADR-044; Ablauf in SETUP.md)
 ├─ migrations/           Schema mit RLS — Dateinamen tragen die Versionen von live

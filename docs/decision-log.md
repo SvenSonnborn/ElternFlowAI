@@ -2360,3 +2360,27 @@ Zwei Wege schrieben etwas anderes, als der Nutzer sah. Hat die andere Seite die 
 - **Ein Feld, das auf beiden Seiten abweicht, erscheint einmal.** Die Zeile der Occurrence-Seite gewinnt, die der Serien-Seite entfällt. „Deine Fassung speichern“ kann dann einen fremden Serienwert überschreiben, den der Dialog nie zeigte. Das braucht zwei gleichzeitige fremde Änderungen desselben Felds; eine zweite Zeile bräuchte einen neuen Copy-Key. Eintrag in [docs/TODO.md](./TODO.md).
 - **Die optimistische Anzeige kennt keine entfallenen Exceptions.** Das Overlay patcht nur Occurrences, die die Expansion liefert. Eine spätere, per „Nur diesen“ abgesagte Occurrence bleibt bis zur Serverprojektion verborgen, eine verschobene am verschobenen Datum, obwohl der Schreibpfad ihre Exception löscht. Das gilt für jede Vorwärts-Bearbeitung und dauert nur bis zur Serverprojektion ([ADR-051](#adr-051--kalender-cache-overlay-einträge-leben-bis-zur-bestätigten-serverprojektion-jeder-ansicht-2026-10-30)). Eintrag in [docs/TODO.md](./TODO.md).
 - **Fällt der nächste Regel-Termin auf den Tag der Sommerzeit-Umstellung und liegt seine Uhrzeit in der Lücke, läuft die neue Serie eine Stunde später.** Der Instant hält die Wandzeit 02:30 nicht, aus ihm wird 03:30. Den Schnitt ohne Override trifft das genauso. Eintrag in [docs/TODO.md](./TODO.md).
+
+## ADR-071 — Doppeltippen: synchrone Sperre pro Onboarding-Schritt mit Freigabe bei Rückkehr, eine Sperre für die Einladungs-Aktionen im Familie-Tab (2026-12-09)
+
+### Status
+
+Accepted. Setzt `fix/onboarding-doppeltippen` um, den Fund aus dem Branch zu [ADR-069](#adr-069--onboarding-schritt-2-als-bearbeiten-formular-gründen-und-beitreten-liefern-die-eltern-zeile-abgelaufener-einladungslink-schaltet-auf-gründen-um-ruleset-bypass-bleibt-always-2026-12-08). Spec: [2026-12-09-onboarding-doppeltippen-design.md](./superpowers/specs/2026-12-09-onboarding-doppeltippen-design.md).
+
+### Context
+
+Ein schneller Doppeltipp auf „Weiter“ im Onboarding löste den Schreibvorgang zweimal aus: zwei Familien in Schritt 2, zwei Einladungen in Schritt 3, zwei Kinder in Schritt 4, zwei Navigationen in Schritt 5. `isPending` und `disabled` schlossen das nicht aus. Beide greifen erst mit dem nächsten Render, und der zweite Tap kommt vor ihm. Dazu gab es eine Lücke zwischen dem Ende der Mutation und dem Verlassen des Schritts. Dieselbe Lücke hatten die Einladungs-Aktionen im Familie-Tab.
+
+### Decisions
+
+1. **Eine synchrone Sperre kommt zu `isPending` dazu, ersetzt es nicht.** `createSubmitLock` setzt den Zustand im selben Tick des ersten Taps. `isPending` bleibt für die Anzeige.
+2. **Im Onboarding gibt es eine Sperre pro Schritt (`useStepLock`), sie ist frei bei Bleiben und bei Fokus.** Bleibt der Nutzer im Schritt (Fehler, Validierung), öffnet sie sich sofort. Verlässt er ihn, öffnet sie erst die Rückkehr über `useFocusEffect`. Eine Zeitsperre gibt es nicht: Sie wäre für einen langsamen Schreibvorgang zu kurz und für einen schnellen Wiederholer zu lang. Die Ansätze und ihre Gründe stehen in der Spec.
+3. **Die Sperre von Schritt 2 lebt im Elternteil.** Die Formen Gründen, Beitreten und Bearbeiten ([ADR-069](#adr-069--onboarding-schritt-2-als-bearbeiten-formular-gründen-und-beitreten-liefern-die-eltern-zeile-abgelaufener-einladungslink-schaltet-auf-gründen-um-ruleset-bypass-bleibt-always-2026-12-08)) wechseln beim Schreiben, und eine Sperre in der Form ginge mit ihr unter.
+4. **Im Familie-Tab sperrt eine einzige Sperre alle Einladungs-Aktionen und öffnet erst mit dem Ende der Aktion.** Wer „Link teilen“ tippt, kann nicht gleichzeitig widerrufen. „Widerrufen“ sperrt vor dem Bestätigungsdialog und wartet auf `mutateAsync`, sonst wäre die Sperre mit dem Dialog schon wieder offen.
+5. **`createSubmitLock` liegt in `app-sections/shared`.** Es war ein Baustein des Termin-Formulars ([ADR-059](#adr-059--kalender-stille-fehler-im-schreibpfad-laden-über-events_in_range-regel-occurrence-als-anker-2026-11-24)) und wird jetzt von Onboarding und Familie-Tab benutzt.
+
+### Consequences
+
+- **Erster Einsatz von `useFocusEffect` in der App.** Jest stellt ihn per Mock nach (`testing/focusEffect.ts`); der echte Fokus ist nur im Sichtlauf prüfbar. Der Sichtlauf auf Web (Produktions-Export gegen die lokale Supabase, echter Expo-Router-Stack) zeigt: Nach „Zurück“ über den Pfeil öffnet sich die Sperre in den Schritten 2, 3 und 4, der Knopf arbeitet wieder, und ein Doppelklick legt genau eine Familie (Schritt 2) und löst genau eine Navigation aus (Schritte 3, 4, 5). Die nativen Zurück-Gesten (iOS-Wischen, Android-Zurücktaste) sind nicht einzeln geprüft; dort ist das Fokus-Ereignis Standardverhalten von React Navigation.
+- **Wer einen weiteren Schritt oder Knopf mit Schreibvorgang baut, sperrt ihn über dieselben Bausteine.** Die Regel steht in `CLAUDE.md`.
+- **Der Eintrag zu Schritt 4 in [docs/TODO.md](./TODO.md) bleibt offen.** Zurück auf den ausgefüllten Schritt und erneutes „Weiter“ legt weiter ein zweites Kind an; die Sperre fängt nur den Doppeltipp, nicht die bewusste Wiederholung.
