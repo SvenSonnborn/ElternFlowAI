@@ -1,10 +1,12 @@
 import { router } from "expo-router";
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Pressable, View } from "react-native";
 
 import {
   ChildAvatar,
   confirmDestructive,
+  createSubmitLock,
   Icon,
   SectionHeader,
   TopBar,
@@ -36,6 +38,7 @@ export function FamilieScreen() {
   const invite = useInvitePartner(familyId);
   const regenerate = useRegenerateInvitation();
   const revoke = useRevokeInvitation();
+  const lock = useRef(createSubmitLock()).current;
 
   // Every invite action goes through one error banner, so only one may run at a
   // time. Without this the bottom button stayed live during a card action (and
@@ -64,7 +67,7 @@ export function FamilieScreen() {
     });
     if (!confirmed) return;
     clearActionErrors();
-    revoke.mutate({ familyId, token });
+    await revoke.mutateAsync({ familyId, token });
   }
 
   async function handleRegenerate(token: string) {
@@ -76,10 +79,19 @@ export function FamilieScreen() {
     await invite.shareToken(freshToken);
   }
 
-  // Share-sheet dismissal rejects the promise; treat as a soft no-op — the
-  // invitation itself was created (or rotated) either way.
-  function softShare(run: () => Promise<unknown>) {
-    void run().catch(() => {});
+  // Läufer für alle vier Einladungs-Aktionen. Einen Fehler zeigt das Banner
+  // über den Zustand der Mutation, deshalb wird die Ablehnung hier nur
+  // geschluckt; ein abgebrochenes Teilen ist ein weiches No-op, die Einladung
+  // ist so oder so angelegt (oder erneuert). Die Sperre ergänzt `actionInFlight`
+  // um zwei Lücken: den zweiten Tap vor dem nächsten Render und das offene
+  // Teilen, bei dem keine Mutation läuft. Widerrufen sperrt schon vor dem
+  // Bestätigungsdialog; ein Abbruch gibt frei, weil `run` dann zurückkehrt
+  // (Spec 2026-12-09-onboarding-doppeltippen).
+  function runInviteAction(run: () => Promise<unknown>) {
+    if (!lock.tryLock()) return;
+    void run()
+      .catch(() => {})
+      .finally(() => lock.unlock());
   }
 
   const children = childrenQ.data ?? [];
@@ -141,13 +153,13 @@ export function FamilieScreen() {
                 key={inv.token}
                 invitation={inv}
                 onShare={() =>
-                  softShare(() => {
+                  runInviteAction(() => {
                     clearActionErrors();
                     return invite.shareToken(inv.token);
                   })
                 }
-                onRegenerate={() => softShare(() => handleRegenerate(inv.token))}
-                onRevoke={() => void handleRevoke(inv.token)}
+                onRegenerate={() => runInviteAction(() => handleRegenerate(inv.token))}
+                onRevoke={() => runInviteAction(() => handleRevoke(inv.token))}
                 // One mutation instance serves every card, so scope the
                 // spinner to the token actually being rotated.
                 isRegenerating={regenerate.isPending && regenerate.variables.token === inv.token}
@@ -218,7 +230,7 @@ export function FamilieScreen() {
           loading={invite.isPending}
           disabled={!invite.canSend || actionInFlight}
           onPress={() =>
-            softShare(() => {
+            runInviteAction(() => {
               clearActionErrors();
               return invite.send();
             })
