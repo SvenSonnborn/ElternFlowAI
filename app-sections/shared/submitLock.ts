@@ -1,19 +1,20 @@
 /**
- * Sperrt einen Speichern-Tap gegen einen zweiten, der in der Lücke zwischen
- * Antippen und dem tatsächlichen Unmount des Sheets ankommt — bei
- * `EventCreateScreen` und `EventEditScreen` die Schließanimation (~300ms), die
- * `router.back()` anstößt, bevor die Mutation überhaupt beantwortet ist
- * (Decision 5 der Optimistic-UI-Spec: Beide Sheets schließen sofort, ein
- * Fehlschlag meldet sich per Toast). In diesem Fenster bleibt der
- * Speichern-Button bedienbar.
+ * Sperrt einen Knopf, der schreibt oder weiterführt, gegen einen zweiten Tap,
+ * der ankommt, bevor `isPending` des ersten sichtbar wird. Gilt für jeden
+ * solchen Knopf, nicht nur für den, an dem es zuerst auftrat.
  *
  * `mutation.isPending` reicht dafür nicht als alleinige Quelle: Ein zweiter
  * Tap in derselben Render-Runde wie der erste liest ihn unter Umständen noch
- * als `false`, weil TanStack Query den Zustand erst mit dem nächsten Render
- * sichtbar macht. Genau diese Lücke hat real zu doppelt angelegten Terminen
- * geführt, nachdem ein früherer `!createMutation.isPending`-Guard als
- * „nie sichtbar wahr" entfernt wurde. `createSubmitLock` sperrt stattdessen
- * synchron in einer Modul-Closure, unabhängig von React-Renderzyklen.
+ * als `false`, weil der Zustand erst mit dem nächsten Render greift.
+ * `createSubmitLock` sperrt stattdessen synchron in einer Closure,
+ * unabhängig von React-Renderzyklen.
+ *
+ * Herleitung am Beispiel Kalender: `EventCreateScreen` und `EventEditScreen`
+ * schließen sofort per `router.back()`, bevor die Mutation beantwortet ist
+ * (Decision 5 der Optimistic-UI-Spec); in der Schließanimation (~300ms) bleibt
+ * „Speichern" bedienbar. Genau diese Lücke hat real zu doppelt angelegten
+ * Terminen geführt, nachdem ein früherer `!createMutation.isPending`-Guard als
+ * „nie sichtbar wahr" entfernt wurde.
  *
  * Eine kleine Fabrik statt einer nackten `useRef(false)`-Prüfung im Screen,
  * damit die Sperr-/Entsperr-Regel — einmal sperren, erst ein expliziter

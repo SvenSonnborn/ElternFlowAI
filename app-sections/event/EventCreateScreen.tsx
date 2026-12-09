@@ -11,6 +11,7 @@ import {
   Field,
   Icon,
   MemberPicker,
+  createSubmitLock,
   DecorativeSwitch,
   newRequestId,
   SelectionPressable,
@@ -49,7 +50,6 @@ import { findConflicts } from "./eventConflicts";
 import { eventFormChanged } from "./eventFormChanged";
 import { RecurrenceCountField } from "./RecurrenceCountField";
 import { RecurrenceRadio } from "./RecurrenceRadio";
-import { createSubmitLock } from "./submitLock";
 
 function initialRange(paramDate: string | undefined): DateRange {
   const day = paramDate ? parseISO(paramDate) : new Date();
