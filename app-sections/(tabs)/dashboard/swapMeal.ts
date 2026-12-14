@@ -1,7 +1,6 @@
-import type { TFunction } from "i18next";
-
 import type { ShowToastOptions } from "@/app-sections/shared/toastStore";
 import type { MealPlanEntryWithRecipe, RecipeRow, ReplaceMealVars } from "@/features/meals";
+import type { Translate } from "@/features/shared";
 
 // Zur Laufzeit nur Blatt-Module: dieses Modul ist bun-getestet, und der
 // Barrel `@/features/meals` zieht `@/features/auth` und nativewind herein.
@@ -26,7 +25,7 @@ const swapsInFlight = new Set<string>();
 export interface SwapMealDeps {
   replace: (vars: ReplaceMealVars) => Promise<unknown>;
   showToast: (options: ShowToastOptions) => void;
-  t: TFunction;
+  t: Translate;
   /** Sprache für den Rezepttitel im Toast. */
   lang: string;
 }

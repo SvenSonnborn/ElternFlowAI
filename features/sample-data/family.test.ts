@@ -18,7 +18,6 @@ function catalog(lng: "de" | "en"): I18nInstance {
     lng,
     fallbackLng: "de",
     interpolation: { escapeValue: false },
-    compatibilityJSON: "v4",
   });
   return instance;
 }

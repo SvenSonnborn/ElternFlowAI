@@ -9,7 +9,8 @@ import { undoDeleteMessage } from "./undoDeleteMessage";
  * plus deren JSON-Repräsentation. Reicht, um zu prüfen, welcher Key mit
  * welchen Werten aufgerufen wurde, ohne den i18n-Katalog zu laden.
  */
-const t: Translate = (key, params) => (params ? `${key}(${JSON.stringify(params)})` : key);
+const t: Translate = (key, params?: Record<string, string>) =>
+  params ? `${key}(${JSON.stringify(params)})` : key;
 
 describe("undoDeleteMessage", () => {
   test("Einzeltermin: nur der Titel, kein Serien-Zusatz", () => {
