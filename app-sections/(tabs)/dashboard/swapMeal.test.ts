@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { createInstance } from "i18next";
 
 import type { ShowToastOptions } from "@/app-sections/shared/toastStore";
 import type {
@@ -8,6 +9,8 @@ import type {
   ReplaceMealVars,
 } from "@/features/meals";
 
+import de from "@/features/i18n/locales/de.json";
+import en from "@/features/i18n/locales/en.json";
 import { MealSlotOccupiedError } from "@/features/meals/errors";
 import { replaceMeal } from "@/features/meals/mutations";
 
@@ -32,14 +35,28 @@ function harness(replaceImpl: (vars: unknown) => Promise<unknown> = () => Promis
       return replaceImpl(vars);
     },
     showToast: (o) => toasts.push(o),
-    t: ((key: string, opts?: Record<string, unknown>) =>
-      typeof opts?.recipe === "string" ? `${key}:${opts.recipe}` : key) as SwapMealDeps["t"],
+    t: (key: string, opts?: Record<string, string>) =>
+      opts?.recipe !== undefined ? `${key}:${opts.recipe}` : key,
     lang: "de",
   };
   return { deps, replaceCalls, toasts };
 }
 
 describe("swapMeal", () => {
+  test.each([
+    ["de", "Getauscht: Nudeln", "Rückgängig"],
+    ["en", "Swapped: Pasta", "Undo"],
+  ] as const)("übersetzt Rezept und Aktion mit dem %s-Katalog", async (lang, title, undo) => {
+    const i18n = createInstance();
+    await i18n.init({ lng: lang, resources: { de: { translation: de }, en: { translation: en } } });
+    const { deps, toasts } = harness();
+
+    await swapMeal({ entry, alternative }, { ...deps, lang, t: i18n.t });
+
+    expect(toasts[0]?.title).toBe(title);
+    expect(toasts[0]?.action?.label).toBe(undo);
+  });
+
   test("startet bei einem Doppeltipp nur einen Tausch", async () => {
     // Beide Taps landen im selben Frame, bevor `isPending` im nächsten Render
     // greift: Der zweite darf weder schreiben noch einen „geändert"-Toast zeigen.

@@ -29,7 +29,6 @@ if (!i18n.isInitialized) {
     lng: detectDeviceLanguage(),
     fallbackLng: defaultLanguage,
     interpolation: { escapeValue: false },
-    compatibilityJSON: "v4",
   });
 }
 /* eslint-enable import/no-named-as-default-member */

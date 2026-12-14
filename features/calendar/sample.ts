@@ -185,7 +185,7 @@ function seedToOccurrence(seed: Seed, base: Date, translate: Translate): Calenda
     timezone: "Europe/Berlin",
     startAt,
     endAt,
-    title: translate(`sample.event.${seed.titleKey}`, seed.titleParams),
+    title: translate(`sample.event.${seed.titleKey}`, seed.titleParams ?? {}),
     description: null,
     location: seed.locationKey ? translate(`sample.location.${seed.locationKey}`) : null,
     allDay: false,
