@@ -26,6 +26,7 @@ import {
   useSession,
   useSignOut,
 } from "@/features/auth";
+import { chooseLanguage, chooseTheme } from "@/features/settings";
 import pkg from "@/package.json";
 
 interface RowProps {
@@ -117,7 +118,6 @@ export function SettingsScreen() {
   const { t, i18n } = useTranslation();
   const { theme, nativeVars } = useTheme();
   const themeName = useThemeStore((s) => s.themeName);
-  const toggleTheme = useThemeStore((s) => s.toggle);
   const isDark = themeName === "dark";
   const isDE = i18n.language.startsWith("de");
   const insets = useSafeAreaInsets();
@@ -213,12 +213,12 @@ export function SettingsScreen() {
             icon="globe"
             label={t("set.language")}
             value={isDE ? "Deutsch" : "English"}
-            onPress={() => void i18n.changeLanguage(isDE ? "en" : "de")}
+            onPress={() => void chooseLanguage(isDE ? "en" : "de")}
           />
           <Row
             icon="moon"
             label={t("set.darkMode")}
-            onPress={toggleTheme}
+            onPress={() => void chooseTheme(isDark ? "light" : "dark")}
             switchChecked={isDark}
             trailing={
               <DecorativeSwitch
