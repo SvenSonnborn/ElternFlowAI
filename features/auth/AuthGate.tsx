@@ -3,6 +3,7 @@ import { type ReactNode, useState } from "react";
 import { Platform, StyleSheet, View, type ViewProps } from "react-native";
 
 import { useTheme } from "@/design-system/ThemeProvider";
+import { useDevicePreferencesStore } from "@/features/settings";
 
 import { decideRoute, segmentToGroup } from "./decideRoute";
 import { gateLayout } from "./gateLayout";
@@ -73,6 +74,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const segments = useSegments();
   const currentGroup = segmentToGroup(segments[0]);
   const [navigatorMounted, setNavigatorMounted] = useState(false);
+  const preferencesHydrated = useDevicePreferencesStore((s) => s.hydrated);
 
   const target = decideRoute({
     sessionStatus: status,
@@ -86,6 +88,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
     parentIsLoading: parent.isLoading,
     target,
     navigatorMounted,
+    preferencesHydrated,
   });
 
   // Im Render gesetzt statt per Effekt nachgezogen (die Lint-Regel
