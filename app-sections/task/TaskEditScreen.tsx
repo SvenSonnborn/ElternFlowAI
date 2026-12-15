@@ -9,6 +9,7 @@ import {
   MAX_CONFLICT_AUTO_RETRIES,
   useConflict,
   useDiscardGuard,
+  useScreenLock,
   useToast,
   useUndoableDelete,
   type ConflictRow,
@@ -77,6 +78,7 @@ export function TaskEditScreen() {
   const undoableDelete = useUndoableDelete();
   const conflict = useConflict();
   const { show } = useToast();
+  const lock = useScreenLock();
   const saving = updateMutation.isPending;
   // Gesetzt, sobald der Screen weg ist — auf zwei Wegen: `showConflict`
   // verlässt ihn bewusst, und unter Android lässt `useDiscardGuard` das
@@ -172,6 +174,10 @@ export function TaskEditScreen() {
     // entfernen, während das Formular offen ist. Der Server soll das melden
     // (`TaskGoneError` → `hw.notFound`), nicht ein stilles Zurückkehren.
     if (!changes || !taskId || !baseTask || saving || baseVersion == null) return;
+    // Die Sperre sitzt hier und nicht in `submit`: `submit` ist auch der Weg
+    // der Konflikt-Wiederholung („Meine behalten"), die nach dem Verlassen
+    // läuft und die Sperre nicht noch einmal nehmen darf.
+    if (!lock.tryLock()) return;
     Keyboard.dismiss();
     submit({ taskId, changes, baseVersion });
   }
@@ -212,6 +218,7 @@ export function TaskEditScreen() {
           showConflict(err, vars, autoRetries);
           return;
         }
+        if (!hasLeft.current) lock.unlock();
         // Solange der Screen steht, rendert `updateMutation.error` die
         // Inline-Zeile unter dem Formular — ein Toast wäre ein zweiter Kanal
         // für dieselbe Sache. Ist er verlassen (Konflikt oder Android-Wischen),
@@ -397,13 +404,17 @@ export function TaskEditScreen() {
     // `baseTask` statt der lebenden `task`, wie in `onSave`: eine fremd
     // gelöschte Zeile meldet der Server, die Absicht „löschen" bleibt gültig.
     if (!taskId || !baseTask || baseVersion == null) return;
+    if (!lock.tryLock()) return;
     const confirmed = await confirmDestructive({
       title: t("hw.delete.confirmTitle"),
       body: t("hw.delete.confirmBody"),
       confirm: t("hw.delete.confirmOk"),
       cancel: t("action.cancel"),
     });
-    if (!confirmed) return;
+    if (!confirmed) {
+      lock.unlock();
+      return;
+    }
     // Erst planen, dann navigieren: der Toast überlebt den Screenwechsel, weil
     // der Store auf Modulebene liegt. Der Screen ist weg, bevor die Mutation
     // feuert — deshalb `mutateAsync` ohne Per-Call-Callbacks.
