@@ -22,9 +22,12 @@ import {
   NAME_MAX_LENGTH,
   useCreateChild,
   useCurrentParent,
+  useUpdateChild,
+  type ChildRow,
 } from "@/features/auth";
 import { ALLERGY_KEYS, type AllergyKey } from "@/features/children";
 
+import { childFieldsChanged } from "./childFieldsChanged";
 import { OnboardingShell } from "./OnboardingShell";
 
 export function Step4FirstChild() {
@@ -32,6 +35,7 @@ export function Step4FirstChild() {
   const { theme } = useTheme();
   const parent = useCurrentParent();
   const createChild = useCreateChild();
+  const updateChild = useUpdateChild();
   const lock = useScreenLock();
 
   const [name, setName] = useState("");
@@ -40,11 +44,16 @@ export function Step4FirstChild() {
   const [color, setColor] = useState<string>(AVATAR_COLORS[0]);
   const [school, setSchool] = useState("");
   const [allergies, setAllergies] = useState<Set<AllergyKey>>(new Set());
+  // Die Zeile, die dieser Schritt angelegt hat: Zurück aus Schritt 5 und erneut
+  // „Weiter“ bearbeitet sie, statt ein zweites Kind anzulegen. Eine frische
+  // Instanz (neuer Onboarding-Lauf) startet ohne.
+  const [created, setCreated] = useState<ChildRow | null>(null);
 
   const familyId = parent.data?.family_id;
-  const errorKey = createChild.error ? mapAuthError(createChild.error) : null;
-  const canSubmit =
-    Boolean(familyId) && name.trim().length >= 1 && birthday !== null && !createChild.isPending;
+  const saveError = createChild.error ?? updateChild.error;
+  const errorKey = saveError ? mapAuthError(saveError) : null;
+  const isPending = createChild.isPending || updateChild.isPending;
+  const canSubmit = Boolean(familyId) && name.trim().length >= 1 && birthday !== null && !isPending;
 
   function toggleAllergy(a: AllergyKey) {
     setAllergies((prev) => {
@@ -58,17 +67,32 @@ export function Step4FirstChild() {
   async function onSave() {
     if (!familyId || !canSubmit) return;
     if (!lock.tryLock()) return;
+    const fields = {
+      name: name.trim(),
+      birthday: format(birthday, "yyyy-MM-dd"),
+      color,
+      school: school.trim() || null,
+      // Persist stable allergy KEYS, not localized labels — switching language
+      // must not strand stored allergies in the old locale. Rendered via t().
+      allergies: Array.from(allergies),
+    };
+    createChild.reset();
+    updateChild.reset();
     try {
-      await createChild.mutateAsync({
-        familyId,
-        name: name.trim(),
-        birthday: format(birthday, "yyyy-MM-dd"),
-        color,
-        school: school.trim() || null,
-        // Persist stable allergy KEYS, not localized labels — switching language
-        // must not strand stored allergies in the old locale. Rendered via t().
-        allergies: Array.from(allergies),
-      });
+      if (!created) {
+        setCreated(await createChild.mutateAsync({ familyId, ...fields }));
+      } else if (childFieldsChanged(created, fields)) {
+        setCreated(
+          await updateChild.mutateAsync({
+            id: created.id,
+            familyId,
+            ...fields,
+            grade: created.grade,
+            likes: created.likes,
+            dislikes: created.dislikes,
+          }),
+        );
+      }
       router.push("/(onboarding)/5");
     } catch {
       /* error rendered below */
@@ -96,7 +120,7 @@ export function Step4FirstChild() {
             variant="solid"
             size="lg"
             block
-            loading={createChild.isPending}
+            loading={isPending}
             onPress={() => {
               void onSave();
             }}
