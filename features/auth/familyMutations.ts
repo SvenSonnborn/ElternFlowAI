@@ -47,10 +47,10 @@ interface UpdateChildVars {
   birthday: string; // ISO date YYYY-MM-DD
   color: string;
   school: string | null;
-  grade: string | null;
   allergies: string[];
-  likes: string[];
-  dislikes: string[];
+  grade?: string | null;
+  likes?: string[];
+  dislikes?: string[];
 }
 
 interface UpdateParentVars {
@@ -167,6 +167,13 @@ export function useCreateChild() {
   });
 }
 
+/**
+ * Schreibt ein Kind. `grade`, `likes` und `dislikes` sind optional und landen
+ * nur im Update, wenn der Aufrufer sie angibt: Onboarding-Schritt 4 zeigt sie
+ * nicht. Das Update hat keine Versionsprüfung, ein Mitschicken der zuletzt
+ * gelesenen Werte würde die Änderung eines anderen Elternteils still
+ * zurücksetzen. Das Kindprofil schickt sie weiterhin immer mit.
+ */
 export function useUpdateChild() {
   const qc = useQueryClient();
   return useMutation({
@@ -176,10 +183,10 @@ export function useUpdateChild() {
         birthday: vars.birthday,
         color: vars.color,
         school: vars.school,
-        grade: vars.grade,
         allergies: vars.allergies,
-        likes: vars.likes,
-        dislikes: vars.dislikes,
+        ...(vars.grade !== undefined ? { grade: vars.grade } : {}),
+        ...(vars.likes !== undefined ? { likes: vars.likes } : {}),
+        ...(vars.dislikes !== undefined ? { dislikes: vars.dislikes } : {}),
         updated_at: new Date().toISOString(),
       };
       // family_id scope is belt-and-suspenders on top of the RLS update policy.
