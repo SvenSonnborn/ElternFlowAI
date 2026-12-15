@@ -320,6 +320,10 @@ describe("TaskEditScreen: Sperre beim Speichern", () => {
     jest.mocked(router.replace).mockReset();
   });
 
+  afterEach(() => {
+    useConflictStore.setState({ queue: [] });
+  });
+
   /** Ändert den Titel, speichert und liefert die zurückgehaltene Antwort. */
   async function saveWithHeldResult() {
     let resolve!: () => void;
@@ -375,7 +379,6 @@ describe("TaskEditScreen: Sperre beim Speichern", () => {
     expect(useConflictStore.getState().queue).toHaveLength(1);
     expect(router.back).not.toHaveBeenCalled();
     expect(router.replace).not.toHaveBeenCalled();
-    useConflictStore.setState({ queue: [] });
   });
 
   describe("Android-Wischen, bevor der Screen abgebaut ist", () => {
@@ -428,6 +431,7 @@ describe("TaskEditScreen: synchrone Sperre gegen Doppeltipp", () => {
 
   afterEach(async () => {
     mockConfirm.mockReset();
+    useConflictStore.setState({ queue: [] });
     await act(() => usePendingDeleteStore.getState().flush());
   });
 
@@ -493,7 +497,6 @@ describe("TaskEditScreen: synchrone Sperre gegen Doppeltipp", () => {
 
     expect(mockUpdateTask).toHaveBeenCalledTimes(2);
     expect((mockUpdateTask.mock.calls[1]![0] as SaveVars).baseVersion).toBe(taskB.updated_at);
-    useConflictStore.setState({ queue: [] });
   });
 
   it("Vergleich scheitert nach Konflikt: erneuter Tipp speichert", async () => {
