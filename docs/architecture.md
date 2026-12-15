@@ -74,8 +74,9 @@ sofort umschalten und danach speichern; `setTheme` und `toggle` aus `useTheme()`
 den Gerätespeicher und haben keinen Aufrufer mehr. Bis `hydrated` steht, wartet die App an zwei
 Stellen: Nativ hält `SplashScreen.preventAutoHideAsync()` auf Modul-Ebene von `app/_layout.tsx`
 den Splash, bis `useHydrateDevicePreferences` in `RootLayout` ihn einen Frame nach dem Hydrieren
-freigibt. Auf Web zeigt `gateLayout` bis dahin den Splash statt der Kinder, nur vor dem ersten
-Mount des Navigators. Das vorgerenderte HTML zeigt bis zum Laden des Skripts den hellen Splash
+freigibt. Auf jeder Plattform zeigt `gateLayout` bis dahin den Splash statt der Kinder, nur vor dem
+ersten Mount des Navigators; nativ liegt er unter dem nativen Splash, auf Web ist er die einzige
+Deckfläche. Das vorgerenderte HTML zeigt bis zum Laden des Skripts den hellen Splash
 (ADR-073).
 
 **Maße.** `metro.config.js` setzt `inlineRem: 16`; ohne die Option rechnet NativeWind nativ mit

@@ -160,6 +160,16 @@ reviews:
         Wurzel aufrufen; ein Patch-Helfer bricht ebenso über die ganze Wurzel
         ab, nicht nur über den gepatchten Key (ADR-066).
 
+    # --- Gemerkte Design- und Sprachwahl ---
+    - path: "{app,app-sections,features}/**/*.{ts,tsx}"
+      instructions: >-
+        Design und Sprache ändert die App nur über `chooseTheme` und
+        `chooseLanguage` aus `@/features/settings`; nur sie merken die Wahl im
+        Gerätespeicher. Flagge außerhalb von `features/settings/` Aufrufe von
+        `useThemeStore.setState`, `setTheme`/`toggle` aus `useTheme()` oder
+        `i18n.changeLanguage` in Produktionscode: Eine so getroffene Wahl
+        übersteht keinen Neustart (ADR-073). Tests sind ausgenommen.
+
     # --- Strenge Typprüfung ---
     - path: "{app,app-sections,features,design-system/ui}/**/*.{ts,tsx}"
       instructions: >-
