@@ -42,8 +42,8 @@ export function NewPasswordScreen() {
     try {
       await signOut.mutateAsync();
     } catch {
-      /* signOut error surfaced via errorKey; still proceed to login. Bewusst keine
-         Freigabe: Der Screen wird gleich per replace verlassen (ADR-071 Regel 1). */
+      /* Der Fehler erscheint über errorKey, der Ablauf geht trotzdem zum Login.
+         Bewusst keine Freigabe: Der Screen wird gleich per replace verlassen (ADR-074). */
     }
     show({ title: t("auth.newPassword.saved"), variant: "success" });
     router.replace("/(auth)/login");
