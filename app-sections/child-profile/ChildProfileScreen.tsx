@@ -14,6 +14,7 @@ import {
   RadioGroup,
   SelectionPressable,
   TopBar,
+  useScreenLock,
   useToast,
 } from "@/app-sections/shared";
 import { fontFamily, touchTarget } from "@/design-system";
@@ -148,6 +149,7 @@ export function ChildProfileScreen() {
   const { t } = useTranslation();
   const { show } = useToast();
   const { theme } = useTheme();
+  const lock = useScreenLock();
   const params = useLocalSearchParams<{ id?: string }>();
   const isEdit = Boolean(params.id);
 
@@ -204,6 +206,7 @@ export function ChildProfileScreen() {
 
   async function onSave() {
     if (!canSubmit || !familyId) return;
+    if (!lock.tryLock()) return;
     const payload = {
       name: name.trim(),
       birthday: format(birthday, "yyyy-MM-dd"),
@@ -225,23 +228,29 @@ export function ChildProfileScreen() {
       router.back();
     } catch {
       /* error rendered below */
+      lock.unlock();
     }
   }
 
   async function onDelete() {
     if (!params.id || !familyId) return;
+    if (!lock.tryLock()) return;
     const ok = await confirmDestructive({
       title: t("child.deleteConfirmTitle"),
       body: t("child.deleteConfirmMsg"),
       confirm: t("child.delete"),
       cancel: t("action.cancel"),
     });
-    if (!ok) return;
+    if (!ok) {
+      lock.unlock();
+      return;
+    }
     try {
       await deleteChild.mutateAsync({ id: params.id, familyId });
       router.back();
     } catch {
       /* error rendered on next render */
+      lock.unlock();
     }
   }
 

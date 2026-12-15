@@ -1,14 +1,19 @@
-import { fireEvent, screen } from "@testing-library/react-native";
+import { act, fireEvent, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
 
-import { useToastStore } from "@/app-sections/shared";
+import { useToastStore, type DateTimePickerSheetProps } from "@/app-sections/shared";
 import { touchTarget } from "@/design-system";
 import { NAME_MAX_LENGTH } from "@/features/auth";
 import i18n from "@/features/i18n";
+import { refocus } from "@/testing/focusEffect";
 import { renderScreen } from "@/testing/renderScreen";
+import { tapTwice } from "@/testing/tapTwice";
 
 import { ChildProfileScreen } from "./ChildProfileScreen";
 
+let mockPickerProps: DateTimePickerSheetProps | null = null;
+let mockParams: { id?: string } = { id: "c1" };
+const mockConfirm = jest.fn<Promise<boolean>, [unknown]>();
 const mockMutation = { mutateAsync: jest.fn(), isPending: false, error: null };
 
 jest.mock("@/features/auth", () => ({
@@ -34,8 +39,20 @@ jest.mock("@/features/auth", () => ({
   useDeleteChild: () => mockMutation,
 }));
 
+jest.mock("@/app-sections/shared", () => ({
+  ...jest.requireActual<typeof import("@/app-sections/shared")>("@/app-sections/shared"),
+  confirmDestructive: (labels: unknown) => mockConfirm(labels),
+  DateTimePickerSheet: (props: DateTimePickerSheetProps) => {
+    mockPickerProps = props;
+    return null;
+  },
+}));
+
 jest.mock("expo-router", () => ({
-  useLocalSearchParams: () => ({ id: "c1" }),
+  useFocusEffect:
+    jest.requireActual<typeof import("@/testing/focusEffect")>("@/testing/focusEffect")
+      .useFocusEffectMock,
+  useLocalSearchParams: () => mockParams,
   router: { canGoBack: () => true, back: jest.fn(), replace: jest.fn(), push: jest.fn() },
   Stack: { Screen: () => null },
 }));
@@ -91,7 +108,9 @@ describe("ChildProfileScreen: Speichern", () => {
   beforeEach(() => {
     useToastStore.getState().clear();
     jest.clearAllMocks();
+    mockParams = { id: "c1" };
     mockMutation.mutateAsync.mockResolvedValue(undefined);
+    mockConfirm.mockResolvedValue(true);
   });
 
   it("meldet das Speichern als success-Toast und geht zurück", async () => {
@@ -105,5 +124,56 @@ describe("ChildProfileScreen: Speichern", () => {
       position: "top",
     });
     expect(router.back).toHaveBeenCalledTimes(1);
+  });
+
+  const save = () => screen.getByRole("button", { name: i18n.t("action.save") });
+
+  it("Doppeltipp auf Speichern: ein Update, ein back", async () => {
+    await renderScreen(<ChildProfileScreen />);
+    await tapTwice(save());
+    expect(mockMutation.mutateAsync).toHaveBeenCalledTimes(1);
+    expect(router.back).toHaveBeenCalledTimes(1);
+  });
+
+  it("Doppeltipp auf Speichern beim Anlegen: ein Kind, ein back", async () => {
+    mockParams = {};
+    await renderScreen(<ChildProfileScreen />);
+    await fireEvent.changeText(screen.getByLabelText(i18n.t("child.name")), "Mia");
+    await act(() => mockPickerProps?.onPick(new Date(2018, 2, 1)));
+    await tapTwice(save());
+    expect(mockMutation.mutateAsync).toHaveBeenCalledTimes(1);
+    expect(router.back).toHaveBeenCalledTimes(1);
+  });
+
+  it("Speichern scheitert: erneuter Tipp speichert", async () => {
+    mockMutation.mutateAsync.mockRejectedValue(new Error("boom"));
+    await renderScreen(<ChildProfileScreen />);
+    await fireEvent.press(save());
+    await fireEvent.press(save());
+    expect(mockMutation.mutateAsync).toHaveBeenCalledTimes(2);
+  });
+
+  it("Doppeltipp auf Löschen: ein Dialog", async () => {
+    await renderScreen(<ChildProfileScreen />);
+    await tapTwice(screen.getByRole("button", { name: i18n.t("child.delete") }));
+    expect(mockConfirm).toHaveBeenCalledTimes(1);
+  });
+
+  it("Löschen abgebrochen: Speichern wirkt sofort", async () => {
+    mockConfirm.mockResolvedValue(false);
+    await renderScreen(<ChildProfileScreen />);
+    await fireEvent.press(screen.getByRole("button", { name: i18n.t("child.delete") }));
+    await fireEvent.press(save());
+    expect(mockMutation.mutateAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it("nach dem Speichern wirkt Speichern erst nach refocus", async () => {
+    await renderScreen(<ChildProfileScreen />);
+    await fireEvent.press(save());
+    await fireEvent.press(save());
+    expect(mockMutation.mutateAsync).toHaveBeenCalledTimes(1);
+    await refocus();
+    await fireEvent.press(save());
+    expect(mockMutation.mutateAsync).toHaveBeenCalledTimes(2);
   });
 });

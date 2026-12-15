@@ -10,6 +10,7 @@ import {
   RadioGroup,
   SelectionPressable,
   TopBar,
+  useScreenLock,
 } from "@/app-sections/shared";
 import { touchTarget } from "@/design-system";
 import { useTheme } from "@/design-system/ThemeProvider";
@@ -31,6 +32,7 @@ import {
 export function ParentProfileScreen() {
   const { t } = useTranslation();
   const { theme } = useTheme();
+  const lock = useScreenLock();
   const params = useLocalSearchParams<{ id?: string }>();
 
   const { session } = useSession();
@@ -69,6 +71,7 @@ export function ParentProfileScreen() {
 
   async function onSave() {
     if (!canSubmit || !params.id) return;
+    if (!lock.tryLock()) return;
     try {
       await updateParent.mutateAsync({
         id: params.id,
@@ -81,6 +84,7 @@ export function ParentProfileScreen() {
       router.back();
     } catch {
       /* error rendered below */
+      lock.unlock();
     }
   }
 
