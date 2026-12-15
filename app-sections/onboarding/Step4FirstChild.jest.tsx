@@ -17,6 +17,7 @@ interface Response {
 const PARENT = { id: "p1", family_id: "f1", auth_user_id: "test-user-id", name: "Anna" };
 
 const mockInsert = jest.fn<Promise<Response>, [values: Record<string, unknown>]>();
+const mockUpdate = jest.fn<Promise<Response>, [values: Record<string, unknown>]>();
 /** Die Props des zuletzt gerenderten Pickers; über sein `onPick` wählt ein Test den Geburtstag. */
 let mockPickerProps: DateTimePickerSheetProps | null = null;
 
@@ -38,6 +39,9 @@ jest.mock("@/features/auth", () => ({
 jest.mock("@/features/supabase", () => ({
   supabase: {
     from: () => ({
+      update: (values: Record<string, unknown>) => ({
+        eq: () => ({ eq: () => ({ select: () => ({ single: () => mockUpdate(values) }) }) }),
+      }),
       insert: (values: Record<string, unknown>) => ({
         select: () => ({ single: () => mockInsert(values) }),
       }),
@@ -52,7 +56,19 @@ jest.mock("expo-router", () => ({
       .useFocusEffectMock,
 }));
 
-const OK = { data: { id: "c1", family_id: "f1", name: "Mia" }, error: null };
+const ROW = {
+  id: "c1",
+  family_id: "f1",
+  name: "Mia",
+  birthday: "2019-05-01",
+  color: "#7DB6A8",
+  school: null,
+  allergies: [],
+  grade: "2a",
+  likes: ["Pizza"],
+  dislikes: ["Pilze"],
+};
+const OK = { data: ROW, error: null };
 
 async function tippe(name: string) {
   await fireEvent.press(screen.getByRole("button", { name }));
@@ -66,6 +82,11 @@ async function ausfuellen() {
 describe("Step4FirstChild", () => {
   beforeEach(() => {
     mockInsert.mockReset().mockResolvedValue(OK);
+    mockUpdate
+      .mockReset()
+      .mockImplementation((values) =>
+        Promise.resolve({ data: { ...ROW, ...values }, error: null }),
+      );
     jest.mocked(router.push).mockReset();
     mockPickerProps = null;
   });
@@ -105,5 +126,86 @@ describe("Step4FirstChild", () => {
     await tippe("Weiter");
     await waitFor(() => expect(router.push).toHaveBeenCalledTimes(1));
     expect(mockInsert).toHaveBeenCalledTimes(2);
+  });
+
+  it("zurück ohne Änderung: Weiter schreibt nichts", async () => {
+    await renderScreen(<Step4FirstChild />);
+    await ausfuellen();
+    await tippe("Weiter");
+    await waitFor(() => expect(router.push).toHaveBeenCalledTimes(1));
+    await refocus();
+    await tippe("Weiter");
+    await waitFor(() => expect(router.push).toHaveBeenCalledTimes(2));
+    expect(mockInsert).toHaveBeenCalledTimes(1);
+    expect(mockUpdate).not.toHaveBeenCalled();
+    expect(router.push).toHaveBeenNthCalledWith(2, "/(onboarding)/5");
+  });
+
+  it("zurück mit neuem Namen: ein Update, kein zweites Kind", async () => {
+    await renderScreen(<Step4FirstChild />);
+    await ausfuellen();
+    await tippe("Weiter");
+    await waitFor(() => expect(router.push).toHaveBeenCalledTimes(1));
+    await refocus();
+    await fireEvent.changeText(screen.getByLabelText("Name"), "Lena");
+    await tippe("Weiter");
+    await waitFor(() => expect(router.push).toHaveBeenCalledTimes(2));
+    expect(mockUpdate).toHaveBeenCalledTimes(1);
+    expect(mockUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: "Lena",
+        birthday: "2019-05-01",
+        grade: "2a",
+        likes: ["Pizza"],
+        dislikes: ["Pilze"],
+      }),
+    );
+    expect(mockInsert).toHaveBeenCalledTimes(1);
+  });
+
+  it("nach dem Update vergleicht Weiter mit der neuen Zeile", async () => {
+    await renderScreen(<Step4FirstChild />);
+    await ausfuellen();
+    await tippe("Weiter");
+    await waitFor(() => expect(router.push).toHaveBeenCalledTimes(1));
+    await refocus();
+    await fireEvent.changeText(screen.getByLabelText("Name"), "Lena");
+    await tippe("Weiter");
+    await waitFor(() => expect(router.push).toHaveBeenCalledTimes(2));
+    await refocus();
+    await tippe("Weiter");
+    await waitFor(() => expect(router.push).toHaveBeenCalledTimes(3));
+    expect(mockUpdate).toHaveBeenCalledTimes(1);
+  });
+
+  it("Update scheitert: Meldung, Weiter versucht erneut", async () => {
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    mockUpdate.mockResolvedValueOnce({ data: null, error: { code: "42501", message: "denied" } });
+    await renderScreen(<Step4FirstChild />);
+    await ausfuellen();
+    await tippe("Weiter");
+    await waitFor(() => expect(router.push).toHaveBeenCalledTimes(1));
+    await refocus();
+    await fireEvent.changeText(screen.getByLabelText("Name"), "Lena");
+    await tippe("Weiter");
+    await screen.findByText("Bitte erneut anmelden.");
+    expect(router.push).toHaveBeenCalledTimes(1);
+    await tippe("Weiter");
+    await waitFor(() => expect(router.push).toHaveBeenCalledTimes(2));
+    expect(mockUpdate).toHaveBeenCalledTimes(2);
+  });
+
+  it("eine frische Instanz legt an", async () => {
+    const first = await renderScreen(<Step4FirstChild />);
+    await ausfuellen();
+    await tippe("Weiter");
+    await waitFor(() => expect(router.push).toHaveBeenCalledTimes(1));
+    await first.unmount();
+    await renderScreen(<Step4FirstChild />);
+    await ausfuellen();
+    await tippe("Weiter");
+    await waitFor(() => expect(router.push).toHaveBeenCalledTimes(2));
+    expect(mockInsert).toHaveBeenCalledTimes(2);
+    expect(mockUpdate).not.toHaveBeenCalled();
   });
 });
