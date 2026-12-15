@@ -13,6 +13,7 @@ function input(partial: Partial<GateLayoutInput>): GateLayoutInput {
     parentIsLoading: false,
     target: null,
     navigatorMounted: false,
+    preferencesHydrated: true,
     ...partial,
   };
 }
@@ -104,15 +105,18 @@ describe("gateLayout — Navigator gemountet", () => {
 
     for (const sessionStatus of statuses) {
       for (const parentIsLoading of [false, true]) {
-        for (const target of TARGETS) {
-          const layout = gateLayout({
-            sessionStatus,
-            parentIsLoading,
-            target,
-            navigatorMounted: true,
-          });
-          expect(layout.kind).toBe("app");
-          if (layout.kind === "app") expect(layout.redirect).toBe(target);
+        for (const preferencesHydrated of [false, true]) {
+          for (const target of TARGETS) {
+            const layout = gateLayout({
+              sessionStatus,
+              parentIsLoading,
+              target,
+              navigatorMounted: true,
+              preferencesHydrated,
+            });
+            expect(layout.kind).toBe("app");
+            if (layout.kind === "app") expect(layout.redirect).toBe(target);
+          }
         }
       }
     }
@@ -129,10 +133,31 @@ describe("gateLayout — Navigator gemountet", () => {
               parentIsLoading,
               target,
               navigatorMounted,
+              preferencesHydrated: true,
             }),
           ).toEqual({ kind: "redirect", href: target });
         }
       }
     }
+  });
+});
+
+describe("gateLayout — gespeicherte Wahl noch nicht gelesen", () => {
+  test("abgemeldet mit Ziel Login → Splash statt Redirect, die Login-Maske wartet auf Design und Sprache", () => {
+    expect(
+      gateLayout(
+        input({
+          preferencesHydrated: false,
+          sessionStatus: "unauthenticated",
+          target: "/(auth)/login",
+        }),
+      ),
+    ).toEqual({ kind: "splash" });
+  });
+
+  test("Sitzung steht, kein Ziel → Splash statt Kinder", () => {
+    expect(
+      gateLayout(input({ preferencesHydrated: false, sessionStatus: "authenticated" })),
+    ).toEqual({ kind: "splash" });
   });
 });
