@@ -61,7 +61,8 @@ function isSupportedLanguage(value: string | null): value is SupportedLanguage {
  * Liest die gemerkte Wahl einmal und wendet sie an. Fehlt sie, ist sie
  * unbekannt oder scheitert das Lesen, bleibt das Verhalten ohne gespeicherte
  * Wahl: helles Design, Sprache des Geräts. `hydrated` steht danach in jedem
- * Fall, sonst bliebe der Start auf dem Splash stehen.
+ * Fall, auch wenn der Sprachwechsel scheitert, sonst bliebe der Start auf dem
+ * Splash stehen; der Aufrufer wartet nicht auf das Ergebnis.
  *
  * Geprüft wird erst *nach* dem Lesen (wie `hydratePendingInvite`): Ein zweiter
  * Aufruf im StrictMode oder nach Fast Refresh überschreibt keine Wahl, die in
@@ -81,8 +82,12 @@ export async function hydrateDevicePreferences(): Promise<void> {
   }
   if (useDevicePreferencesStore.getState().hydrated) return;
   if (isThemeName(theme)) useThemeStore.setState({ themeName: theme });
-  // eslint-disable-next-line import/no-named-as-default-member -- siehe Kopf der Datei
-  if (isSupportedLanguage(language)) await i18next.changeLanguage(language);
+  try {
+    // eslint-disable-next-line import/no-named-as-default-member -- siehe Kopf der Datei
+    if (isSupportedLanguage(language)) await i18next.changeLanguage(language);
+  } catch (e) {
+    console.warn("[devicePreferences] failed to apply language", e);
+  }
   useDevicePreferencesStore.setState({ hydrated: true });
 }
 

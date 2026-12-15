@@ -65,6 +65,18 @@ describe("hydrateDevicePreferences", () => {
     expect(useDevicePreferencesStore.getState().hydrated).toBe(true);
   });
 
+  // Sonst bliebe der Start für immer auf dem Splash: Der Hook ruft das Hydrieren
+  // mit `void` auf und sähe den Fehler nie.
+  test("scheitert der Sprachwechsel, gilt das Design und der Start geht weiter", async () => {
+    stored({ "settings.theme": "dark", "settings.language": "en" });
+    changeLanguage.mockRejectedValue(new Error("i18n"));
+    const warn = spyOn(console, "warn").mockImplementation(() => {});
+    await hydrateDevicePreferences();
+    expect(useThemeStore.getState().themeName).toBe("dark");
+    expect(useDevicePreferencesStore.getState().hydrated).toBe(true);
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
   test("ein Aufruf nach dem Hydrieren überschreibt keine Wahl aus der App", async () => {
     useDevicePreferencesStore.setState({ hydrated: true });
     stored({ "settings.theme": "dark", "settings.language": "en" });
