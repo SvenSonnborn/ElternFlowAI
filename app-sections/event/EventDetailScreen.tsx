@@ -13,6 +13,7 @@ import {
   newRequestId,
   SelectionPressable,
   showAlert,
+  useScreenLock,
   useToast,
   useUndoableDelete,
 } from "@/app-sections/shared";
@@ -100,6 +101,7 @@ export function EventDetailScreen() {
   const deleteMutation = useDeleteEvent();
   const undoableDelete = useUndoableDelete();
   const { show } = useToast();
+  const lock = useScreenLock();
   const reminders = useEventReminders(id ?? "");
   const toggleReminder = useToggleReminder();
   const familyId = parent.data?.family_id ?? null;
@@ -130,6 +132,8 @@ export function EventDetailScreen() {
 
   const onEditPress = () => {
     if (!data) return;
+    // Frei wird erst beim Fokus, wenn man aus dem Formular zurückkommt.
+    if (!lock.tryLock()) return;
     router.push({
       pathname: "/event/edit/[id]",
       params: { id: data.eventId, occ: data.occurrenceKey },
@@ -138,13 +142,18 @@ export function EventDetailScreen() {
 
   const onDeletePress = async () => {
     if (!data) return;
+    // Vor dem Dialog sperren: Ein zweiter Tipp öffnete sonst einen zweiten Dialog.
+    if (!lock.tryLock()) return;
     const ok = await confirmDestructive({
       title: t("cal.delete.confirmTitle"),
       body: t("cal.delete.confirmBody"),
       confirm: t("cal.delete.confirmOk"),
       cancel: t("action.cancel"),
     });
-    if (!ok) return;
+    if (!ok) {
+      lock.unlock();
+      return;
+    }
     const isRecurring = data.isRecurring;
     let scope: EditScope = "all";
     if (isRecurring) {
@@ -156,7 +165,10 @@ export function EventDetailScreen() {
         cancel: t("action.cancel"),
       };
       const chosen = await pickScope(labels);
-      if (!chosen) return;
+      if (!chosen) {
+        lock.unlock();
+        return;
+      }
       scope = chosen;
     }
     const message = undoDeleteMessage({

@@ -1,19 +1,26 @@
 import { fireEvent, screen, within } from "@testing-library/react-native";
+import { router } from "expo-router";
 
+import type { EditScope } from "@/features/calendar";
 import type { EventWithRelations } from "@/features/calendar/expand";
 
 import { calendarKeys } from "@/features/calendar/queries";
 import i18n from "@/features/i18n";
+import { refocus } from "@/testing/focusEffect";
 import { createTestQueryClient, renderScreen } from "@/testing/renderScreen";
+import { tapTwice } from "@/testing/tapTwice";
 
 import { EventDetailScreen } from "./EventDetailScreen";
 
 const mockToggle = jest.fn();
 const mockShowAlert = jest.fn();
+const mockConfirm = jest.fn<Promise<boolean>, unknown[]>();
+const mockPickScope = jest.fn<Promise<EditScope | null>, unknown[]>();
 let mockRemindersError = false;
 
 jest.mock("@/app-sections/shared", () => ({
   ...jest.requireActual<typeof import("@/app-sections/shared")>("@/app-sections/shared"),
+  confirmDestructive: (...args: unknown[]) => mockConfirm(...args),
   showAlert: (...args: unknown[]) => {
     mockShowAlert(...args);
   },
@@ -38,7 +45,14 @@ jest.mock("@/features/auth", () => ({
   useFamilyParents: () => ({ data: [] }),
 }));
 
+jest.mock("./scopeDialog", () => ({
+  pickScope: (...args: unknown[]) => mockPickScope(...args),
+}));
+
 jest.mock("expo-router", () => ({
+  useFocusEffect:
+    jest.requireActual<typeof import("@/testing/focusEffect")>("@/testing/focusEffect")
+      .useFocusEffectMock,
   useLocalSearchParams: () => ({ id: "e1" }),
   router: {
     canGoBack: jest.fn(() => true),
@@ -149,5 +163,61 @@ describe("EventDetailScreen: Datumsformat folgt der Sprache", () => {
   it("Deutsch, mehrtägig: Punkt nach dem Tag", async () => {
     await renderEvent(multiDay, "de");
     expect(screen.getByText(/^Do., 1. Okt. – Sa., 3. Okt. · /)).toBeTruthy();
+  });
+});
+
+describe("EventDetailScreen: Bearbeiten und Löschen sperren synchron", () => {
+  const series: EventWithRelations = { ...event, rrule_freq: "weekly" };
+
+  async function renderEvent(row: EventWithRelations) {
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(calendarKeys.one("e1"), row);
+    await renderScreen(<EventDetailScreen />, { queryClient });
+  }
+  const editButton = () => screen.getByRole("button", { name: i18n.t("cal.detail.edit") });
+  const deleteButton = () => screen.getByRole("button", { name: i18n.t("cal.detail.delete") });
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockConfirm.mockReset();
+  });
+
+  it("Doppeltipp auf Bearbeiten: ein Push", async () => {
+    await renderEvent(event);
+    await tapTwice(editButton());
+    expect(router.push).toHaveBeenCalledTimes(1);
+  });
+
+  it("Bearbeiten wirkt nach refocus wieder", async () => {
+    await renderEvent(event);
+    await tapTwice(editButton());
+    await refocus();
+    await tapTwice(editButton());
+    expect(router.push).toHaveBeenCalledTimes(2);
+  });
+
+  it("Doppeltipp auf Löschen: ein Dialog", async () => {
+    mockConfirm.mockReturnValue(new Promise<boolean>(() => {}));
+    await renderEvent(event);
+    await tapTwice(deleteButton());
+    expect(mockConfirm).toHaveBeenCalledTimes(1);
+  });
+
+  it("Löschen abgebrochen: Bearbeiten wirkt", async () => {
+    mockConfirm.mockResolvedValue(false);
+    await renderEvent(event);
+    await tapTwice(deleteButton());
+    await tapTwice(editButton());
+    expect(router.push).toHaveBeenCalledTimes(1);
+  });
+
+  it("Umfang abgebrochen (Serie): Löschen fragt erneut", async () => {
+    mockConfirm.mockResolvedValue(true);
+    mockPickScope.mockResolvedValue(null);
+    await renderEvent(series);
+    await tapTwice(deleteButton());
+    await tapTwice(deleteButton());
+    expect(mockConfirm).toHaveBeenCalledTimes(2);
+    expect(router.back).not.toHaveBeenCalled();
   });
 });
