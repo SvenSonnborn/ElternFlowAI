@@ -2,7 +2,7 @@ import { renderHook } from "@testing-library/react-native";
 
 import { refocus } from "@/testing/focusEffect";
 
-import { useStepLock } from "./useStepLock";
+import { useScreenLock } from "./useScreenLock";
 
 jest.mock("expo-router", () => ({
   useFocusEffect:
@@ -10,9 +10,9 @@ jest.mock("expo-router", () => ({
       .useFocusEffectMock,
 }));
 
-describe("useStepLock", () => {
+describe("useScreenLock", () => {
   it("sperrt bis zum nächsten Fokus", async () => {
-    const { result } = await renderHook(() => useStepLock());
+    const { result } = await renderHook(() => useScreenLock());
     expect(result.current.tryLock()).toBe(true);
     expect(result.current.tryLock()).toBe(false);
     await refocus();
@@ -20,7 +20,7 @@ describe("useStepLock", () => {
   });
 
   it("hält dieselbe Sperre über Renders", async () => {
-    const { result, rerender } = await renderHook(() => useStepLock());
+    const { result, rerender } = await renderHook(() => useScreenLock());
     expect(result.current.tryLock()).toBe(true);
     await rerender({});
     expect(result.current.tryLock()).toBe(false);

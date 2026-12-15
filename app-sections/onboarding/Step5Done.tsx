@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, View } from "react-native";
 
+import { useScreenLock } from "@/app-sections/shared";
 import { useTheme } from "@/design-system/ThemeProvider";
 import { Button, Text } from "@/design-system/ui";
 import {
@@ -13,12 +14,11 @@ import {
 } from "@/features/auth";
 
 import { OnboardingShell } from "./OnboardingShell";
-import { useStepLock } from "./useStepLock";
 
 export function Step5Done() {
   const { t } = useTranslation();
   const { theme } = useTheme();
-  const lock = useStepLock();
+  const lock = useScreenLock();
   const parent = useCurrentParent();
   const familyId = parent.data?.family_id;
   const family = useFamily(familyId);

@@ -10,6 +10,7 @@ import {
   Icon,
   RadioGroup,
   SelectionPressable,
+  useScreenLock,
 } from "@/app-sections/shared";
 import { touchTarget } from "@/design-system";
 import { useTheme } from "@/design-system/ThemeProvider";
@@ -25,14 +26,13 @@ import {
 import { ALLERGY_KEYS, type AllergyKey } from "@/features/children";
 
 import { OnboardingShell } from "./OnboardingShell";
-import { useStepLock } from "./useStepLock";
 
 export function Step4FirstChild() {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const parent = useCurrentParent();
   const createChild = useCreateChild();
-  const lock = useStepLock();
+  const lock = useScreenLock();
 
   const [name, setName] = useState("");
   const [birthday, setBirthday] = useState<Date | null>(null);

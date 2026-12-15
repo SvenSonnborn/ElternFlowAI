@@ -56,5 +56,6 @@ export { tabBarSize } from "./tabBarSize";
 export { tabSceneStyle } from "./tabSceneStyle";
 export { TypePicker, type TypePickerItem } from "./TypePicker";
 export { useDiscardGuard } from "./useDiscardGuard";
+export { useScreenLock } from "./useScreenLock";
 export { useUndoableDelete, type UndoableDeleteArgs } from "./useUndoableDelete";
 export { VoiceAssistantFAB } from "./VoiceAssistantFAB";

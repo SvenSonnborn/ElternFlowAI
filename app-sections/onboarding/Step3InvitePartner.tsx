@@ -2,13 +2,12 @@ import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
-import { Icon, type IconName } from "@/app-sections/shared";
+import { Icon, useScreenLock, type IconName } from "@/app-sections/shared";
 import { useTheme } from "@/design-system/ThemeProvider";
 import { Button, Text } from "@/design-system/ui";
 import { useCurrentParent, useInvitePartner } from "@/features/auth";
 
 import { OnboardingShell } from "./OnboardingShell";
-import { useStepLock } from "./useStepLock";
 
 export function Step3InvitePartner() {
   const { t } = useTranslation();
@@ -17,7 +16,7 @@ export function Step3InvitePartner() {
   const familyId = parent.data?.family_id;
   const invite = useInvitePartner(familyId);
 
-  const lock = useStepLock();
+  const lock = useScreenLock();
 
   const { errorKey } = invite;
 
