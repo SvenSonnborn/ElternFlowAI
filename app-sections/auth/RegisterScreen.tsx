@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { Field, Icon, SelectionPressable } from "@/app-sections/shared";
+import { Field, Icon, SelectionPressable, useScreenLock } from "@/app-sections/shared";
 import { touchTarget } from "@/design-system";
 import { useTheme } from "@/design-system/ThemeProvider";
 import { Button, Text } from "@/design-system/ui";
@@ -16,6 +16,7 @@ export function RegisterScreen() {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const signUp = useSignUp();
+  const lock = useScreenLock();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [termsAccepted, setTermsAccepted] = useState(false);
@@ -26,7 +27,7 @@ export function RegisterScreen() {
   const canSubmit = emailLooksValid && strength.acceptable && termsAccepted && !signUp.isPending;
 
   async function onSubmit() {
-    if (!canSubmit) return;
+    if (!canSubmit || !lock.tryLock()) return;
     try {
       await signUp.mutateAsync({ email: email.trim(), password });
       router.replace({
@@ -35,6 +36,7 @@ export function RegisterScreen() {
       });
     } catch {
       /* error rendered below */
+      lock.unlock();
     }
   }
 

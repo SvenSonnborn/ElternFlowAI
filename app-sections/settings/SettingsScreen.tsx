@@ -13,6 +13,7 @@ import {
   Icon,
   SelectionPressable,
   showAlert,
+  useScreenLock,
 } from "@/app-sections/shared";
 import { touchTarget } from "@/design-system";
 import { useTheme } from "@/design-system/ThemeProvider";
@@ -129,6 +130,7 @@ export function SettingsScreen() {
   const parentsQ = useFamilyParents(familyId);
   const childrenQ = useFamilyChildren(familyId);
   const signOut = useSignOut();
+  const lock = useScreenLock();
 
   // Degrade quietly: language, dark mode and sign-out must stay usable even
   // when the family queries are still loading or have failed.
@@ -137,16 +139,23 @@ export function SettingsScreen() {
   const email = session?.user.email ?? "—";
 
   const confirmSignOut = async () => {
+    if (!lock.tryLock()) return;
     const ok = await confirmDestructive({
       title: t("set.logout"),
       confirm: t("set.logout"),
       cancel: t("action.cancel"),
     });
-    if (!ok) return;
+    if (!ok) {
+      lock.unlock();
+      return;
+    }
     // No manual navigation: clearing the session lets AuthGate/decideRoute
     // redirect this route (group "other") to /(auth)/login.
     signOut.mutate(undefined, {
-      onError: (err) => showAlert({ title: t(mapAuthError(err)) }),
+      onError: (err) => {
+        showAlert({ title: t(mapAuthError(err)) });
+        lock.unlock();
+      },
     });
   };
 
