@@ -87,9 +87,6 @@ export function Step4FirstChild() {
             id: created.id,
             familyId,
             ...fields,
-            grade: created.grade,
-            likes: created.likes,
-            dislikes: created.dislikes,
           }),
         );
       }

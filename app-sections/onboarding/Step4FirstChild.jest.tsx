@@ -152,14 +152,13 @@ describe("Step4FirstChild", () => {
     await waitFor(() => expect(router.push).toHaveBeenCalledTimes(2));
     expect(mockUpdate).toHaveBeenCalledTimes(1);
     expect(mockUpdate).toHaveBeenCalledWith(
-      expect.objectContaining({
-        name: "Lena",
-        birthday: "2019-05-01",
-        grade: "2a",
-        likes: ["Pizza"],
-        dislikes: ["Pilze"],
-      }),
+      expect.objectContaining({ name: "Lena", birthday: "2019-05-01" }),
     );
+    // Schritt 4 zeigt Klasse, Vorlieben und Abneigungen nicht und rührt sie nicht an.
+    const payload = mockUpdate.mock.calls[0]![0];
+    expect(payload).not.toHaveProperty("grade");
+    expect(payload).not.toHaveProperty("likes");
+    expect(payload).not.toHaveProperty("dislikes");
     expect(mockInsert).toHaveBeenCalledTimes(1);
   });
 
