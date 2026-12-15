@@ -316,6 +316,8 @@ export function TaskEditScreen() {
         name: renderErr instanceof Error ? renderErr.name : typeof renderErr,
         hasMessage: renderErr instanceof Error && renderErr.message.length > 0,
       });
+      // Der Screen bleibt stehen, also gibt der Zweig die Sperre frei.
+      if (!hasLeft.current) lock.unlock();
       return;
     }
 
