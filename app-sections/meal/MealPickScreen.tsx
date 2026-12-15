@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 
 import { RecipeBrowser } from "@/app-sections/(tabs)/essen/RecipeBrowser";
+import { useScreenLock } from "@/app-sections/shared";
 import { touchTarget } from "@/design-system";
 import { useTheme } from "@/design-system/ThemeProvider";
 import { Text } from "@/design-system/ui";
@@ -47,6 +48,7 @@ export function MealPickScreen() {
   const { t, i18n } = useTranslation();
   const { theme } = useTheme();
   const { planRecipe, allergiesLoading, busy, error } = useMealPlanning();
+  const lock = useScreenLock();
 
   const date = params.date ?? "";
   const parsed = DATE_KEY.test(date) ? parseISO(date) : null;
@@ -69,6 +71,7 @@ export function MealPickScreen() {
 
   async function onPick(recipe: RecipeRow) {
     if (!slot) return;
+    if (!lock.tryLock()) return;
     const replaceTarget =
       params.entryId && params.seenRecipeId
         ? { entryId: params.entryId, seenRecipeId: params.seenRecipeId }
@@ -80,6 +83,7 @@ export function MealPickScreen() {
       ...(replaceTarget ? { replaceTarget } : {}),
     });
     if (result === "planned") close();
+    else lock.unlock();
   }
 
   return (
