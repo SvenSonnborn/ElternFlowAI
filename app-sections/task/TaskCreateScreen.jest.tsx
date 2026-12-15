@@ -7,7 +7,9 @@ import type { TaskTypeRow } from "@/features/tasks";
 import { useToastStore } from "@/app-sections/shared";
 import i18n from "@/features/i18n";
 import { taskKeys } from "@/features/tasks";
+import { refocus } from "@/testing/focusEffect";
 import { createTestQueryClient, renderScreen } from "@/testing/renderScreen";
+import { tapTwice } from "@/testing/tapTwice";
 
 import { TaskCreateScreen } from "./TaskCreateScreen";
 
@@ -33,6 +35,9 @@ const mockDisable = jest.fn();
 jest.mock("expo-router", () => ({
   router: { canGoBack: () => true, back: jest.fn(), replace: jest.fn(), push: jest.fn() },
   Stack: { Screen: () => null },
+  useFocusEffect:
+    jest.requireActual<typeof import("@/testing/focusEffect")>("@/testing/focusEffect")
+      .useFocusEffectMock,
   useRoute: () => ({ key: "own-key" }),
   usePreventRemove: (prevent: boolean, cb: typeof mockPreventCallback) => {
     mockPrevent = prevent;
@@ -215,5 +220,53 @@ describe("TaskCreateScreen: Sperre beim Speichern", () => {
 
       expect(useToastStore.getState().toasts).toHaveLength(1);
     });
+  });
+});
+
+describe("TaskCreateScreen: synchrone Sperre gegen Doppeltipp", () => {
+  beforeEach(() => {
+    mockCreateTask.mockReset();
+    mockPending = false;
+    jest.mocked(router.back).mockReset();
+    jest.mocked(router.replace).mockReset();
+  });
+
+  async function typeTitle() {
+    await renderLoaded();
+    await fireEvent.changeText(screen.getAllByDisplayValue("")[0]!, "Mathe");
+  }
+
+  const saveButton = () => screen.getByRole("button", { name: i18n.t("hw.create.save") });
+
+  it("Doppeltipp auf Speichern: eine Aufgabe, ein Zurück", async () => {
+    mockCreateTask.mockResolvedValue(undefined);
+    await typeTitle();
+    await tapTwice(saveButton());
+
+    await waitFor(() => expect(router.back).toHaveBeenCalledTimes(1));
+    expect(mockCreateTask).toHaveBeenCalledTimes(1);
+  });
+
+  it("Speichern scheitert: erneuter Tipp speichert", async () => {
+    mockCreateTask.mockRejectedValueOnce(new Error("Failed to fetch"));
+    mockCreateTask.mockResolvedValue(undefined);
+    await typeTitle();
+    await fireEvent.press(saveButton());
+    await fireEvent.press(saveButton());
+
+    expect(mockCreateTask).toHaveBeenCalledTimes(2);
+  });
+
+  it("nach dem Speichern wirkt Speichern erst nach refocus", async () => {
+    mockCreateTask.mockResolvedValue(undefined);
+    await typeTitle();
+    await fireEvent.press(saveButton());
+    await waitFor(() => expect(router.back).toHaveBeenCalledTimes(1));
+    await fireEvent.press(saveButton());
+    expect(mockCreateTask).toHaveBeenCalledTimes(1);
+
+    await refocus();
+    await fireEvent.press(saveButton());
+    expect(mockCreateTask).toHaveBeenCalledTimes(2);
   });
 });

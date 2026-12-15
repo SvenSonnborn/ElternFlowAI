@@ -8,9 +8,25 @@ import { useConflictStore, useToastStore } from "@/app-sections/shared";
 import i18n from "@/features/i18n";
 import { usePendingDeleteStore } from "@/features/shared";
 import { TaskConflictError, taskKeys } from "@/features/tasks";
+import { refocus } from "@/testing/focusEffect";
 import { createTestQueryClient, renderScreen } from "@/testing/renderScreen";
+import { tapTwice } from "@/testing/tapTwice";
 
 import { TaskEditScreen } from "./TaskEditScreen";
+
+// Standard: der echte Dialog (die bestehenden Fälle spionieren `Alert.alert` aus);
+// die Sperr-Fälle setzen eine eigene Antwort.
+const mockConfirm = jest.fn<Promise<boolean>, [unknown]>();
+
+jest.mock("@/app-sections/shared", () => {
+  const actual =
+    jest.requireActual<typeof import("@/app-sections/shared")>("@/app-sections/shared");
+  return {
+    ...actual,
+    confirmDestructive: (labels: Parameters<typeof actual.confirmDestructive>[0]) =>
+      mockConfirm.getMockImplementation() ? mockConfirm(labels) : actual.confirmDestructive(labels),
+  };
+});
 
 jest.mock("@/features/auth", () => ({
   ...jest.requireActual<typeof import("@/features/auth")>("@/features/auth"),
@@ -34,6 +50,9 @@ let mockPreventCallback:
 const mockDisable = jest.fn();
 
 jest.mock("expo-router", () => ({
+  useFocusEffect:
+    jest.requireActual<typeof import("@/testing/focusEffect")>("@/testing/focusEffect")
+      .useFocusEffectMock,
   useLocalSearchParams: () => ({ id: "t1" }),
   router: { canGoBack: () => true, back: jest.fn(), replace: jest.fn(), push: jest.fn() },
   Stack: { Screen: () => null },
@@ -384,5 +403,88 @@ describe("TaskEditScreen: Sperre beim Speichern", () => {
 
       expect(useToastStore.getState().toasts).toHaveLength(1);
     });
+  });
+});
+
+describe("TaskEditScreen: synchrone Sperre gegen Doppeltipp", () => {
+  beforeEach(() => {
+    mockUpdateTask.mockReset();
+    mockUpdateTask.mockResolvedValue(undefined);
+    mockDeleteTask.mockReset();
+    mockDeleteTask.mockResolvedValue(undefined);
+    mockConfirm.mockReset();
+    mockPending = false;
+    jest.mocked(router.back).mockReset();
+    jest.mocked(router.replace).mockReset();
+  });
+
+  afterEach(async () => {
+    mockConfirm.mockReset();
+    await act(() => usePendingDeleteStore.getState().flush());
+  });
+
+  const saveButton = () => screen.getByRole("button", { name: i18n.t("hw.edit.save") });
+  const deleteButton = () => screen.getByRole("button", { name: i18n.t("hw.delete.confirmOk") });
+
+  it("Doppeltipp auf Speichern: ein Update, ein Zurück", async () => {
+    await renderScreen(<TaskEditScreen />, { queryClient: seededClient() });
+    await tapTwice(saveButton());
+
+    await waitFor(() => expect(router.back).toHaveBeenCalledTimes(1));
+    expect(mockUpdateTask).toHaveBeenCalledTimes(1);
+  });
+
+  it("nach dem Speichern wirkt Speichern erst nach refocus", async () => {
+    await renderScreen(<TaskEditScreen />, { queryClient: seededClient() });
+    await fireEvent.press(saveButton());
+    await waitFor(() => expect(router.back).toHaveBeenCalledTimes(1));
+    await fireEvent.press(saveButton());
+    expect(mockUpdateTask).toHaveBeenCalledTimes(1);
+
+    await refocus();
+    await fireEvent.press(saveButton());
+    expect(mockUpdateTask).toHaveBeenCalledTimes(2);
+  });
+
+  it("Fehler ohne Konflikt: erneuter Tipp speichert", async () => {
+    mockUpdateTask.mockRejectedValueOnce(new Error("Failed to fetch"));
+    await renderScreen(<TaskEditScreen />, { queryClient: seededClient() });
+    await fireEvent.press(saveButton());
+    await fireEvent.press(saveButton());
+
+    expect(mockUpdateTask).toHaveBeenCalledTimes(2);
+  });
+
+  it("Doppeltipp auf Löschen: ein Dialog", async () => {
+    mockConfirm.mockResolvedValue(false);
+    await renderScreen(<TaskEditScreen />, { queryClient: seededClient() });
+    await tapTwice(deleteButton());
+
+    expect(mockConfirm).toHaveBeenCalledTimes(1);
+  });
+
+  it("Löschen abgebrochen: Speichern wirkt", async () => {
+    mockConfirm.mockResolvedValue(false);
+    await renderScreen(<TaskEditScreen />, { queryClient: seededClient() });
+    await fireEvent.press(deleteButton());
+    await fireEvent.press(saveButton());
+
+    expect(mockConfirm).toHaveBeenCalledTimes(1);
+    expect(mockUpdateTask).toHaveBeenCalledTimes(1);
+  });
+
+  it("Konflikt, „Meine behalten“: die Wiederholung schreibt", async () => {
+    mockUpdateTask.mockRejectedValueOnce(new TaskConflictError(taskB));
+    await renderScreen(<TaskEditScreen />, { queryClient: seededClient() });
+    await fireEvent.changeText(screen.getByDisplayValue("Mathe Übungsblatt"), "Mathe 2");
+    await fireEvent.press(saveButton());
+    await waitFor(() => expect(useConflictStore.getState().queue).toHaveLength(1));
+    expect(router.back).toHaveBeenCalledTimes(1);
+
+    await act(() => useConflictStore.getState().queue[0]!.onKeepMine());
+
+    expect(mockUpdateTask).toHaveBeenCalledTimes(2);
+    expect((mockUpdateTask.mock.calls[1]![0] as SaveVars).baseVersion).toBe(taskB.updated_at);
+    useConflictStore.setState({ queue: [] });
   });
 });

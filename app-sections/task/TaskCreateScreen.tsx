@@ -6,7 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import type { TaskFormState } from "@/features/tasks";
 
-import { useDiscardGuard, useToast } from "@/app-sections/shared";
+import { useDiscardGuard, useScreenLock, useToast } from "@/app-sections/shared";
 import { touchTarget } from "@/design-system";
 import { useTheme } from "@/design-system/ThemeProvider";
 import { Button, Card, Text } from "@/design-system/ui";
@@ -34,6 +34,7 @@ export function TaskCreateScreen() {
   const { data: children } = useFamilyChildren(parent?.family_id);
   const createMutation = useCreateTask();
   const { show } = useToast();
+  const lock = useScreenLock();
   const saving = createMutation.isPending;
   // Gesetzt, sobald der Screen weg ist: Wer ihn während des Speicherns
   // verlässt — per Android-Wischen, das die Sperre bewusst durchlässt
@@ -103,6 +104,7 @@ export function TaskCreateScreen() {
   function onSave() {
     const vars = toCreateVars(state);
     if (!vars || saving) return;
+    if (!lock.tryLock()) return;
     Keyboard.dismiss();
     // `mutateAsync` mit eigenem Fehlerzweig statt `mutate` mit Per-Call-
     // Callbacks: Nach dem Unmount feuern die nicht mehr (festgehalten in
@@ -119,6 +121,7 @@ export function TaskCreateScreen() {
         }
       },
       (err: unknown) => {
+        if (!hasLeft.current) lock.unlock();
         // Steht der Screen noch, trägt die Inline-Zeile (`createMutation.error`)
         // den Fehler; ein Toast wäre ein zweiter Kanal. Ist er verlassen, ist
         // der Toast der einzige.
