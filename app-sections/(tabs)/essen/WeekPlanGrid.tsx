@@ -10,6 +10,7 @@ import {
   Icon,
   MEAL_PLACEHOLDER_EMOJI,
   recipeA11yLabel,
+  useScreenLock,
   useUndoableDelete,
 } from "@/app-sections/shared";
 import { touchTarget } from "@/design-system";
@@ -75,6 +76,7 @@ export function WeekPlanGrid({
   const judge = useRecipeJudge();
   const removeMeal = useRemoveMeal();
   const undoableDelete = useUndoableDelete();
+  const lock = useScreenLock();
 
   const selectSlot = (tab: MealSlot) => {
     onSlotChange(tab);
@@ -82,6 +84,7 @@ export function WeekPlanGrid({
   };
 
   const deleteEntry = (entry: MealPlanEntryWithRecipe, recipe: RecipeRow) => {
+    if (!lock.tryLock()) return;
     onOpenMenuChange(null);
     const vars = {
       entryId: entry.id,
@@ -101,6 +104,7 @@ export function WeekPlanGrid({
   };
 
   const changeEntry = (entry: MealPlanEntryWithRecipe) => {
+    if (!lock.tryLock()) return;
     onOpenMenuChange(null);
     router.push({
       pathname: "/meal/pick",
@@ -178,7 +182,19 @@ export function WeekPlanGrid({
             slot={slot}
             {...row}
             menuOpen={openMenuDate === row.date}
-            onToggleMenu={() => onOpenMenuChange(openMenuDate === row.date ? null : row.date)}
+            onToggleMenu={() => {
+              if (openMenuDate === row.date) {
+                onOpenMenuChange(null);
+                return;
+              }
+              // Freigabe beim Öffnen eines Zeilenmenüs: Der Tab bleibt stehen
+              // (kein Fokuswechsel), die Löschung läuft erst nach dem
+              // Rückgängig-Fenster, und `usePendingDeleteStore` fängt doppelte
+              // Einträge nicht ab — es gibt also kein Ende, auf das man warten
+              // könnte. Ein neues Menü ist die nächste bewusste Absicht.
+              lock.unlock();
+              onOpenMenuChange(row.date);
+            }}
             onChangeEntry={changeEntry}
             onDeleteEntry={deleteEntry}
           />

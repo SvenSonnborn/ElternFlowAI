@@ -15,6 +15,7 @@ import {
 } from "@/features/meals";
 import { usePendingDeleteStore } from "@/features/shared";
 import { createTestQueryClient, renderScreen } from "@/testing/renderScreen";
+import { tapTwice } from "@/testing/tapTwice";
 
 import { EssenScreen } from "./EssenScreen";
 import { WeekPlanGrid } from "./WeekPlanGrid";
@@ -32,6 +33,9 @@ jest.mock("@/features/meals", () => ({
 }));
 
 jest.mock("expo-router", () => ({
+  useFocusEffect:
+    jest.requireActual<typeof import("@/testing/focusEffect")>("@/testing/focusEffect")
+      .useFocusEffectMock,
   router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: () => true },
   Stack: { Screen: () => null },
 }));
@@ -179,6 +183,35 @@ describe("WeekPlanGrid — Zeilen-Menü", () => {
       date: "2026-10-28",
       slot: "dinner",
     });
+  });
+
+  it("Doppeltipp auf Löschen: eine Löschung", async () => {
+    await renderScreen(<Grid days={weekWith(entry())} />);
+    await openMenu();
+    await tapTwice(screen.getByRole("button", { name: "Löschen" }));
+    await act(() => usePendingDeleteStore.getState().flush());
+    expect(mockRemove).toHaveBeenCalledTimes(1);
+  });
+
+  it("Löschen, dann Menü einer anderen Zeile: Löschen wirkt dort", async () => {
+    const second = entry({ id: "e2", date: "2026-10-29" });
+    const both = weekWith(entry()).map((d) =>
+      d.date === second.date ? { ...d, slots: { ...d.slots, dinner: second } } : d,
+    );
+    await renderScreen(<Grid days={both} />);
+    await openMenu();
+    await fireEvent.press(screen.getByRole("button", { name: "Löschen" }));
+    await fireEvent.press(screen.getByLabelText("Aktionen für Donnerstag"));
+    await fireEvent.press(screen.getByRole("button", { name: "Löschen" }));
+    await act(() => usePendingDeleteStore.getState().flush());
+    expect(mockRemove).toHaveBeenCalledTimes(2);
+  });
+
+  it("Doppeltipp auf Anderes Rezept wählen: ein Push", async () => {
+    await renderScreen(<Grid days={weekWith(entry())} />);
+    await openMenu();
+    await tapTwice(screen.getByRole("button", { name: "Anderes Rezept wählen" }));
+    expect(router.push).toHaveBeenCalledTimes(1);
   });
 
   it("öffnet immer nur ein Menü, und ein Slot-Wechsel schließt es", async () => {

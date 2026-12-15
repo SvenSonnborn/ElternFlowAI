@@ -1,10 +1,12 @@
-import { fireEvent, screen } from "@testing-library/react-native";
+import { act, fireEvent, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
 
 import type { RecipeRow } from "@/features/meals";
 
 import { mealKeys, normalizeRecipeFilter } from "@/features/meals";
+import { refocus } from "@/testing/focusEffect";
 import { createTestQueryClient, renderScreen } from "@/testing/renderScreen";
+import { tapTwice } from "@/testing/tapTwice";
 
 import { MealPickScreen } from "./MealPickScreen";
 
@@ -26,6 +28,9 @@ jest.mock("@/app-sections/meal/useMealPlanning", () => ({
 }));
 
 jest.mock("expo-router", () => ({
+  useFocusEffect:
+    jest.requireActual<typeof import("@/testing/focusEffect")>("@/testing/focusEffect")
+      .useFocusEffectMock,
   useLocalSearchParams: () => mockParams,
   router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: () => true },
   Stack: { Screen: () => null },
@@ -54,9 +59,19 @@ const nudeln: RecipeRow = {
   source_url: null,
 };
 
+const suppe: RecipeRow = {
+  ...nudeln,
+  id: "r2",
+  title: { de: "Linsensuppe", en: "Lentil soup" },
+  recipe_dedup_hash: "h2",
+};
+
 function seededClient() {
   const queryClient = createTestQueryClient();
-  queryClient.setQueryData(mealKeys.recipes(normalizeRecipeFilter({ search: "" })), [nudeln]);
+  queryClient.setQueryData(mealKeys.recipes(normalizeRecipeFilter({ search: "" })), [
+    nudeln,
+    suppe,
+  ]);
   return queryClient;
 }
 
@@ -129,5 +144,56 @@ describe("MealPickScreen", () => {
     mockParams = { date: "kaputt", slot: "dinner" };
     await renderScreen(<MealPickScreen />, { queryClient: seededClient() });
     expect(router.back).toHaveBeenCalled();
+  });
+
+  describe("Sperre", () => {
+    const nudelnRow = () => screen.getByRole("button", { name: /Nudeln mit Tomatensoße/ });
+
+    it("Doppeltipp auf eine Zeile: eine Planung, ein Schließen", async () => {
+      await renderScreen(<MealPickScreen />, { queryClient: seededClient() });
+      await tapTwice(nudelnRow());
+      expect(mockPlanRecipe).toHaveBeenCalledTimes(1);
+      expect(router.back).toHaveBeenCalledTimes(1);
+    });
+
+    it("zwei Zeilen vor dem Render: nur die erste wird geplant", async () => {
+      await renderScreen(<MealPickScreen />, { queryClient: seededClient() });
+      const first = nudelnRow().props.onClick as (e: { nativeEvent: object }) => void;
+      const second = screen.getByRole("button", { name: /Linsensuppe/ }).props.onClick as (e: {
+        nativeEvent: object;
+      }) => void;
+      await act(() => {
+        first({ nativeEvent: {} });
+        second({ nativeEvent: {} });
+      });
+      expect(mockPlanRecipe).toHaveBeenCalledTimes(1);
+      expect(mockPlanRecipe).toHaveBeenCalledWith(expect.objectContaining({ recipe: nudeln }));
+    });
+
+    it("Planung scheitert: erneuter Tipp plant", async () => {
+      mockPlanRecipe.mockResolvedValue("failed");
+      await renderScreen(<MealPickScreen />, { queryClient: seededClient() });
+      await fireEvent.press(nudelnRow());
+      await fireEvent.press(nudelnRow());
+      expect(mockPlanRecipe).toHaveBeenCalledTimes(2);
+    });
+
+    it("Planung abgebrochen: erneuter Tipp plant", async () => {
+      mockPlanRecipe.mockResolvedValue("cancelled");
+      await renderScreen(<MealPickScreen />, { queryClient: seededClient() });
+      await fireEvent.press(nudelnRow());
+      await fireEvent.press(nudelnRow());
+      expect(mockPlanRecipe).toHaveBeenCalledTimes(2);
+    });
+
+    it("nach planned wirkt eine Zeile erst nach refocus", async () => {
+      await renderScreen(<MealPickScreen />, { queryClient: seededClient() });
+      await fireEvent.press(nudelnRow());
+      await fireEvent.press(nudelnRow());
+      expect(mockPlanRecipe).toHaveBeenCalledTimes(1);
+      await refocus();
+      await fireEvent.press(nudelnRow());
+      expect(mockPlanRecipe).toHaveBeenCalledTimes(2);
+    });
   });
 });

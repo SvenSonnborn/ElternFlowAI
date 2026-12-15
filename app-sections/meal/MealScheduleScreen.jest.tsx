@@ -8,7 +8,9 @@ import type { FamilyAllergyState } from "@/features/meals/allergens";
 import { useToastStore } from "@/app-sections/shared";
 import i18n from "@/features/i18n";
 import { mealKeys, slotForTime, toDateKey, weekStartFor } from "@/features/meals";
+import { refocus } from "@/testing/focusEffect";
 import { createTestQueryClient, renderScreen } from "@/testing/renderScreen";
+import { tapTwice } from "@/testing/tapTwice";
 
 import { MealScheduleScreen } from "./MealScheduleScreen";
 
@@ -27,6 +29,9 @@ jest.mock("@/features/meals", () => ({
 }));
 
 jest.mock("expo-router", () => ({
+  useFocusEffect:
+    jest.requireActual<typeof import("@/testing/focusEffect")>("@/testing/focusEffect")
+      .useFocusEffectMock,
   useLocalSearchParams: () => mockParams,
   router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: () => true },
   Stack: { Screen: () => null },
@@ -201,5 +206,34 @@ describe("MealScheduleScreen", () => {
     await renderScreen(<MealScheduleScreen />, { queryClient: client(false) });
     const chosen = screen.getByRole("radio", { name: i18n.t(`meals.tabs.${slot}`) });
     expect(chosen).toBeChecked();
+  });
+
+  describe("Sperre", () => {
+    const submit = () => screen.getByRole("button", { name: i18n.t("meals.schedule.submit") });
+
+    it("Doppeltipp: eine Planung, ein Schließen", async () => {
+      await renderScreen(<MealScheduleScreen />, { queryClient: client(false) });
+      await tapTwice(submit());
+      expect(mockPlan).toHaveBeenCalledTimes(1);
+      expect(router.back).toHaveBeenCalledTimes(1);
+    });
+
+    it("Planung scheitert: erneuter Tipp plant", async () => {
+      mockPlan.mockRejectedValue(new Error("netz"));
+      await renderScreen(<MealScheduleScreen />, { queryClient: client(false) });
+      await fireEvent.press(submit());
+      await fireEvent.press(submit());
+      expect(mockPlan).toHaveBeenCalledTimes(2);
+    });
+
+    it("nach planned wirkt Einplanen erst nach refocus", async () => {
+      await renderScreen(<MealScheduleScreen />, { queryClient: client(false) });
+      await fireEvent.press(submit());
+      await fireEvent.press(submit());
+      expect(mockPlan).toHaveBeenCalledTimes(1);
+      await refocus();
+      await fireEvent.press(submit());
+      expect(mockPlan).toHaveBeenCalledTimes(2);
+    });
   });
 });

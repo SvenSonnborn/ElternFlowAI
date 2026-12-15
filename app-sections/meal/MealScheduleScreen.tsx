@@ -10,6 +10,7 @@ import {
   Field,
   RadioGroup,
   SelectionPressable,
+  useScreenLock,
   useToast,
 } from "@/app-sections/shared";
 import { touchTarget } from "@/design-system";
@@ -53,6 +54,7 @@ export function MealScheduleScreen() {
   const recipeQuery = useRecipeById(recipeId ?? "");
   const recipe = recipeQuery.data;
   const { planRecipe, allergiesLoading, busy, error } = useMealPlanning();
+  const lock = useScreenLock();
 
   const [date, setDate] = useState(() => new Date());
   const [slot, setSlot] = useState<MealSlot>(() => slotForTime(new Date()));
@@ -79,8 +81,12 @@ export function MealScheduleScreen() {
 
   async function onSubmit() {
     if (!recipe) return;
+    if (!lock.tryLock()) return;
     const result = await planRecipe({ recipe, date: toDateKey(date), slot });
-    if (result !== "planned") return;
+    if (result !== "planned") {
+      lock.unlock();
+      return;
+    }
     toast.show({
       title: t("meals.schedule.done", { slot: t(`meals.tabs.${slot}`), day: toastDay }),
       variant: "success",
