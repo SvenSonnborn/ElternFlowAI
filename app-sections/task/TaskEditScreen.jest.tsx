@@ -2,17 +2,12 @@ import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { router } from "expo-router";
 import { Alert, Keyboard, Platform, type AlertButton } from "react-native";
 
-import type {
-  TaskTypeRow,
-  TaskWithType,
-  TaskConflictError,
-  taskKeys,
-  type differingTaskFields,
-} from "@/features/tasks";
+import type { TaskTypeRow, TaskWithType } from "@/features/tasks";
 
 import { useConflictStore, useToastStore } from "@/app-sections/shared";
 import i18n from "@/features/i18n";
 import { usePendingDeleteStore } from "@/features/shared";
+import { TaskConflictError, taskKeys } from "@/features/tasks";
 import { refocus } from "@/testing/focusEffect";
 import { createTestQueryClient, renderScreen } from "@/testing/renderScreen";
 import { tapTwice } from "@/testing/tapTwice";
@@ -44,17 +39,18 @@ const mockDeleteTask = jest.fn();
 let mockPending = false;
 let mockDiffThrows = false;
 
-jest.mock("@/features/tasks", () => ({
-  ...jest.requireActual<typeof import("@/features/tasks")>("@/features/tasks"),
-  differingTaskFields: (...args: unknown[]) => {
-    if (mockDiffThrows) throw new Error("diff kaputt");
-    return jest
-      .requireActual<typeof import("@/features/tasks")>("@/features/tasks")
-      .differingTaskFields(...(args as Parameters<typeof differingTaskFields>));
-  },
-  useUpdateTask: () => ({ mutateAsync: mockUpdateTask, isPending: mockPending, error: null }),
-  useDeleteTask: () => ({ mutateAsync: mockDeleteTask }),
-}));
+jest.mock("@/features/tasks", () => {
+  const actual = jest.requireActual<typeof import("@/features/tasks")>("@/features/tasks");
+  return {
+    ...actual,
+    differingTaskFields: (...args: Parameters<typeof actual.differingTaskFields>) => {
+      if (mockDiffThrows) throw new Error("diff kaputt");
+      return actual.differingTaskFields(...args);
+    },
+    useUpdateTask: () => ({ mutateAsync: mockUpdateTask, isPending: mockPending, error: null }),
+    useDeleteTask: () => ({ mutateAsync: mockDeleteTask }),
+  };
+});
 
 let mockPrevent: boolean | undefined;
 let mockPreventCallback:
