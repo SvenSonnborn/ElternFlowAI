@@ -40,7 +40,7 @@ app-sections/            Real screen implementations
 │                        ActionSheetIOS auf iOS, sonst scopeSheetStore · ScopeSheet · ScopeSheetHost, ADR-039)
 ├─ meal/                 Essen einplanen: Auswahl · Tag/Slot-Wahl · der gemeinsame Einplan-Ablauf
 │                        (`runPlanning` · `useMealPlanning` — Allergie-Hinweis, Ersetzen-Dialog, ADR-043)
-├─ onboarding/           5-Schritt-Onboarding: Familie · Partner einladen · erstes Kind (ADR-005) · useStepLock (Sperre je Schritt, ADR-071)
+├─ onboarding/           5-Schritt-Onboarding: Familie · Partner einladen · erstes Kind (ADR-005)
 ├─ modals/
 ├─ parent-profile/       ParentProfileScreen
 ├─ recipe/               RecipeScreen
@@ -52,6 +52,7 @@ app-sections/            Real screen implementations
    · conflictStore · ConflictDialog · ConflictDialogHost · newRequestId (Kennung pro Absicht, ADR-044)
    · DecorativeSwitch (Schalter als Anzeige in einer Schalter-Zeile, ADR-054)
    · submitLock (synchrone Sperre gegen Doppeltippen, ADR-071)
+   · useScreenLock (eine Sperre pro Screen, frei bei Fokus, ADR-074)
    — von mehr als einem Tab benutzt)
 
 design-system/           Handoff bundle + theming runtime

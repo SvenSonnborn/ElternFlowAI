@@ -58,14 +58,11 @@ entscheiden oder besorgen müssen, um sie zu entblocken.
 `feat/laktose-hinweis` (Nr. 5, erst die Logik). Nr. 2, 3 und 6 sind gebaut ([ADR-069](./decision-log.md)),
 Nr. 1 und 7 ebenso ([ADR-070](./decision-log.md)), Nr. 4 auch ([ADR-072](./decision-log.md)), Nr. 8
 ebenso ([ADR-073](./decision-log.md)). Auch `fix/onboarding-doppeltippen`, ein Fund aus dem Branch zu
-Nr. 2 und 3, ist gebaut ([ADR-071](./decision-log.md)).
+Nr. 2 und 3, ist gebaut ([ADR-071](./decision-log.md)), ebenso `fix/schreib-knoepfe-sperren`
+([ADR-074](./decision-log.md)).
 
-- [Auth / Onboarding](./TODO.md#auth--onboarding)
-  - Zurück auf den ausgefüllten Schritt 4 und erneut „Weiter“ legt ein zweites Kind an
 - [Essen](./TODO.md#essen--meal-planner-daten-layer-v1)
   - `intolerances` wird nicht gelesen
-- [Weitere](./TODO.md#weitere-out-of-scope-items)
-  - Weitere Schreib-Knöpfe sperren nicht synchron
 
 ---
 
