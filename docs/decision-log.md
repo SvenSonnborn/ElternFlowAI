@@ -2413,3 +2413,34 @@ Ging das letzte Mitglied einer Familie, blieb die Familie ohne Besitzer stehen, 
 - **Jedes Gehen sperrt die Familie, nicht nur das des letzten Mitglieds, und kann sich mit einem gleichzeitigen Schreiben in derselben Familie verklemmen.** Schreibt währenddessen ein anderes Mitglied oder ein zweites Gerät, kann Postgres eine der beiden Seiten mit 40P01 abbrechen. Einen halben Zustand gibt es dabei nicht, und ein zweiter Versuch ist der Ausweg. Ist die Familie bis dahin weg, endet ein wiederholter Beitritt wie oben mit 22023. Eine Reihenfolge, die jede Verklemmung ausschließt, gibt es nicht: Jede verklemmt sich mit einer Transaktion, die in der umgekehrten sperrt. Abgestimmt ist sie deshalb nur auf den einen festen Weg, auf dem ein Nicht-Mitglied in die Familie schreibt, die Einladungen.
 - **Jede neue Tabelle mit Verweis auf `families` braucht `on delete cascade`.** Ein Inventar-Test in `orphaned_families.test.sql` lässt nur `parents.family_id` ohne cascade zu. Eine neue Tabelle ohne cascade macht ihn rot, statt später das Löschen der Familie zu blockieren.
 - **„Konto löschen“ warnt das letzte Mitglied noch nicht, dass die Familie mit allem mitgeht.** Der Text fehlt im Design und steht als 🎨-Eintrag in [docs/TODO.md](./TODO.md).
+
+## ADR-073 — Design und Sprache pro Gerät gemerkt, der Kaltstart wartet hinter dem nativen Splash und im Gate darauf (2026-12-15)
+
+### Status
+
+Accepted. Setzt `feat/einstellungen-merken` aus Roadmap-Schritt 13 um. Spec: [2026-12-08-entscheidungsrunde-design.md](./superpowers/specs/2026-12-08-entscheidungsrunde-design.md), Nr. 8.
+
+### Context
+
+Design- und Sprachwahl aus den Einstellungen galten nur bis zum nächsten Neustart: `themeStore` hielt das Design im Speicher, i18next startete immer mit der Sprache des Geräts. `docs/TODO.md` führte das als offene Lücke. Die Entscheidungsrunde hat sie entschieden: pro Gerät, gültig schon auf der Login-Maske, über ein Abmelden hinweg, und beim Kaltstart ohne Aufblitzen ab dem ersten Bild, das die App selbst zeichnet.
+
+### Decisions
+
+1. **Pro Gerät in AsyncStorage, nicht pro Konto.** Zwei Schlüssel, `settings.theme` (`light` | `dark`) und `settings.language` (`de` | `en`), in `features/settings/devicePreferences.ts` nach dem Muster von `pendingInvite.ts`: ein Store mit `hydrated`. Pro Konto (eine Spalte an `parents`) bräuchte Migration und Schreibweg, die Login-Maske kennte die Wahl nicht, nach dem Login spränge die Anzeige sichtbar um, und ein geteiltes Tablet wechselte mit jedem Login. Ein späterer Konto-Abgleich kann auf die Geräte-Speicherung aufsetzen. Das Abmelden entfernt nur die Sitzung, die Wahl bleibt.
+2. **Gelesene Werte werden geprüft, bevor sie greifen.** Ein unbekannter Wert (ältere Version, Handarbeit im Web-Speicher) oder ein Fehler beim Lesen lässt das Verhalten ohne gespeicherte Wahl stehen: helles Design, Sprache des Geräts. `hydrated` steht danach in jedem Fall. Ein zweiter Aufruf, etwa im StrictMode oder nach Fast Refresh, prüft erst nach dem Lesen und überschreibt keine Wahl, die in der laufenden App schon getroffen wurde.
+3. **Geändert wird nur über `chooseTheme` und `chooseLanguage`.** Beide schalten sofort um und speichern danach. Scheitert das Speichern, gilt die Wahl bis zum nächsten Neustart, mit einer Warnung im Log. `setTheme` und `toggle` aus `useTheme()` und `themeStore` bleiben, schreiben aber nicht in den Gerätespeicher; nach diesem Branch ruft sie niemand mehr auf.
+4. **Gewartet wird an zwei Stellen: hinter dem nativen Splash und im `gateLayout`, nicht in einem Ladezustand des `ThemeProvider`.**
+   - Nativ hält `SplashScreen.preventAutoHideAsync()` auf Modul-Ebene von `app/_layout.tsx` den Splash. Erst `useHydrateDevicePreferences` gibt ihn frei, einen Frame nach `hydrated`, wie expo-routers eigenes Verstecken. Das erste Bild unter dem Splash steht schon im gespeicherten Design und in der gespeicherten Sprache.
+   - Auf Web tut der Splash nichts. Dort rendert `gateLayout` den Splash statt der Kinder, solange `hydrated` fehlt und der Navigator noch nie gemountet war. Die zweite Bedingung hält [ADR-040](#adr-040--web-eigenheiten-authgate-behält-den-root-navigator-mit-sitzung-das-web-datumsfeld-hält-den-zwischenstand-2026-10-01) für jede Eingabe; in der App greift sie nicht, weil `hydrated` nie zurückfällt. Auch der Redirect ohne Sitzung auf `/login` wartet so auf die Wahl.
+   - Ein Ladezustand im `ThemeProvider` hätte den ganzen Baum samt Root-Navigator ersetzt, also das, was ADR-040 nach dem ersten Mount verbietet. Nativ hätte er außerdem ein selbst gezeichnetes Wartebild zwischen Splash und App gesetzt.
+5. **Kein Timeout.** Die Supabase-Sitzung liegt im selben AsyncStorage. Hängt das Lesen, käme die App ohnehin nicht über den Splash hinaus; ein Timeout zeigte dann nur ein helles Bild ohne Sitzung.
+6. **Auf Web zeigt das vorgerenderte HTML bis zum Laden des Skripts kurz den hellen Splash.** Das ist hingenommen, ein Inline-Skript vor dem ersten Bild gibt es nicht (Spec).
+7. **`devicePreferences` importiert aus `@/features/i18n` nur den Typ und wechselt die Sprache über das i18next-Singleton.** Ein Wert-Import initialisierte i18next beim Laden des Moduls, auch unter `bun test`, und bräche dort [ADR-020](#adr-020--sample-daten-lesen-ihre-copy-aus-sample-und-bekommen-translate-injiziert-statt-das-globale-t-zu-greifen-2026-08-25).
+8. **Die Auth-Screens stehen auf dem Hintergrund des Designs.** Das `(auth)`-Layout setzt `contentStyle` auf `theme.bg` statt `transparent`, weil die Screens keinen eigenen Hintergrund zeichnen. Vorher schien das helle Grau des Navigators durch. Seit die Wahl vor dem Login gilt, stand die Login-Maske beim Kaltstart im dunklen Design mit heller Schrift darauf.
+
+### Consequences
+
+- **Jeder neue Ort, der Design oder Sprache ändert, geht über `chooseTheme` oder `chooseLanguage`.** Wer `themeStore` oder `i18n.changeLanguage` direkt setzt, ändert nur die laufende Sitzung. Die Regel steht in `CLAUDE.md`.
+- **Jeder Kaltstart liest vor dem ersten Bild zwei Schlüssel aus AsyncStorage.** Beide parallel, neben dem Lesen der Sitzung.
+- **Hängt AsyncStorage, bleibt der Splash stehen.** Bewusst, siehe Entscheidung 5.
+- **Zwei Geräte desselben Elternteils können verschiedene Designs und Sprachen zeigen.** Das ist die Entscheidung, kein Fehler.
