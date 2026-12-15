@@ -95,6 +95,8 @@ features/                Cross-cutting feature logic
 │                        · useMealMutations.ts (Hooks mit Wochen-Patch) · planningSteps.ts (Dialog-Abfolge)
 │                        · realtimeKeys.ts (Änderung → Query-Keys, ADR-065)
 │  └─ allergens/         EU-14-Vokabular · DE/EN-Begriffslisten · Zutaten-Klassifizierer · Urteil (ADR-014)
+├─ settings/             Design- und Sprachwahl pro Gerät (ADR-073): devicePreferences (Store mit `hydrated`,
+│                        `chooseTheme`/`chooseLanguage`) · useHydrateDevicePreferences (liest beim Kaltstart, gibt den Splash frei)
 ├─ shared/               Feature-übergreifende Hooks + Typen (useToday · Translate
 │                        · pendingDeletes — verzögerte Löschungen mit Undo-Fenster)
 ├─ sample-data/          Mock-Daten für noch nicht verdrahtete Screens (Copy aus `sample.*`)

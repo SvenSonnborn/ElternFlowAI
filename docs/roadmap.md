@@ -54,18 +54,16 @@ entscheiden oder besorgen müssen, um sie zu entblocken.
 
 ### 13. Die Entscheidungen bauen
 
-**M–L** · Zwei Branches bleiben, geschnitten nach Spec [Abschnitt 5](./superpowers/specs/2026-12-08-entscheidungsrunde-design.md):
-`feat/einstellungen-merken` (Nr. 8) und `feat/laktose-hinweis` (Nr. 5, erst die Logik). Nr. 2, 3 und 6
-sind gebaut ([ADR-069](./decision-log.md)), Nr. 1 und 7 ebenso ([ADR-070](./decision-log.md)), Nr. 4
-auch ([ADR-072](./decision-log.md)). Auch `fix/onboarding-doppeltippen`, ein Fund aus dem Branch zu
+**M–L** · Ein Branch bleibt, geschnitten nach Spec [Abschnitt 5](./superpowers/specs/2026-12-08-entscheidungsrunde-design.md):
+`feat/laktose-hinweis` (Nr. 5, erst die Logik). Nr. 2, 3 und 6 sind gebaut ([ADR-069](./decision-log.md)),
+Nr. 1 und 7 ebenso ([ADR-070](./decision-log.md)), Nr. 4 auch ([ADR-072](./decision-log.md)), Nr. 8
+ebenso ([ADR-073](./decision-log.md)). Auch `fix/onboarding-doppeltippen`, ein Fund aus dem Branch zu
 Nr. 2 und 3, ist gebaut ([ADR-071](./decision-log.md)).
 
 - [Auth / Onboarding](./TODO.md#auth--onboarding)
   - Zurück auf den ausgefüllten Schritt 4 und erneut „Weiter“ legt ein zweites Kind an
 - [Essen](./TODO.md#essen--meal-planner-daten-layer-v1)
   - `intolerances` wird nicht gelesen
-- [Einstellungen](./TODO.md#einstellungen-phase-1)
-  - Design- und Sprachwahl überstehen keinen Neustart
 - [Weitere](./TODO.md#weitere-out-of-scope-items)
   - Weitere Schreib-Knöpfe sperren nicht synchron
 

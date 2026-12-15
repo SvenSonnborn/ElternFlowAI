@@ -236,7 +236,7 @@ Keeps `app/` as the URL surface and `app-sections/` as the implementation surfac
 
 ## Theming, Voice FAB, State
 
-- **Theming:** two themes, `light` (default) and `dark`. Colors only through Tailwind classes that read the theme's CSS variables (`bg-bg`, `text-ink`, `bg-primary-soft`, `border-line`) or, where a native prop needs a value, through the semantic tokens from `useTheme()` (`theme.card`, `theme.line`); never hard-coded — then a theme switch is automatic ([docs/architecture.md](docs/architecture.md#theme-system)).
+- **Theming:** two themes, `light` (default) and `dark`. Colors only through Tailwind classes that read the theme's CSS variables (`bg-bg`, `text-ink`, `bg-primary-soft`, `border-line`) or, where a native prop needs a value, through the semantic tokens from `useTheme()` (`theme.card`, `theme.line`); never hard-coded — then a theme switch is automatic ([docs/architecture.md](docs/architecture.md#theme-system)). Design und Sprache nur über `chooseTheme`/`chooseLanguage` aus `@/features/settings` ändern, sonst übersteht die Wahl keinen Neustart ([ADR-073](docs/decision-log.md)).
 - **Voice FAB:** [VoiceAssistantFAB.tsx](app-sections/shared/VoiceAssistantFAB.tsx), mounted by `app/(tabs)/_layout.tsx`, spec in `DS.components.micFab`. Today it opens a placeholder modal; the full overlay (`patterns/settings-voice.md`) waits for the STT + LLM provider.
 - **State:** Zustand stores sit next to the feature that owns them (active theme: [design-system/themeStore.ts](design-system/themeStore.ts)); server state goes through TanStack Query.
 

@@ -65,6 +65,19 @@ full semantic role set: `bg`, `bgRaised`, `card`, `cardSubtle`, `overlay`, `ink`
 through NativeWind's `vars()` on a wrapper `View`. Tailwind classes (`bg-bg`, `text-ink`,
 `bg-primary-soft`, `border-line`) read those variables, so a theme switch is automatic.
 
+**Gemerkte Wahl.** Design und Sprache merkt sich das Gerät, nicht das Konto:
+[features/settings/devicePreferences.ts](../features/settings/devicePreferences.ts) liest beim
+Kaltstart `settings.theme` und `settings.language` aus AsyncStorage, setzt `themeStore` und die
+Sprache von i18next und meldet danach `hydrated`. Ohne gespeicherte Wahl bleibt es beim hellen
+Design und der Sprache des Geräts. Geändert wird nur über `chooseTheme` und `chooseLanguage`, die
+sofort umschalten und danach speichern; `setTheme` und `toggle` aus `useTheme()` schreiben nicht in
+den Gerätespeicher und haben keinen Aufrufer mehr. Bis `hydrated` steht, wartet die App an zwei
+Stellen: Nativ hält `SplashScreen.preventAutoHideAsync()` auf Modul-Ebene von `app/_layout.tsx`
+den Splash, bis `useHydrateDevicePreferences` in `RootLayout` ihn einen Frame nach dem Hydrieren
+freigibt. Auf Web zeigt `gateLayout` bis dahin den Splash statt der Kinder, nur vor dem ersten
+Mount des Navigators. Das vorgerenderte HTML zeigt bis zum Laden des Skripts den hellen Splash
+(ADR-073).
+
 **Maße.** `metro.config.js` setzt `inlineRem: 16`; ohne die Option rechnet NativeWind nativ mit
 14, das Web ohnehin mit 16. Eine rem-Klasse ist damit auf iOS, Android und Web gleich groß. Radien
 (px in `tailwind.config.js`) und Schriftgrößen (px-Tokens über `Text`) hängen nicht daran
@@ -111,7 +124,8 @@ bar.
 ## State management
 
 - **Zustand** — local/UI state. Each store sits next to its feature; the theme
-  store lives in `design-system/themeStore.ts`.
+  store lives in `design-system/themeStore.ts`, die gemerkte Design- und Sprachwahl des Geräts
+  samt `hydrated` in `features/settings/devicePreferences.ts`.
 - **TanStack Query** — server state (Supabase reads). Mounted in
   `app/_layout.tsx` with the defaults `retry: 1`, `staleTime: 30s`.
 
