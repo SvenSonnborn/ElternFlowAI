@@ -117,6 +117,10 @@ Zu einzelnen Zeilen:
   Konflikt, solange der Screen steht (`hasLeft`).
 - **`EventDetailScreen`:** Detail und Formular sind beide `formSheet`. Die Freigabe bei Fokus muss auch greifen, wenn
   das Formular per Wischen geschlossen wird; das prüft ein Sichtlauf auf iOS (siehe Prüfen).
+- **`SettingsScreen`, `LoginScreen`:** Nach erfolgreichem Abmelden oder Anmelden bleibt die Sperre zu und braucht
+  keine eigene Freigabe. Beim Abmelden ersetzt `AuthGate` den ganzen Navigator (`gateLayout`, ADR-040), nach dem
+  nächsten Anmelden steht also eine frische Instanz mit offener Sperre. Beim Anmelden ersetzt der Redirect den
+  Login-Screen.
 
 ### Schritt 4 bearbeitet sein Kind
 
@@ -132,6 +136,9 @@ Zu einzelnen Zeilen:
 - **Fehler beim Bearbeiten:** dieselbe Meldungsbox wie beim Anlegen, der Nutzer bleibt, die Sperre öffnet. Vor jedem
   Schreiben werden beide Mutationen zurückgesetzt (`reset()`), damit keine alte Meldung stehen bleibt (wie in
   `Step2Edit`).
+- **Das gemerkte Kind ist weg** (auf einem anderen Gerät gelöscht): Das Update scheitert an `.single()`, die
+  Meldungsbox erscheint, „Überspringen“ führt weiter. Kein Rückfall aufs Anlegen; der Fall ist während des Onboardings
+  kaum erreichbar, weil der Familie-Tab dort nicht offen ist. _(Meine Wahl.)_
 - Die Felder bleiben gewöhnlicher Zustand. Entwürfe über Live-Werten wie in Schritt 2 braucht es nicht: Die Werte hat
   diese Instanz selbst eingegeben, es kommt nichts nach.
 - Der Knopf heißt weiter „Weiter“ (`onb.s4.save`); es gibt keinen neuen Text.
