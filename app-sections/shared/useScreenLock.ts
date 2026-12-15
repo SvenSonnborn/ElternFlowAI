@@ -8,7 +8,7 @@ import { createSubmitLock, type SubmitLock } from "./submitLock";
  * zwei Knöpfe kurz nacheinander tippt (oder einen doppelt), löst nur eine
  * Aktion aus. Pro Knopf wäre zu wenig, weil sich die Knöpfe eines Screens
  * meist ausschließen oder dieselbe Navigation anstoßen. `isPending` und
- * `disabled` greifen erst mit dem nächsten Render ([ADR-071](docs/decision-log.md));
+ * `disabled` greifen erst mit dem nächsten Render ([ADR-071](../../docs/decision-log.md));
  * `tryLock()` sperrt synchron und gehört als erste Zeile in den Handler.
  *
  * Freigegeben wird nicht im `finally` der Aktion, sondern wenn der Screen den
