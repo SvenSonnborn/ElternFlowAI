@@ -4,3 +4,4 @@ export {
   hydrateDevicePreferences,
   useDevicePreferencesStore,
 } from "./devicePreferences";
+export { useHydrateDevicePreferences } from "./useHydrateDevicePreferences";

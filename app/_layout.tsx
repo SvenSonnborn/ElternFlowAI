@@ -3,6 +3,7 @@ import "@/features/i18n";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useMemo } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -14,7 +15,14 @@ import { useAppFonts } from "@/design-system/fonts";
 import { ThemedStatusBar, ThemeProvider, useTheme } from "@/design-system/ThemeProvider";
 import { AuthGate, initDeepLinkHandler, useInitSession } from "@/features/auth";
 import { useFamilyRealtime } from "@/features/realtime";
+import { useHydrateDevicePreferences } from "@/features/settings";
 import { useFlushPendingDeletes } from "@/features/shared";
+
+// Auf Modul-Ebene, damit es vor dem ersten Render von expo-routers `Content`
+// läuft — sonst versteckt expo-router den nativen Splash selbst, bevor Design
+// und Sprache des Geräts gelesen sind. Freigegeben wird er von
+// `useHydrateDevicePreferences` in `RootLayout`.
+void SplashScreen.preventAutoHideAsync();
 
 function ThemedStack() {
   const { theme, themeName } = useTheme();
@@ -178,6 +186,7 @@ function ThemedStack() {
 
 export default function RootLayout() {
   useAppFonts();
+  useHydrateDevicePreferences();
   const queryClient = useMemo(
     () =>
       new QueryClient({
