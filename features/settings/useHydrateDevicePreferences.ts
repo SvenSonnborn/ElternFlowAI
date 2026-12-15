@@ -15,8 +15,8 @@ import { hydrateDevicePreferences, useDevicePreferencesStore } from "./devicePre
  * gespeicherten Design und in der gespeicherten Sprache (Spec Nr. 8). Auch ein
  * gescheitertes Lesen setzt `hydrated`, der Splash bleibt also nie hängen.
  *
- * Auf Web sind beide Splash-Aufrufe No-ops; dort hält `gateLayout` die Kinder
- * zurück, bis `hydrated` steht.
+ * Auf Web sind beide Splash-Aufrufe No-ops; dort deckt allein `gateLayout` den
+ * Start ab, das auf jeder Plattform die Kinder zurückhält, bis `hydrated` steht.
  */
 export function useHydrateDevicePreferences(): void {
   const hydrated = useDevicePreferencesStore((s) => s.hydrated);
