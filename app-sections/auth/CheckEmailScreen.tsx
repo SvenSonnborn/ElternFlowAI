@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { Icon } from "@/app-sections/shared";
+import { Icon, useScreenLock } from "@/app-sections/shared";
 import { touchTarget } from "@/design-system";
 import { useTheme } from "@/design-system/ThemeProvider";
 import { Button, Text } from "@/design-system/ui";
@@ -17,9 +17,11 @@ export function CheckEmailScreen() {
   const email = params.email ?? "";
   const [resent, setResent] = useState(false);
   const [pending, setPending] = useState(false);
+  const lock = useScreenLock();
 
   async function onResend() {
     if (!email || pending) return;
+    if (!lock.tryLock()) return;
     setPending(true);
     try {
       // Supabase's dedicated resend endpoint — does NOT require the password.
@@ -33,6 +35,8 @@ export function CheckEmailScreen() {
     }
     setResent(true);
     setPending(false);
+    // Der Screen bleibt stehen: Die Sperre fällt, sobald die Aktion fertig ist.
+    lock.unlock();
   }
 
   return (
