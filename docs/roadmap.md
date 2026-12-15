@@ -230,6 +230,7 @@ Function.
   - E-Mail-Adresse ist nirgends änderbar
   - Einladungen sind nicht adressiert
   - „Konto löschen“ warnt das letzte Mitglied nicht, dass die Familie mitgeht
+  - Austritt und „Konto löschen“ wiederholen nach 40P01 nicht
 
 ### 21. Essen-Ausbau
 
