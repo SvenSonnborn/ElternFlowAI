@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { Field, Icon } from "@/app-sections/shared";
+import { Field, Icon, useScreenLock } from "@/app-sections/shared";
 import { touchTarget } from "@/design-system";
 import { useTheme } from "@/design-system/ThemeProvider";
 import { Button, Text } from "@/design-system/ui";
@@ -14,19 +14,21 @@ export function ResetPasswordScreen() {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const reset = useResetPassword();
+  const lock = useScreenLock();
   const [email, setEmail] = useState("");
   const [submitted, setSubmitted] = useState(false);
 
   const emailLooksValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 
   async function onSubmit() {
-    if (!emailLooksValid || reset.isPending) return;
+    if (!emailLooksValid || reset.isPending || !lock.tryLock()) return;
     try {
       await reset.mutateAsync({ email: email.trim() });
     } catch {
       /* enumeration-safe: ignore errors, always show success */
     }
     setSubmitted(true);
+    lock.unlock();
   }
 
   return (

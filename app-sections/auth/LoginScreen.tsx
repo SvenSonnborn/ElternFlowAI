@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { Field } from "@/app-sections/shared";
+import { Field, useScreenLock } from "@/app-sections/shared";
 import { touchTarget } from "@/design-system";
 import { Button, Text } from "@/design-system/ui";
 import { mapAuthError, useSignIn } from "@/features/auth";
@@ -12,6 +12,7 @@ import { mapAuthError, useSignIn } from "@/features/auth";
 export function LoginScreen() {
   const { t } = useTranslation();
   const signIn = useSignIn();
+  const lock = useScreenLock();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
@@ -19,12 +20,13 @@ export function LoginScreen() {
   const canSubmit = email.trim().length > 0 && password.length > 0 && !signIn.isPending;
 
   async function onSubmit() {
-    if (!canSubmit) return;
+    if (!canSubmit || !lock.tryLock()) return;
     try {
       await signIn.mutateAsync({ email: email.trim(), password });
       // AuthGate routes based on parent presence.
     } catch {
       // error rendered via signIn.error → errorKey
+      lock.unlock();
     }
   }
 

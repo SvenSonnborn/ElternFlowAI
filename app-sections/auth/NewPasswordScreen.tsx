@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { Field, useToast } from "@/app-sections/shared";
+import { Field, useScreenLock, useToast } from "@/app-sections/shared";
 import { Button, Text } from "@/design-system/ui";
 import { mapAuthError, passwordStrength, useSignOut, useUpdatePassword } from "@/features/auth";
 
@@ -15,6 +15,7 @@ export function NewPasswordScreen() {
   const { show } = useToast();
   const update = useUpdatePassword();
   const signOut = useSignOut();
+  const lock = useScreenLock();
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
 
@@ -28,10 +29,11 @@ export function NewPasswordScreen() {
   const canSubmit = strength.acceptable && matches && !update.isPending && !signOut.isPending;
 
   async function onSubmit() {
-    if (!canSubmit) return;
+    if (!canSubmit || !lock.tryLock()) return;
     try {
       await update.mutateAsync({ password });
     } catch {
+      lock.unlock();
       return; // password update failed — banner renders, do not navigate
     }
     // Password was changed. Whether or not signOut succeeds, navigate to login —
@@ -40,7 +42,8 @@ export function NewPasswordScreen() {
     try {
       await signOut.mutateAsync();
     } catch {
-      /* signOut error surfaced via errorKey; still proceed to login */
+      /* signOut error surfaced via errorKey; still proceed to login. Bewusst keine
+         Freigabe: Der Screen wird gleich per replace verlassen (ADR-071 Regel 1). */
     }
     show({ title: t("auth.newPassword.saved"), variant: "success" });
     router.replace("/(auth)/login");
