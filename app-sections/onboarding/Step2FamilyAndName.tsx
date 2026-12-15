@@ -2,8 +2,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { SubmitLock } from "@/app-sections/shared";
-
+import { useScreenLock, type SubmitLock } from "@/app-sections/shared";
 import { Button } from "@/design-system/ui";
 import {
   AVATAR_COLORS,
@@ -19,7 +18,6 @@ import {
 import { OnboardingShell } from "./OnboardingShell";
 import { Step2Edit } from "./Step2Edit";
 import { Step2Fields } from "./Step2Fields";
-import { useStepLock } from "./useStepLock";
 
 /**
  * Onboarding-Schritt 2: Wer schon eine Eltern-Zeile hat, bearbeitet
@@ -40,7 +38,7 @@ import { useStepLock } from "./useStepLock";
  */
 export function Step2FamilyAndName() {
   const parent = useCurrentParent();
-  const lock = useStepLock();
+  const lock = useScreenLock();
   // `AuthGate` lädt die Eltern-Zeile, bevor es das Onboarding zeigt. Ein
   // „lädt noch" fällt deshalb aufs Gründen-Formular und schaltet um, sobald
   // die Zeile da ist.
