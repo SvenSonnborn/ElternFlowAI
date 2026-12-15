@@ -2449,7 +2449,7 @@ Design- und Sprachwahl aus den Einstellungen galten nur bis zum nächsten Neusta
 
 ### Status
 
-Accepted. Setzt `fix/schreib-knoepfe-sperren` aus Roadmap-Schritt 13 um. Spec: [2026-12-15-schreib-knoepfe-sperren-design.md](./superpowers/specs/2026-12-15-schreib-knoepfe-sperren-design.md). Löst in [ADR-071](#adr-071--doppeltippen-synchrone-sperre-pro-onboarding-schritt-mit-freigabe-bei-rückkehr-eine-sperre-für-die-einladungs-aktionen-im-familie-tab-2026-12-09) den Namen `useStepLock`, die Stelle „bisher nur Onboarding, Familie-Tab und Termin-Formulare“ und die Folge zu Schritt 4 ab.
+Accepted. Setzt `fix/schreib-knoepfe-sperren` aus Roadmap-Schritt 13 um. Spec: [2026-12-15-schreib-knoepfe-sperren-design.md](./superpowers/specs/2026-12-15-schreib-knoepfe-sperren-design.md). Löst in [ADR-071](#adr-071--doppeltippen-synchrone-sperre-pro-onboarding-schritt-mit-freigabe-bei-rückkehr-eine-sperre-für-die-einladungs-aktionen-im-familie-tab-2026-12-09) den Namen `useStepLock` (Entscheidung 2) und die Folge zu Schritt 4 (Folge 3, der offene TODO-Eintrag) ab. Alles Übrige aus ADR-071 gilt weiter, auch `createSubmitLock` für die Termin-Formulare und den Familie-Tab.
 
 ### Context
 
@@ -2463,12 +2463,11 @@ ADR-071 hat das Doppeltippen nur im Onboarding, im Familie-Tab und in den Termin
 4. **`TaskEditScreen` schließt die Sperre in `onSave`, nicht in `submit`.** `submit` ist auch der Weg des Wiederholungsversuchs aus dem Konflikt-Dialog, der nach dem Verlassen läuft und trotzdem schreiben muss. Scheitert das Zeigen des Konflikt-Dialogs, bleibt der Screen stehen und die Sperre öffnet sich (Regel 2).
 5. **`NewPasswordScreen` weicht von der Spec ab.** Scheitert das Abmelden nach dem geänderten Passwort, verlässt der Screen sich trotzdem per `replace` zum Login. Damit gilt Regel 1, die Sperre bleibt zu; die Spec sah dafür eine Freigabe vor.
 6. **Der Tausch der Alternative im Dashboard bekommt keinen `useScreenLock`.** `swapMeal` hat schon eine synchrone Sperre je Eintrag, das modulweite Set `swapsInFlight`, das vor dem ersten `await` gesetzt wird.
-7. **Schalter und reine Navigation sperren nicht.** Häkchen an Aufgaben, Erinnerung an/aus, Design und Sprache sollen bei zwei Tipps zweimal umschalten. Ein doppelt geöffneter Screen schreibt nichts; er steht als Lücke in [docs/TODO.md](./TODO.md).
-8. **Schritt 4 merkt sich das Kind, das er angelegt hat, in seinem Instanz-Zustand.** „Weiter“ schreibt beim zweiten Mal nur dann ein Update, wenn eines der fünf angezeigten Felder abweicht (`childFieldsChanged`); sonst geht es nur weiter. `grade`, `likes` und `dislikes` zeigt Schritt 4 nicht, sie gehen unverändert aus der gespeicherten Zeile mit. Eine frische Instanz („Weiteres Kind anlegen“) legt ein neues Kind an. Ein Rückfall aufs Anlegen, wenn das Kind anderswo gelöscht wurde, gibt es nicht: Das Update scheitert, die Meldung erscheint.
+7. **Schalter sperren nicht; Navigation sperrt, wenn sie einen Ablauf weiterführt oder auf einem Screen mit Schreib-Knöpfen liegt.** Häkchen an Aufgaben, Erinnerung an/aus, Design und Sprache sollen bei zwei Tipps zweimal umschalten. Navigation im Onboarding (Weiter, Überspringen, Zum Dashboard) sperrt, sonst läuft ein doppelter Push in Schritt 5 ([ADR-071](#adr-071--doppeltippen-synchrone-sperre-pro-onboarding-schritt-mit-freigabe-bei-rückkehr-eine-sperre-für-die-einladungs-aktionen-im-familie-tab-2026-12-09)); auf einem Screen mit Schreib-Knöpfen teilt sie deren Sperre. Ein frei stehender Navigations-Knopf, der nur einen Screen öffnet, sperrt nicht: Ein doppelt geöffneter Screen schreibt nichts, er steht als Lücke in [docs/TODO.md](./TODO.md).
+8. **Schritt 4 merkt sich das Kind, das er angelegt hat, in seinem Instanz-Zustand.** „Weiter“ schreibt beim zweiten Mal nur dann ein Update, wenn eines der fünf angezeigten Felder abweicht (`childFieldsChanged`); sonst geht es nur weiter. `grade`, `likes` und `dislikes` zeigt Schritt 4 nicht und schickt sie beim Update nicht mit, die gespeicherten Werte bleiben unberührt. Eine frische Instanz („Weiteres Kind anlegen“) legt ein neues Kind an. Einen Rückfall aufs Anlegen, wenn das Kind anderswo gelöscht wurde, gibt es nicht: Das Update scheitert, die Meldung erscheint.
 
 ### Consequences
 
 - **Wer einen Knopf mit Schreibvorgang baut, nimmt `useScreenLock`.** Die Regel steht in `CLAUDE.md`.
-- **Der Eintrag zu Schritt 4 in `docs/TODO.md` ist erledigt**, die Folge in ADR-071 gilt nicht mehr.
 - **Die Freigabe bei Fokus ist für Formular-Sheets (`EventDetailScreen`) nur im Sichtlauf prüfbar**, wie in ADR-071; Jest stellt `useFocusEffect` per Mock nach.
-- **Doppelt geöffnete Screens durch reine Navigation bleiben möglich.** Sie schreiben nichts.
+- **Doppelt geöffnete Screens durch frei stehende Navigations-Knöpfe bleiben möglich.** Sie schreiben nichts.
