@@ -25,7 +25,7 @@
 [tools]
 java = "temurin-17"
 node = "26"
-bun = "1.4.5"
+bun = "1.5.0"
 supabase = "3.5.0"
 
 [env]
