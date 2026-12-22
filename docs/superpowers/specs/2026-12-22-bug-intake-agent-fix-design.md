@@ -105,7 +105,9 @@ Stufe 1 ist ohne Stufe 2 nutzbar. Jede Stufe bekommt einen eigenen Plan.
 ## Dem Umsetzenden überlassen
 
 Tabellen- und Funktionsnamen, Retry-Mechanik, Zeitplan des Agenten, Container-Zuschnitt.
-Vor Stufe 2 prüfen, ob der VPS genug RAM hat (mindestens 4 GB, besser 8 GB).
+Der VPS hat 2 vCPU und 8 GB RAM, das reicht für den Start;
+die aktuelle Auslastung ist nicht geprüft. Auf ihm läuft Traefik: Paperclip bekommt keine öffentliche
+Route.
 
 ## Entschieden am 2026-12-22
 
