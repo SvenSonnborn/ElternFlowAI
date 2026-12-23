@@ -361,6 +361,9 @@ describe("scanText — Selbstbezeichnungen", () => {
     ["Kakao ohne Milch, nicht gesüßt", "milk"],
     ["Nudeln (frei von Gluten)", "gluten"],
     ["Pasta, Free of Gluten", "gluten"],
+    ["vegane Mayonnaise", "eggs"],
+    ["vegane Fischstäbchen", "fish"],
+    ["pflanzliche Sahne", "milk"],
   ];
   const KEPT: [string, AllergenKey][] = [
     ["laktosefreie Milch", "milk"],
@@ -441,6 +444,11 @@ describe("scanText — Selbstbezeichnungen", () => {
     ["Schokolade, fast frei von Milch", "milk"],
     ["Schokolade, keineswegs frei von Milch", "milk"],
     ["Schokolade, praktisch frei von Milch", "milk"],
+    // „vegan“ und „pflanzlich“ sagen über Pflanzliches nichts.
+    ["vegane Nudeln", "gluten"],
+    ["veganes Brot", "gluten"],
+    ["vegane Mandelcreme", "nuts"],
+    ["pflanzliche Sojasauce", "soy"],
   ];
   test.each(CLEARED)("%s meldet kein %s", (text, key) => expect(scanText(text)).not.toContain(key));
   test.each(KEPT)("%s meldet %s", (text, key) => expect(scanText(text)).toContain(key));

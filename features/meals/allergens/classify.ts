@@ -19,9 +19,10 @@ export interface TermMatch {
 const NEGATION_SUFFIX_RE = /^(frei|free|los|ersatz|alternative)(e|es|er|en|em)?$/;
 
 // Als vorangehendes Wort: "ohne Ei", "vegane Sahne".
-const NEGATION_PREFIXES = [
-  "ohne",
-  "without",
+const NEGATION_PREFIXES = ["ohne", "without"];
+
+// "vegan"/"pflanzlich" schließen nur Tierisches aus: "vegane Nudeln" enthalten weiter Gluten.
+const PLANT_PREFIXES = [
   "vegan",
   "vegane",
   "veganer",
@@ -29,7 +30,14 @@ const NEGATION_PREFIXES = [
   "pflanzlich",
   "pflanzliche",
   "pflanzlicher",
-] as const;
+];
+const ANIMAL_KEYS: ReadonlySet<AllergenKey> = new Set([
+  "crustaceans",
+  "eggs",
+  "fish",
+  "milk",
+  "molluscs",
+]);
 
 // "frei von Zusätzen", "freie Haltung", "free run": ein getrenntes "frei" gehört
 // zum Folgenden. Angehängt ("milchfrei") passt das Muster nicht, es verlangt den Space.
@@ -77,10 +85,17 @@ function isExcluded(
  * entferntes Milcheiweiß. Die einzige Ausnahme steht in `scanSegment`: ein
  * verneinter Selbstbegriff ("glutenfreie Nudeln") räumt den Key im Teilstück ab.
  */
-function isNegated(haystack: string, start: number, end: number, revoked: boolean): boolean {
+function isNegated(
+  haystack: string,
+  start: number,
+  end: number,
+  key: AllergenKey,
+  revoked: boolean,
+): boolean {
   const before = haystack.slice(0, start).trimEnd();
   const lastWord = before.slice(before.lastIndexOf(" ") + 1);
-  if ((NEGATION_PREFIXES as readonly string[]).includes(lastWord)) return true;
+  if (NEGATION_PREFIXES.includes(lastWord)) return true;
+  if (ANIMAL_KEYS.has(key) && PLANT_PREFIXES.includes(lastWord)) return true;
   if (revoked) return false;
   if (lastWord === FREE_OF_MARK && end === haystack.length) return true;
 
@@ -181,7 +196,7 @@ function scanSegment(haystack: string, spec: FoldedSpec, revoked: boolean): bool
       ),
   );
   const negated = (v: { start: number; end: number }) =>
-    isNegated(haystack, v.start, v.end, revoked);
+    isNegated(haystack, v.start, v.end, spec.key, revoked);
   const atWordStart = (v: { start: number }) => v.start === 0 || haystack[v.start - 1] === " ";
   if (!revoked && selfs.some((v) => negated(v) && atWordStart(v)) && selfs.every(negated))
     return false;
@@ -223,6 +238,9 @@ function scanSegment(haystack: string, spec: FoldedSpec, revoked: boolean): bool
  * ein Suffix ("-frei", "-los", "-ersatz", "-alternative") noch durch "frei von"
  * als verneint ("nicht milchfrei" bleibt `milk`); "ohne", "vegan" und die übrigen
  * Präfixe wirken weiter.
+ *
+ * "vegan…" und "pflanzlich…" verneinen nur tierische Keys (`ANIMAL_KEYS`):
+ * "vegane Mandelcreme" meldet weiter `nuts`.
  *
  * Bekannte Grenze: "gluten- und laktosefreie Nudeln" zerfällt an `und` in
  * "gluten" und "laktosefreie nudeln"; `gluten` ohne Negation trifft. Das ist die
