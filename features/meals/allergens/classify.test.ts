@@ -70,6 +70,16 @@ const FALSE_FRIENDS: [string, string][] = [
   ["Classic Ketchup", "milk"],
   ["Paniermehl", "milk"],
   ["ungeschwefelte Aprikosen", "sulphites"],
+  ["Zwiebelwürfelchen", "fish"],
+  ["Feta, zerbröselt", "gluten"],
+  ["Schnitzel, unpaniert", "gluten"],
+  ["corn tortillas", "gluten"],
+  ["Kartoffel-Mehl", "gluten"],
+  ["pine nuts", "nuts"],
+  ["Sesamkrokant", "nuts"],
+  ["Salbeipulver", "eggs"],
+  ["Breipulver", "eggs"],
+  ["Aprikosen, nicht geschwefelt", "sulphites"],
 ];
 
 const NEGATED: [string, string][] = [
@@ -260,6 +270,14 @@ describe("scanText — Alltagszutaten", () => {
     ["Suppengrün", "celery"],
     ["geschwefelte Aprikosen", "sulphites"],
     ["Trockenobst", "sulphites"],
+    ["soy sauce", "gluten"],
+    ["Soja-Sauce", "gluten"],
+    ["Weißbier", "gluten"],
+    ["Röstmalz", "gluten"],
+    ["Felchen", "fish"],
+    ["Blaufelchen", "fish"],
+    ["Eipulver", "eggs"],
+    ["klassischer Lassi", "milk"],
   ];
   test.each(EVERYDAY)("%s meldet %s", (text, key) => expect(scanText(text)).toContain(key));
 });
@@ -278,7 +296,7 @@ describe("scanText — Selbstbezeichnungen", () => {
       peanuts: ["erdnuss", "erdnuesse", "peanut"],
       soy: ["soja", "soy", "soya"],
       milk: ["milch", "milk"],
-      nuts: ["nuss", "nut", "nüsse"],
+      nuts: ["nuss", "nut"],
       celery: ["sellerie", "celery"],
       mustard: ["senf", "mustard"],
       sesame: ["sesam", "sesame"],
@@ -340,6 +358,8 @@ describe("scanText — Selbstbezeichnungen", () => {
     ["frei von Milch", "milk"],
     // "ohne" gilt trotz "nicht" weiter; die Sperre trifft nur "frei" und das Suffix.
     ["Kakao ohne Milch, nicht gesüßt", "milk"],
+    ["Nudeln (frei von Gluten)", "gluten"],
+    ["Pasta, Free of Gluten", "gluten"],
   ];
   const KEPT: [string, AllergenKey][] = [
     ["laktosefreie Milch", "milk"],
@@ -402,6 +422,18 @@ describe("scanText — Selbstbezeichnungen", () => {
     ["Butter, frei von Milch, Ei", "milk"],
     ["Lachs, frei von Fischgräten", "fish"],
     ["eggs, free-range", "eggs"],
+    ["Mandeln, ohne Nüsse", "nuts"],
+    ["Lecithin (GMO-free, from soy)", "soy"],
+    ["Lecithin (gentechnik-frei, von Soja)", "soy"],
+    ["Yoghurt, sugar-free, from milk", "milk"],
+    ["Käse, frei von Milch- und Fruchtzucker", "milk"],
+    ["Chocolate, cannot be guaranteed free from milk", "milk"],
+    ["Schokolade, nie frei von Milch", "milk"],
+    ["Schokolade, weitgehend frei von Milch", "milk"],
+    ["chocolate, isn't free from milk", "milk"],
+    ["Eier, frei laufend", "eggs"],
+    ["Eier (freie Weidehaltung)", "eggs"],
+    ["eggs, free run", "eggs"],
   ];
   test.each(CLEARED)("%s meldet kein %s", (text, key) => expect(scanText(text)).not.toContain(key));
   test.each(KEPT)("%s meldet %s", (text, key) => expect(scanText(text)).toContain(key));

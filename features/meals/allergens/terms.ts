@@ -76,8 +76,9 @@ export const ALLERGEN_SPECS: readonly AllergenSpec[] = [
       t("breadcrumb"),
       t("noodle"),
       t("bread"),
-      // Nur als ganzes Wort: Kartoffel-, Reis- oder „Mandel-Mehl“ sind glutenfrei;
-      // Weizen- und Roggenmehl treffen schon über das Getreide.
+      // Nur als ganzes Wort: Das verwirft zusammengeschriebene Mehle
+      // („Kartoffelmehl“), getrennt geschriebene („Reis-Mehl“) fangen die
+      // Ausschlüsse. Weizen- und Roggenmehl treffen schon über das Getreide.
       t("mehl", "word"),
       t("weißmehl"),
       t("grahammehl"),
@@ -190,6 +191,11 @@ export const ALLERGEN_SPECS: readonly AllergenSpec[] = [
       t("malzessig"),
       t("weckerl"),
       t("schrippe"),
+      t("soy sauce"),
+      t("soja sauce"),
+      t("soja soße"),
+      t("weißbier"),
+      t("röstmalz"),
     ],
     // Buchweizen ist der lehrreichste Eintrag: er enthält `weizen` als
     // Substring, ist aber ein glutenfreies Pseudogetreide. Ohne diesen
@@ -229,6 +235,14 @@ export const ALLERGEN_SPECS: readonly AllergenSpec[] = [
       "buchweizen mehl",
       "quinoa mehl",
       "hirse mehl",
+      "kartoffel mehl",
+      "tapioka mehl",
+      "teff mehl",
+      "zerbrösel",
+      "bröselig",
+      "bröseltopfen",
+      "unpaniert",
+      "corn tortilla",
     ],
   },
   {
@@ -292,7 +306,8 @@ export const ALLERGEN_SPECS: readonly AllergenSpec[] = [
       t("hühnerei"),
       t("wachtelei"),
       t("freilandei"),
-      t("eipulver"),
+      // `word`, weil `eipulver` in „Salbeipulver“ und „Breipulver“ steckt.
+      t("eipulver", "word"),
       t("omelett"),
       t("rührei"),
       t("spiegelei"),
@@ -397,7 +412,10 @@ export const ALLERGEN_SPECS: readonly AllergenSpec[] = [
       t("schleie", "word"),
       t("wels", "word"),
       t("stör", "word"),
-      t("felchen"),
+      // `word`, weil `felchen` in „Zwiebelwürfelchen“ steckt.
+      t("felchen", "word"),
+      t("blaufelchen"),
+      t("felchenfilet"),
       t("meeräsche"),
       t("snapper"),
       t("skipjack"),
@@ -594,7 +612,8 @@ export const ALLERGEN_SPECS: readonly AllergenSpec[] = [
       t("pecan"),
       t("brazil nut"),
       ts("nut", "word"),
-      ts("nüsse"),
+      // Kein `ts`: als Selbstbezeichnung räumte „Mandeln, ohne Nüsse“ die Mandeln ab.
+      t("nüsse"),
       t("kaschukern"),
       t("marzipan"),
       t("nougat"),
@@ -624,6 +643,10 @@ export const ALLERGEN_SPECS: readonly AllergenSpec[] = [
       "erdnüsse",
       "kokosnüsse",
       "muskatnüsse",
+      "pine nuts",
+      "tiger nuts",
+      "erdnusskrokant",
+      "sesamkrokant",
     ],
   },
   {
@@ -696,7 +719,7 @@ export const ALLERGEN_SPECS: readonly AllergenSpec[] = [
       t("dörrobst"),
     ],
     // "Schweinefleisch" enthält den Term `wein`.
-    exclude: ["schwein", "ungeschwefelt"],
+    exclude: ["schwein", "ungeschwefelt", "nicht geschwefelt"],
   },
   {
     key: "lupin",
