@@ -88,6 +88,10 @@ const FALSE_FRIENDS: [string, string][] = [
   ["Reiswaffeln", "eggs"],
   ["Kuchengewürz", "eggs"],
   ["Reiswaffeln", "milk"],
+  ["Tomaten abbrühen", "celery"],
+  ["Mandeln überbrühen", "celery"],
+  ["Teig aufbrühen", "celery"],
+  ["L-Tyrosine", "sulphites"],
 ];
 
 const NEGATED: [string, string][] = [
@@ -331,6 +335,11 @@ describe("scanText — enthält es oft", () => {
     ["Brioche", "eggs"],
     ["Eiweißbrot", "lupin"],
     ["Surimi", "molluscs"],
+    ["Gemüsebrühpulver", "celery"],
+    ["Dörraprikosen", "sulphites"],
+    ["Aprikosen, getrocknet", "sulphites"],
+    ["Salatmayo", "mustard"],
+    ["Salatmayo", "eggs"],
   ];
   test.each(OFTEN)("%s meldet %s", (text, key) => expect(scanText(text)).toContain(key));
 });
@@ -481,8 +490,8 @@ describe("scanText — Selbstbezeichnungen", () => {
     ["Lachs, frei von Fischgräten", "fish"],
     ["eggs, free-range", "eggs"],
     ["Mandeln, ohne Nüsse", "nuts"],
-    ["Lecithin (GMO-free, from soy)", "soy"],
-    ["Lecithin (gentechnik-frei, von Soja)", "soy"],
+    ["Emulsifier (GMO-free, from soy)", "soy"],
+    ["Emulgator (gentechnik-frei, von Soja)", "soy"],
     ["Yoghurt, sugar-free, from milk", "milk"],
     ["Käse, frei von Milch- und Fruchtzucker", "milk"],
     ["Cocoa, cannot be guaranteed free from milk", "milk"],
