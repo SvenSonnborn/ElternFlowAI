@@ -31,6 +31,13 @@ const NEGATION_PREFIXES = [
   "pflanzlicher",
 ] as const;
 
+// "frei von Zusätzen", "freie Haltung": ein getrenntes "frei" gehört zum
+// Folgenden. Angehängt ("milchfrei") passt das Muster nicht, es verlangt den Space.
+const FORWARD_FREE_RE = /^ (frei|free)(e|es|er|en|em)? (von|of|from|haltung)( |$)/;
+
+// "frei von Milch" direkt vor dem Begriff; "laktosefrei von …" zählt nicht.
+const FREE_OF_BEFORE_RE = /(^| )(frei von|free of|free from)$/;
+
 function indicesOf(haystack: string, needle: string): number[] {
   const out: number[] = [];
   let idx = haystack.indexOf(needle);
@@ -66,15 +73,17 @@ function isExcluded(
  * entferntes Milcheiweiß. Die einzige Ausnahme steht in `scanSegment`: ein
  * verneinter Selbstbegriff ("glutenfreie Nudeln") räumt den Key im Teilstück ab.
  */
-function isNegated(haystack: string, start: number, end: number): boolean {
-  const after = haystack.slice(end);
-  const attached = after.startsWith(" ") ? after.slice(1) : after;
-  const nextWord = attached.split(" ", 1)[0] ?? "";
-  if (NEGATION_SUFFIX_RE.test(nextWord)) return true;
-
+function isNegated(haystack: string, start: number, end: number, revoked: boolean): boolean {
   const before = haystack.slice(0, start).trimEnd();
   const lastWord = before.slice(before.lastIndexOf(" ") + 1);
-  return (NEGATION_PREFIXES as readonly string[]).includes(lastWord);
+  if ((NEGATION_PREFIXES as readonly string[]).includes(lastWord)) return true;
+  if (revoked) return false;
+  if (FREE_OF_BEFORE_RE.test(before)) return true;
+
+  const after = haystack.slice(end);
+  if (FORWARD_FREE_RE.test(after)) return false;
+  const attached = after.startsWith(" ") ? after.slice(1) : after;
+  return NEGATION_SUFFIX_RE.test(attached.split(" ", 1)[0] ?? "");
 }
 
 // Wahl- und Bezugswörter trennen wie "oder": was nach "mit", "in", "wahlweise"
@@ -165,7 +174,8 @@ function scanSegment(haystack: string, spec: FoldedSpec, revoked: boolean): bool
         (w) => w.start <= v.start && v.end <= w.end && w.end - w.start > v.end - v.start,
       ),
   );
-  const negated = (v: { start: number; end: number }) => isNegated(haystack, v.start, v.end);
+  const negated = (v: { start: number; end: number }) =>
+    isNegated(haystack, v.start, v.end, revoked);
   const atWordStart = (v: { start: number }) => v.start === 0 || haystack[v.start - 1] === " ";
   if (!revoked && selfs.some((v) => negated(v) && atWordStart(v)) && selfs.every(negated))
     return false;
@@ -188,10 +198,19 @@ function scanSegment(haystack: string, spec: FoldedSpec, revoked: boolean): bool
  * Mitte von "haselnuss" nicht als Selbstbegriff räumen lassen, sonst verlöre sie
  * den Treffer auf `mandel` (ebenso "thunfischfreie Lachspasta" den auf `lachs`).
  * Zu (2): jede Stelle zählt, auch mitten im Wort — "Vollmilch, milchfrei" bleibt
- * `milk`, weil `milch` in "vollmilch" unverneint steht. Enthält der Text irgendwo
- * das ganze Wort "nicht", "not" oder "kein…", räumt kein Teilstück ab: "Nudeln, nicht
- * glutenfrei" ist keine Entwarnung, und "Nudeln, glutenfrei oder nicht" auch nicht,
- * obwohl `oder` das "nicht" in ein eigenes Teilstück trennt.
+ * `milk`, weil `milch` in "vollmilch" unverneint steht.
+ *
+ * "frei von", "free of" und "free from" verneinen den Begriff direkt dahinter.
+ * Ein getrenntes "frei" vor "von", "of", "from" oder "Haltung" verneint das Wort
+ * davor nicht: "Milch, frei von Zusätzen" bleibt `milk`.
+ *
+ * Enthält der Text irgendwo das ganze Wort "nicht", "not" oder "kein…", räumt
+ * kein Teilstück ab: "Nudeln, nicht glutenfrei" ist keine Entwarnung, und
+ * "Nudeln, glutenfrei oder nicht" auch nicht, obwohl `oder` das "nicht" in ein
+ * eigenes Teilstück trennt. Auch das einzelne Vorkommen gilt dann weder durch
+ * ein Suffix ("-frei", "-los", "-ersatz", "-alternative") noch durch "frei von"
+ * als verneint ("nicht milchfrei" bleibt `milk`); "ohne", "vegan" und die übrigen
+ * Präfixe wirken weiter.
  *
  * Bekannte Grenze: "gluten- und laktosefreie Nudeln" zerfällt an `und` in
  * "gluten" und "laktosefreie nudeln"; `gluten` ohne Negation trifft. Das ist die

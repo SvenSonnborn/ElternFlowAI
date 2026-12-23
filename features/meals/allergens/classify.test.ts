@@ -223,6 +223,11 @@ describe("scanText — Selbstbezeichnungen", () => {
     // "in"/"im" trennen; das Teilstück dahinter hat hier keinen Treffer.
     ["glutenfreie Nudeln in Tomatensoße", "gluten"],
     ["glutenfreie Nudeln im Gemüsesud", "gluten"],
+    ["Nudeln, frei von Gluten", "gluten"],
+    ["pasta free from gluten", "gluten"],
+    ["frei von Milch", "milk"],
+    // "ohne" gilt trotz "nicht" weiter; die Sperre trifft nur "frei" und das Suffix.
+    ["Kakao ohne Milch, nicht gesüßt", "milk"],
   ];
   const KEPT: [string, AllergenKey][] = [
     ["laktosefreie Milch", "milk"],
@@ -269,6 +274,15 @@ describe("scanText — Selbstbezeichnungen", () => {
     ["Weizennudeln & glutenfreie Nudeln", "gluten"],
     ["Mandeln, glutenfrei", "nuts"],
     ["Milch /", "milk"],
+    // Ein getrenntes "frei" vor "von"/"Haltung" verneint nicht das Wort davor.
+    ["Milch, frei von Zusätzen", "milk"],
+    ["Milch frei von Laktose", "milk"],
+    ["milk, free from additives", "milk"],
+    ["Eier, freie Haltung", "eggs"],
+    ["Schokolade, nicht milchfrei", "milk"],
+    ["nicht frei von Milch", "milk"],
+    ["Käse, laktosefrei von Milch-Müller", "milk"],
+    ["frei von Milch und Ei", "eggs"], // bekannte Grenze: "und" trennt
   ];
   test.each(CLEARED)("%s meldet kein %s", (text, key) => expect(scanText(text)).not.toContain(key));
   test.each(KEPT)("%s meldet %s", (text, key) => expect(scanText(text)).toContain(key));
