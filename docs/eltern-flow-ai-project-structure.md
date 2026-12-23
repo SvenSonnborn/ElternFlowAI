@@ -28,7 +28,7 @@ app/                     Expo Router routes — THIN re-export files; `_layout.t
 ├─ meal/pick.tsx          → MealPickScreen (Rezept für einen festen Tag/Slot wählen)
 ├─ meal/schedule.tsx      → MealScheduleScreen (Tag/Slot für ein festes Rezept wählen)
 ├─ +not-found.tsx        NotFoundScreen, eigene Komponente statt Re-Export
-└─ +native-intent.tsx    Einladungslink beim Kaltstart → `/` (`redirectInviteSystemPath`, ADR-053)
+└─ +native-intent.tsx    Einladungs- und Auth-Link beim Kaltstart → `/` (`redirectSystemPath`, ADR-053, ADR-076)
 
 app-sections/            Real screen implementations
 ├─ (tabs)/<name>/<Name>Screen.tsx
@@ -102,7 +102,8 @@ features/                Cross-cutting feature logic
 │                        · pendingDeletes — verzögerte Löschungen mit Undo-Fenster)
 ├─ sample-data/          Mock-Daten für noch nicht verdrahtete Screens (Copy aus `sample.*`)
 ├─ voice-assistant/      (placeholder)
-├─ supabase/             client.ts (createClient + AsyncStorage session) · rows.ts (`RowsResponse`,
+├─ supabase/             client.ts (createClient + AsyncStorage session) · webCrypto.ts (Zufall und
+│                        SHA-256 für PKCE, ADR-076) · rows.ts (`RowsResponse`,
 │                        Listen-Antwort mit `data: null` ohne Body, ADR-066) + barrel
 └─ notifications/        (placeholder)
 
@@ -136,6 +137,7 @@ supabase/                Schema + lokale Supabase (ADR-044; Ablauf in SETUP.md)
 ├─ migrations/           Schema mit RLS — Dateinamen tragen die Versionen von live
 ├─ config.toml           lokaler Stack, spiegelt die Live-Konfiguration (Abweichungen kommentiert)
 ├─ seed.sql              drei Testkonten in zwei Familien, feste UUIDs
+├─ templates/            Text der Reset-Mail, live von Hand im Dashboard eingetragen (ADR-076)
 ├─ parity.sql            Abgleich Schema + Konfiguration lokal ↔ live
 └─ tests/                database/ (pgTAP) · integration/*.db.ts (zwei Clients) — `bun run test:db`
 

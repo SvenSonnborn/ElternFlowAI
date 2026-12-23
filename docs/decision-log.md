@@ -2492,3 +2492,31 @@ Jedes angemeldete Konto konnte über die API ein globales Rezept anlegen und dab
 
 - **Eigene Rezepte einer Familie brauchen einen neuen Schreibweg.** Er darf weder `created_by_family_id is null` noch einen mitgeschickten Stempel zulassen, also Spaltenrechte oder eine RPC, dazu eigene Policies.
 - **Kein App-Update nötig.** Kein Stand der App schreibt in `recipes`.
+
+## ADR-076 — Auth-Mails: Reset per Code zum Eintippen, Bestätigung per PKCE-Link (2026-12-23)
+
+### Status
+
+Accepted. Ergänzt [ADR-005](#adr-005--supabase-auth--onboarding-approach-c-2026-06-01) und [ADR-053](#adr-053--db-aufräumen-pg_cron-für-abgelaufene-einladungen-gezielte-entzüge-der-tabellenrechte-einladungslink-nach-kontostand-2026-11-03): Den Reset-Link löst ein Code ab, den Einmal-Token im Bestätigungs-Link ein PKCE-Code.
+
+### Context
+
+Die App verstand nur Links der Form `elternflow://auth/…?token_hash=…`. Ein solcher Link meldet jedes Gerät an: Wer einem Elternteil einen Link für ein eigenes Konto schickte, tauschte dessen Sitzung ohne Rückfrage aus und konnte mitlesen, was die Familie danach eintrug.
+
+Zurücksetzen ließ sich das Passwort trotzdem nicht. Die Vorlage der Reset-Mail trug nach unserer eigenen Anleitung den festen Link `elternflow://auth/recovery`, also gar keinen Token. Der Standard-Link von Supabase liefert `#access_token=…`, was die App nicht las. Und `AuthGate` schickte eine Reset-Sitzung mit Familie sofort aufs Dashboard, „Neues Passwort“ war nicht erreichbar.
+
+### Decisions
+
+1. **Der Reset läuft über einen Code, den man in „Passwort zurücksetzen“ eintippt.** Er gilt so lange wie die Mail, auch auf einem anderen Gerät. Ein PKCE-Link, unser erster Versuch, gilt nur fünf Minuten ab der Anforderung, und die Frist ist in den Projekt-Einstellungen nicht zu ändern. Außerdem löscht `auth-js` den Schlüssel des ersten Links, wenn eine zweite Anforderung an der Sendesperre scheitert.
+2. **Der Bestätigungs-Link bleibt, mit PKCE (`flowType: "pkce"`).** Die App nimmt nur noch `?code=…` an, und den Schlüssel dazu hat nur das Gerät, das sich registriert hat. Fremde Links melden damit niemanden mehr an, auch nicht ohne Sitzung; eine Rückfrage vor dem Kontowechsel hätte nur den Fall mit Sitzung gedeckt. Die Fünf-Minuten-Frist ist hier verschmerzbar: Die Adresse ist dann trotzdem bestätigt, und die App führt zum Login.
+3. **Der PKCE-Schlüssel kommt aus `expo-crypto`.** Hermes hat kein WebCrypto; `auth-js` wiche auf `Math.random` und das Verfahren `plain` aus.
+4. **`AuthGate` führt zu „Neues Passwort“, nicht der Screen.** `PASSWORD_RECOVERY` setzt `recovery` im selben Schritt wie die Sitzung, und `decideRoute` lässt eine solche Sitzung nur dorthin. Ein eigenes Navigieren im Screen liefe gegen den Redirect.
+5. **Ein Bestätigungs-Link bei bestehender Sitzung bewirkt nichts.** Bestätigt ist die Adresse schon im Browser; den Code einzulösen tauschte nur das Konto aus.
+6. **Nach dem Passwortwechsel meldet die App nur lokal ab.** Die anderen Sitzungen beendet Supabase beim Wechsel selbst, und das lokale Abmelden gelingt auch ohne Netz.
+
+### Consequences
+
+- **Die Vorlage der Reset-Mail muss `{{ .Token }}` enthalten.** Ihr Text liegt in `supabase/templates/recovery.html`; live wird er im Dashboard von Hand eingetragen.
+- **Wer den Reset abbricht und die App neu startet, ist angemeldet.** `recovery` liegt nur im Speicher. Das ist hinnehmbar, weil der Code ohnehin den Zugriff auf das Postfach belegt.
+- **Die Deck-Einträge in `docs/COPY.md` stehen auf ausdrücklicher Freigabe.** Sven hat sie am 2026-12-23 für die Texte des Reset-Codes erteilt: `auth.reset.sub`, `submit`, `success`, `codeField` und `auth.error.codeInvalid`. Alles andere darin bleibt gesperrt.
+- **`patterns/reset-password.md` beschreibt noch den Link.** Das Nachziehen liegt beim Designer (TODO).

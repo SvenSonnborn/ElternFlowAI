@@ -77,9 +77,9 @@ sie selbst. Bis dahin lässt sich nur der Code-Teil vorbereiten.
 ### 14. Copy-Deck nachtragen
 
 **M** · Reine Nachträge: Die Keys sind gebaut und in beiden Katalogen übersetzt, nur das Deck kennt
-sie nicht. Zwei Ausnahmen: Die 404-Seite hat noch keine Keys. Der Hinweis nach einem abgelaufenen
-Einladungslink braucht neue Copy im Deck; danach kommt er in beide Kataloge, und Schritt 2 des
-Onboardings zeigt ihn an.
+sie nicht. Drei Ausnahmen: Die 404-Seite hat noch keine Keys. Die Hinweise nach einem abgelaufenen
+Einladungslink und einem spät geöffneten Bestätigungs-Link brauchen neue Copy im Deck; danach
+kommen sie in beide Kataloge, und Schritt 2 des Onboardings bzw. der Login zeigt sie an.
 
 - [Calendar](./TODO.md#calendar-v1--siehe-adr-008)
   - Neue Kalender-Keys fehlen in `docs/COPY.md`
@@ -87,6 +87,7 @@ Onboardings zeigt ihn an.
   - Neue `dash.resume.*`-Keys fehlen in `docs/COPY.md`
   - Neue `auth.invite.*`-Keys fehlen in `docs/COPY.md`
   - Nach einem abgelaufenen Einladungslink fehlt ein Hinweis, was zu tun ist
+  - Ein spät geöffneter Bestätigungs-Link führt ohne Hinweis zum Login
 - [Familie](./TODO.md#familie--child-profile-live-daten-v1)
   - Neue `familie.*`-Invite-Keys fehlen in `docs/COPY.md`
   - Neuer `color.*`-Namespace fehlt in `docs/COPY.md`
@@ -124,6 +125,7 @@ eigener Screen?
   - Kalender-Legende zeigt eine Kategorie ohne Datenbasis
 - [Auth / Onboarding](./TODO.md#auth--onboarding)
   - `patterns/dashboard-empty.md` beschreibt einen Screen, den keine Route mountet
+  - `patterns/reset-password.md` beschreibt noch den Reset-Link
 - [Familie](./TODO.md#familie--child-profile-live-daten-v1)
   - Es gibt kein `patterns/parent-profile.md`
 - [Aufgaben](./TODO.md#aufgaben--tasks-daten-layer-v1)
