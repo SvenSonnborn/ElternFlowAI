@@ -2563,7 +2563,7 @@ Die Prüfung übersah Alltägliches: „Brötchen“, „Mehl“, „Walnüsse�
 3. **`mehl` und `malz` gelten nur als ganzes Wort**, dazu einzelne Zusammensetzungen. Als Wortteil träfen sie „mehligkochend“, „Kartoffelmehl“ und „Butterschmalz“.
 4. **Sojasauce meldet auch Gluten**, ebenso „Soja-Sauce“ und „soy sauce“, weil sie üblicherweise mit Weizen gebraut wird. „Glutenfreie Sojasauce“ räumt das ab.
 5. **„frei von X“ verneint X, nicht das Wort davor.** Es gilt nur, wenn X das Teilstück beendet, sonst räumte „Käse, frei von Milchzucker“ die Milch ab, obwohl das Eiweiß bleibt. Erkannt wird die Wendung am Rohtext, weil `fold()` Komma und Bindestrich entfernt: „GMO-free, from soy“ und „frei von Milch- und Fruchtzucker“ sind keine Entwarnung. Ein getrenntes „frei“ vor „von“, „Haltung“, „laufend“ oder „range“ verneint das Wort davor nicht („eggs, free-range“).
-6. **„nicht“, „not“ und „kein…“ heben jede Verneinung durch „-frei“, „-los“, „-ersatz“, „-alternative“ und „frei von“ im ganzen Text auf.** „Schokolade, nicht milchfrei“ meldet Milch. Dasselbe gilt neu für „nie“, „kaum“, „weitgehend“, „never“ und ähnliche Wörter. „ohne“ und „vegan“ wirken weiter.
+6. **„nicht“, „not“ und „kein…“ heben jede Verneinung durch „-frei“, „-los“, „-ersatz“, „-alternative“ und „frei von“ im ganzen Text auf.** „Schokolade, nicht milchfrei“ meldet Milch. Dasselbe gilt neu für „nie“, „kaum“, „fast“, „weitgehend“, „never“ und ähnliche Wörter. „ohne“ und „vegan“ wirken weiter.
 
 ### Verworfen
 
@@ -2576,4 +2576,4 @@ Die Prüfung übersah Alltägliches: „Brötchen“, „Mehl“, „Walnüsse�
 - **Mehr Rezepte zeigen „Enthält möglicherweise …“**, auch solche, die ohne den neuen Treffer als „nicht geprüft“ oder „sicher“ galten. Kein Treffer bleibt keine Entwarnung.
 - **Neue Milch-Begriffe erreichen auch den Laktose-Hinweis**, Kasein eingeschlossen, obwohl es kaum Laktose enthält.
 - **Fehlalarme in der sicheren Richtung bleiben:** „milchfreie Schokolade, nicht gesüßt“ meldet Milch, „Nudeln, frei von Gluten, Bio“ und „weitgehend glutenfreie Nudeln“ melden Gluten, „Kekse, frei von Nüssen“ meldet Nüsse.
-- **„ohne“ prüft das Wortende nicht:** „Käse ohne Milchzucker“ meldet weiterhin keine Milch, offen in [TODO.md](./TODO.md).
+- **Zwei Lücken in der gefährlichen Richtung bleiben**, offen in [TODO.md](./TODO.md): „Käse ohne Milchzucker“ meldet weiterhin keine Milch, weil „ohne“ das Wortende nicht prüft. Und „sugar free from milk“ ohne Bindestrich sowie „frei von Milch/Fruchtzucker“ mit Schrägstrich gelten als Entwarnung, obwohl sie keine sind; vor diesem ADR meldeten beide Milch.
