@@ -29,6 +29,7 @@ const HINT = [
   "laktosefreie Milch und Sahne",
   "Butter mit laktosefreier Milch",
   "milk or lactose-free milk",
+  "Milch, frei von Zusätzen",
 ];
 
 const NO_HINT = [
@@ -38,6 +39,7 @@ const NO_HINT = [
   "Sahne (laktosefrei)",
   "Käse ohne Laktose",
   "gluten- und laktosefreier Käse",
+  "Milch frei von Laktose",
   "lactose-free milk",
   "cream, lactose free",
   // „milchfrei" räumt die Milch-Liste ab, nicht die Laktose-Liste.
