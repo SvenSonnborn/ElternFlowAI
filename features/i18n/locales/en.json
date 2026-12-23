@@ -72,9 +72,10 @@
     },
     "reset": {
       "title": "Reset password",
-      "sub": "We'll send a link to your email.",
-      "submit": "Send link",
-      "success": "If that email is registered, you'll find a link in your inbox shortly.",
+      "sub": "We'll send a code to your email.",
+      "submit": "Send code",
+      "success": "If that email is registered, you'll find a code in your inbox shortly.",
+      "codeField": "Code from the email",
       "backToLogin": "Remembered it? Sign in"
     },
     "newPassword": {
@@ -101,6 +102,7 @@
       "weakPassword": "At least 8 characters, please.",
       "alreadyInFamily": "You're already part of a family.",
       "linkExpired": "This link has expired or was already used.",
+      "codeInvalid": "That code is wrong or has expired.",
       "notAuthenticated": "Please sign in again.",
       "network": "Connection failed. Please try again later.",
       "generic": "Something went wrong. Please try again later."

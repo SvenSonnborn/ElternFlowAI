@@ -1,6 +1,8 @@
+import type { AuthChangeEvent } from "@supabase/supabase-js";
+
 import { describe, expect, test } from "bun:test";
 
-import { selectStatus, type SessionStoreSnapshot } from "./session";
+import { selectStatus, type SessionStoreSnapshot, useSessionStore } from "./session";
 
 const empty: SessionStoreSnapshot = { session: null, initialized: false };
 const ready: SessionStoreSnapshot = { session: null, initialized: true };
@@ -18,5 +20,25 @@ describe("selectStatus", () => {
   });
   test("returns 'authenticated' once a session is set", () => {
     expect(selectStatus(authed)).toBe("authenticated");
+  });
+});
+
+describe("applyAuthEvent", () => {
+  const session = authed.session;
+  const apply = (event: AuthChangeEvent, next = session) => {
+    useSessionStore.getState().applyAuthEvent(event, next);
+    return useSessionStore.getState().recovery;
+  };
+
+  test("eine Reset-Sitzung bleibt eine, bis sich jemand an- oder abmeldet", () => {
+    expect(apply("PASSWORD_RECOVERY")).toBe(true);
+    expect(useSessionStore.getState().session).toBe(session);
+    expect(apply("TOKEN_REFRESHED")).toBe(true);
+    expect(apply("USER_UPDATED")).toBe(true);
+    expect(apply("SIGNED_OUT", null)).toBe(false);
+    expect(useSessionStore.getState().session).toBeNull();
+
+    apply("PASSWORD_RECOVERY");
+    expect(apply("SIGNED_IN")).toBe(false);
   });
 });

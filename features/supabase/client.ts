@@ -39,5 +39,7 @@ export const supabase = createClient<Database>(url, publishableKey, {
     autoRefreshToken: isBrowser || Platform.OS !== "web",
     persistSession: isBrowser || Platform.OS !== "web",
     detectSessionInUrl: false,
+    // Mail-Links tragen damit einen Code, den nur dieses Gerät einlöst (ADR-076).
+    flowType: "pkce",
   },
 });

@@ -6,9 +6,7 @@ import { supabase } from "@/features/supabase";
 import { hydratePendingInvite, stashPendingInvite } from "./pendingInvite";
 
 export type ParsedDeepLink =
-  | { kind: "auth-confirm"; tokenHash: string; otpType: "email" }
-  | { kind: "auth-recovery"; tokenHash: string; otpType: "recovery" }
-  | { kind: "invite"; token: string };
+  { kind: "auth-confirm"; code: string } | { kind: "invite"; token: string };
 
 function tryParseUrl(input: string): URL | null {
   if (!input) return null;
@@ -29,16 +27,12 @@ export function parseDeepLink(rawUrl: string): ParsedDeepLink | null {
   if (host === "auth") {
     const subPath = url.pathname.replace(/^\/+/, "").split("/").filter(Boolean);
     const action = host === url.hostname ? subPath[0] : subPath[1];
-    const tokenHash = url.searchParams.get("token_hash");
-    const type = url.searchParams.get("type");
-    if (!tokenHash) return null;
-    if (action === "confirm" && type === "email") {
-      return { kind: "auth-confirm", tokenHash, otpType: "email" };
-    }
-    if (action === "recovery" && type === "recovery") {
-      return { kind: "auth-recovery", tokenHash, otpType: "recovery" };
-    }
-    return null;
+    // Nur der PKCE-Code zählt: Ihn löst allein das Gerät ein, das die Mail
+    // angefordert hat. Ein `token_hash` oder `access_token` meldete jedes Gerät
+    // an, also auch das eines Fremden, dem man den Link schickt (ADR-076).
+    const code = url.searchParams.get("code");
+    if (!code) return null;
+    return action === "confirm" ? { kind: "auth-confirm", code } : null;
   }
 
   if (host === "invite") {
@@ -64,17 +58,17 @@ export function parseDeepLink(rawUrl: string): ParsedDeepLink | null {
  * selbst: beim Kaltstart über `Linking.getInitialURL()`, bei laufender App über
  * den `url`-Listener. Entschieden wird auf dem aktuellen Screen von
  * `InviteLinkHost` bzw. von Schritt 2 über den Store.
- * Alles andere bleibt unverändert. Wirft nie.
+ *
+ * Der Bestätigungs-Link aus der Registrierung geht denselben Weg. Alles andere
+ * bleibt unverändert. Wirft nie.
  */
-export function redirectInviteSystemPath(options: {
-  path: string;
-  initial: boolean;
-}): string | null {
+export function redirectSystemPath(options: { path: string; initial: boolean }): string | null {
   const { path, initial } = options;
   const target = initial ? "/" : null;
   try {
     if (parseDeepLink(path)?.kind === "invite") return target;
     if (/^\/invite\/[^/?#]+/.test(path)) return target;
+    if (/^(elternflow:\/\/)?\/?auth\/confirm(?![^/?#])/.test(path)) return target;
   } catch {
     /* fällt auf den Pfad zurück */
   }
@@ -94,7 +88,7 @@ let initialUrlHandled = false;
  * iOS-Debug-Build), und `getInitialURL` liefert jedem Mount denselben Link.
  * Deshalb wird die Start-URL nur beim ersten Aufruf behandelt: Ein zweites
  * Merken setzte `done` zurück und öffnete die Registrierung ein zweites Mal,
- * ein zweites `verifyOtp` schlüge am verbrauchten Token fehl. Der `url`-Listener
+ * ein zweites Einlösen schlüge am verbrauchten Token fehl. Der `url`-Listener
  * gilt dagegen pro Mount.
  */
 export function initDeepLinkHandler(): () => void {
@@ -105,22 +99,17 @@ export function initDeepLinkHandler(): () => void {
       const parsed = parseDeepLink(rawUrl);
       if (!parsed) return;
 
-      if (parsed.kind === "auth-confirm" || parsed.kind === "auth-recovery") {
-        const { error } = await supabase.auth.verifyOtp({
-          token_hash: parsed.tokenHash,
-          type: parsed.otpType,
-        });
+      if (parsed.kind === "auth-confirm") {
+        // Bestätigt ist die Adresse schon, das hat der Link im Browser erledigt.
+        // Den Code einzulösen tauschte hier nur das angemeldete Konto aus.
+        if ((await supabase.auth.getSession()).data.session) return;
+        const { error } = await supabase.auth.exchangeCodeForSession(parsed.code);
+        // Klappt es, führt `AuthGate` weiter, sobald die Sitzung steht. Nach fünf
+        // Minuten oder auf einem anderen Gerät geht es nur noch mit dem Passwort.
         if (error) {
-          console.warn("[deepLinkHandler] verifyOtp failed", error);
-          if (parsed.kind === "auth-recovery") {
-            router.replace("/(auth)/reset-password");
-          }
-          return;
+          console.warn("[deepLinkHandler] exchangeCodeForSession failed", error);
+          router.replace("/(auth)/login");
         }
-        if (parsed.kind === "auth-recovery") {
-          router.replace("/(auth)/new-password");
-        }
-        // For confirm: AuthGate will route to /(onboarding)/2 once the session is set.
         return;
       }
 

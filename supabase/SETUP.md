@@ -46,23 +46,21 @@ All migrations are committed to the repo. Apply in order via Supabase CLI or MCP
 - **Site URL:** `elternflow://`
 - **Additional Redirect URLs:**
   - `elternflow://auth/confirm`
-  - `elternflow://auth/recovery`
   - `http://localhost:8081/auth/confirm` (dev web-bundle smoke-test)
-  - `http://localhost:8081/auth/recovery`
 
 ### Authentication → Email Templates (DE versions, EN as fallback)
 
-Adjust three templates so the action link uses the `elternflow://` scheme:
+Die Bestätigung läuft über einen Link, der Reset über einen Code zum Eintippen. Feste `elternflow://`-Links in einer Vorlage funktionieren nicht, sie tragen keinen Code ([ADR-076](../docs/decision-log.md)).
 
 **Confirm signup**
 
 - Subject: `Bestätige deine E-Mail für Eltern Flow`
-- Action link href: `{{ .ConfirmationURL }}` (Supabase will substitute the redirect URL configured above)
+- Action link href: `{{ .ConfirmationURL }}`
 
 **Reset password**
 
 - Subject: `Setze dein Eltern-Flow-Passwort zurück`
-- Action link target: `elternflow://auth/recovery`
+- Body: Inhalt von [templates/recovery.html](./templates/recovery.html), mit `{{ .Token }}`. Die lokale Supabase verschickt dieselbe Datei.
 
 **Magic Link** + **Invite User**: leave defaults. V1 doesn't use them.
 
@@ -89,7 +87,8 @@ Leave **disabled** for V1. The Login screen renders these as disabled buttons. A
 ## 5. Verification after setup
 
 - Sign up a test account in the app → check the inbox for the confirm email
-- Click the link → app should open and route to `/(onboarding)/2`
+- Click the link **on the same device, within five minutes** → app should open and route to `/(onboarding)/2`
+- „Passwort vergessen?“ in der App → Code aus der Mail eintippen → „Neues Passwort wählen“
 - If the email never arrives or the link opens the wrong URL, recheck the **URL Configuration** and **Email Templates** sections above
 
 ## 6. Production-readiness backlog

@@ -57,6 +57,8 @@ describe("NewPasswordScreen: Erfolgsmeldung", () => {
       variant: "success",
       position: "top",
     });
+    // `local` entfernt die Sitzung auch ohne Netz; sonst hielte `AuthGate` den Nutzer hier fest.
+    expect(mockSignOut.mutateAsync).toHaveBeenCalledWith("local");
     expect(router.replace).toHaveBeenCalledWith("/(auth)/login");
   });
 

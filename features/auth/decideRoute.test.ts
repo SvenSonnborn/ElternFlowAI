@@ -8,6 +8,8 @@ function input(partial: Partial<RouteDecisionInput>): RouteDecisionInput {
     hasParent: false,
     currentGroup: "tabs",
     parentIsLoading: false,
+    recovery: false,
+    onNewPassword: false,
     ...partial,
   };
 }
@@ -77,5 +79,35 @@ describe("decideRoute", () => {
     expect(
       decideRoute(input({ sessionStatus: "authenticated", hasParent: true, currentGroup: "tabs" })),
     ).toBeNull();
+  });
+
+  test("Reset-Sitzung → „Neues Passwort“, egal wo und ob mit Familie", () => {
+    for (const currentGroup of ["auth", "onboarding", "tabs", "other"] as const) {
+      for (const hasParent of [true, false]) {
+        const base = {
+          sessionStatus: "authenticated",
+          recovery: true,
+          currentGroup,
+          hasParent,
+        } as const;
+        expect(decideRoute(input(base))).toBe("/(auth)/new-password");
+      }
+    }
+  });
+
+  test("Reset-Sitzung auf „Neues Passwort“ → bleiben", () => {
+    for (const hasParent of [true, false]) {
+      expect(
+        decideRoute(
+          input({
+            sessionStatus: "authenticated",
+            recovery: true,
+            onNewPassword: true,
+            currentGroup: "auth",
+            hasParent,
+          }),
+        ),
+      ).toBeNull();
+    }
   });
 });

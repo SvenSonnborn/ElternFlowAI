@@ -5,6 +5,7 @@ export type AuthErrorKey =
   | "auth.error.weakPassword"
   | "auth.error.alreadyInFamily"
   | "auth.error.linkExpired"
+  | "auth.error.codeInvalid"
   | "auth.error.notAuthenticated"
   | "auth.error.network"
   | "auth.error.generic";
@@ -36,6 +37,8 @@ export function mapAuthError(input: unknown): AuthErrorKey {
   if (err.code === "23505") return "auth.error.alreadyInFamily";
   if (err.code === "22023") return "auth.error.linkExpired";
   if (err.code === "42501") return "auth.error.notAuthenticated";
+  // Supabase unterscheidet falsch, abgelaufen und unbekannte Adresse nicht.
+  if (err.code === "otp_expired") return "auth.error.codeInvalid";
 
   const message = err.message ?? "";
 

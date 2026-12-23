@@ -24,6 +24,12 @@ describe("mapAuthError", () => {
       "auth.error.alreadyInFamily",
     );
   });
+  test("falscher oder abgelaufener Code aus der Mail → auth.error.codeInvalid", () => {
+    expect(mapAuthError({ code: "otp_expired", message: "Token has expired or is invalid" })).toBe(
+      "auth.error.codeInvalid",
+    );
+  });
+
   test("Postgres 22023 → auth.error.linkExpired", () => {
     expect(mapAuthError({ code: "22023", message: "invitation invalid or expired" })).toBe(
       "auth.error.linkExpired",

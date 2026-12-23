@@ -4,29 +4,25 @@ import * as Linking from "expo-linking";
 import {
   initDeepLinkHandler,
   parseDeepLink,
-  redirectInviteSystemPath,
+  redirectSystemPath,
   type ParsedDeepLink,
 } from "./deepLinkHandler";
 import { markInviteLinkDone, usePendingInviteStore } from "./pendingInvite";
 
 describe("parseDeepLink", () => {
-  test("confirm URL with token_hash and type=email", () => {
-    const result = parseDeepLink("elternflow://auth/confirm?token_hash=abc123&type=email");
-    const expected: ParsedDeepLink = {
-      kind: "auth-confirm",
-      tokenHash: "abc123",
-      otpType: "email",
-    };
-    expect(result).toEqual(expected);
+  test("der Bestätigungs-Link trägt einen Code", () => {
+    const expected: ParsedDeepLink = { kind: "auth-confirm", code: "abc123" };
+    expect(parseDeepLink("elternflow://auth/confirm?code=abc123")).toEqual(expected);
   });
 
-  test("recovery URL", () => {
-    const result = parseDeepLink("elternflow://auth/recovery?token_hash=xyz789&type=recovery");
-    expect(result).toEqual({
-      kind: "auth-recovery",
-      tokenHash: "xyz789",
-      otpType: "recovery",
-    });
+  // Beide Formen melden jedes Gerät an, auch eines, das nichts angefordert hat (ADR-076).
+  test("Links mit fremd einlösbarer Anmeldung zählen nicht", () => {
+    for (const url of [
+      "elternflow://auth/confirm?token_hash=abc123&type=email",
+      "elternflow://auth/confirm#access_token=x&refresh_token=y&type=signup",
+    ]) {
+      expect(parseDeepLink(url)).toBeNull();
+    }
   });
 
   test("invite URL with token in path", () => {
@@ -37,8 +33,13 @@ describe("parseDeepLink", () => {
     });
   });
 
-  test("missing token_hash → null (malformed)", () => {
-    expect(parseDeepLink("elternflow://auth/confirm?type=email")).toBeNull();
+  // Der Reset läuft über den eingetippten Code, nicht über einen Link.
+  test("Reset-Links gibt es nicht", () => {
+    expect(parseDeepLink("elternflow://auth/recovery?code=xyz789")).toBeNull();
+  });
+
+  test("fehlender Code → null", () => {
+    expect(parseDeepLink("elternflow://auth/confirm")).toBeNull();
   });
 
   test("unknown host → null", () => {
@@ -55,28 +56,36 @@ describe("parseDeepLink", () => {
   });
 });
 
-describe("redirectInviteSystemPath", () => {
+describe("redirectSystemPath", () => {
   const uuid = "0b9a4a52-5f0e-4c8e-9a43-2d1f6a7c9e10";
   test("Einladungslinks gehen beim Kaltstart auf /", () => {
     const initial = true;
-    expect(redirectInviteSystemPath({ path: `elternflow://invite/${uuid}`, initial })).toBe("/");
-    expect(redirectInviteSystemPath({ path: `/invite/${uuid}`, initial })).toBe("/");
+    expect(redirectSystemPath({ path: `elternflow://invite/${uuid}`, initial })).toBe("/");
+    expect(redirectSystemPath({ path: `/invite/${uuid}`, initial })).toBe("/");
   });
 
   test("Einladungslinks bei laufender App lassen den Screen stehen", () => {
     const initial = false;
-    expect(redirectInviteSystemPath({ path: `elternflow://invite/${uuid}`, initial })).toBeNull();
-    expect(redirectInviteSystemPath({ path: `/invite/${uuid}`, initial })).toBeNull();
+    expect(redirectSystemPath({ path: `elternflow://invite/${uuid}`, initial })).toBeNull();
+    expect(redirectSystemPath({ path: `/invite/${uuid}`, initial })).toBeNull();
+  });
+
+  test("Bestätigungs-Links landen nie auf +not-found", () => {
+    for (const path of [
+      "elternflow://auth/confirm?code=x",
+      "/auth/confirm?code=x",
+      "elternflow:///auth/confirm?code=x",
+      "elternflow://auth/confirm?error=access_denied&error_code=otp_expired",
+    ]) {
+      expect(redirectSystemPath({ path, initial: true })).toBe("/");
+      expect(redirectSystemPath({ path, initial: false })).toBeNull();
+    }
   });
 
   for (const initial of [true, false]) {
     test(`alles andere bleibt unverändert (initial=${initial})`, () => {
-      for (const path of [
-        "elternflow://auth/confirm?token_hash=x&type=email",
-        "/event/abc",
-        "::::",
-      ]) {
-        expect(redirectInviteSystemPath({ path, initial })).toBe(path);
+      for (const path of ["elternflow://event/abc", "/event/abc", "/authx/confirm", "::::"]) {
+        expect(redirectSystemPath({ path, initial })).toBe(path);
       }
     });
   }

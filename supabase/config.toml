@@ -165,7 +165,7 @@ site_url = "http://localhost:8082"
 # external_url = ""
 # A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
 # Live-Liste (uri_allow_list) plus die beiden Redirects des lokalen Metro (8082) als Abweichung.
-additional_redirect_urls = ["elternflow://auth/confirm", "elternflow://auth/recovery", "http://localhost:8081/auth/confirm", "http://localhost:8081/auth/recovery", "http://localhost:8082/auth/confirm", "http://localhost:8082/auth/recovery"]
+additional_redirect_urls = ["elternflow://auth/confirm", "http://localhost:8081/auth/confirm", "http://localhost:8082/auth/confirm"]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
 jwt_expiry = 3600
 # JWT issuer URL. If not set, defaults to auth.external_url.
@@ -257,6 +257,11 @@ otp_expiry = 3600
 # [auth.email.template.invite]
 # subject = "You have been invited"
 # content_path = "./supabase/templates/invite.html"
+
+# Wie live: Der Reset schickt einen Code zum Eintippen (SETUP.md §4).
+[auth.email.template.recovery]
+subject = "Setze dein Eltern-Flow-Passwort zurück"
+content_path = "./supabase/templates/recovery.html"
 
 # Uncomment to customize notification email template
 # [auth.email.notification.password_changed]

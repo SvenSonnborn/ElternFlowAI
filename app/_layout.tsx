@@ -1,5 +1,6 @@
 import "@/global.css";
 import "@/features/i18n";
+import "@/features/supabase/webCrypto";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";

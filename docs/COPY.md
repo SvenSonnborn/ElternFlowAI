@@ -87,9 +87,10 @@ and the `hw.*` form labels.
 | `auth.checkEmail.resend` | Mail erneut senden | Resend email |
 | `auth.checkEmail.wrongEmail` | Falsche E-Mail? Zurück | Wrong email? Go back |
 | `auth.reset.title` | Passwort zurücksetzen | Reset password |
-| `auth.reset.sub` | Wir senden dir einen Link an deine E-Mail. | We'll send a link to your email. |
-| `auth.reset.submit` | Link senden | Send link |
-| `auth.reset.success` | Falls die E-Mail registriert ist, findest du gleich einen Link in deinem Postfach. | If that email is registered, you'll find a link in your inbox shortly. |
+| `auth.reset.sub` | Wir senden dir einen Code an deine E-Mail. | We'll send a code to your email. |
+| `auth.reset.submit` | Code senden | Send code |
+| `auth.reset.success` | Falls die E-Mail registriert ist, findest du gleich einen Code in deinem Postfach. | If that email is registered, you'll find a code in your inbox shortly. |
+| `auth.reset.codeField` | Code aus der E-Mail | Code from the email |
 | `auth.reset.backToLogin` | Doch wieder eingefallen? Anmelden | Remembered it? Sign in |
 | `auth.newPassword.title` | Neues Passwort wählen | Pick a new password |
 | `auth.newPassword.sub` | Mind. 8 Zeichen. Buchstaben und Zahlen empfohlen. | At least 8 characters. Letters and numbers recommended. |
@@ -108,6 +109,7 @@ and the `hw.*` form labels.
 | `auth.error.weakPassword` | Mindestens 8 Zeichen, bitte. | At least 8 characters, please. |
 | `auth.error.alreadyInFamily` | Du gehörst bereits zu einer Familie. | You're already part of a family. |
 | `auth.error.linkExpired` | Der Link ist abgelaufen oder wurde bereits verwendet. | This link has expired or was already used. |
+| `auth.error.codeInvalid` | Der Code stimmt nicht oder ist abgelaufen. | That code is wrong or has expired. |
 | `auth.error.notAuthenticated` | Bitte erneut anmelden. | Please sign in again. |
 | `auth.error.network` | Verbindung fehlgeschlagen. Bitte später erneut versuchen. | Connection failed. Please try again later. |
 | `auth.error.generic` | Etwas ist schiefgelaufen. Bitte später erneut versuchen. | Something went wrong. Please try again later. |
