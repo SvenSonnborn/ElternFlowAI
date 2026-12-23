@@ -2520,3 +2520,27 @@ Zurücksetzen ließ sich das Passwort trotzdem nicht. Die Vorlage der Reset-Mail
 - **Wer den Reset abbricht und die App neu startet, ist angemeldet.** `recovery` liegt nur im Speicher. Das ist hinnehmbar, weil der Code ohnehin den Zugriff auf das Postfach belegt.
 - **Die Deck-Einträge in `docs/COPY.md` stehen auf ausdrücklicher Freigabe.** Sven hat sie am 2026-12-23 für die Texte des Reset-Codes erteilt: `auth.reset.sub`, `submit`, `success`, `codeField` und `auth.error.codeInvalid`. Alles andere darin bleibt gesperrt.
 - **`patterns/reset-password.md` beschreibt noch den Link.** Das Nachziehen liegt beim Designer (TODO).
+
+## ADR-077 — Laktose-Hinweis: eigenes Urteil neben der Allergie, abgeleitet aus der Milch-Liste (2026-12-23)
+
+### Status
+
+Accepted. Setzt `feat/laktose-hinweis` um, den letzten Branch von Roadmap-Schritt 13. Spec: [2026-12-08-entscheidungsrunde-design.md](./superpowers/specs/2026-12-08-entscheidungsrunde-design.md), Nr. 5. Ergänzt [ADR-014](#adr-014--allergen-filter-eu-14-vokabular-vierwertiges-urteil-regelwerk-als-geteiltes-ts-modul-2026-08-14) und löst dort die Consequence „`intolerances` bleibt ungelesen“ für Laktose ab.
+
+### Context
+
+`children.intolerances` und `parents.intolerances` gab es von Anfang an, gelesen hat sie nichts. Als Allergie ließ sich Laktose nicht führen: „laktosefreie Milch“ ist für ein milchallergisches Kind gefährlich und für ein laktoseintolerantes in Ordnung.
+
+### Decisions
+
+1. **Ein Hinweis neben dem Urteil, keine fünfte Stufe darin.** `lactoseHint` in [lactose.ts](../features/meals/allergens/lactose.ts) nennt die auslösende Zutat. `judgeRecipe` bleibt unverändert, denn ein Hinweis darf eine Allergie-Warnung weder verdrängen noch abschwächen.
+2. **Die Begriffe kommen aus der Milch-Liste, nicht aus einer zweiten.** `FOLDED_LACTOSE_SPEC` in [terms.ts](../features/meals/allergens/terms.ts) übernimmt sie und markiert nur `laktose` und `lactose` als Selbstbezeichnung. `scanLactose` verlangt in einem Teilstück einen Treffer beider Listen: Die erste kennt „laktosefrei“ nicht, die zweite ließe „milchfreier Käse“ stehen. Ein neues Milchprodukt erreicht so beide Regeln.
+3. **`null` ist keine Entwarnung.** Die Funktion gibt die Zutat oder `null` zurück, und `null` heißt nur „kein Hinweis“. Einen Zustand „laktosefrei“ gibt es bewusst nicht, weil die Begriffsliste Abwesenheit nicht belegen kann.
+4. **Nur die Zutaten zählen, nicht `contains_allergens`.** Der Code `milk` meint dort das Eiweiß und steht auch an einem Rezept mit laktosefreier Milch.
+
+### Consequences
+
+- **Bis zum Design-Durchgang hat die Regel keinen Aufrufer.** Nichts schreibt `intolerances`, und keine Oberfläche zeigt den Hinweis; offen in [TODO.md](./TODO.md).
+- **Auch laktosearme Milchprodukte lösen den Hinweis aus**, etwa Parmesan, Pecorino und Ghee. Sven hat das am 2026-12-23 so gewählt; eine Ausnahme wäre ein Ausschluss in der abgeleiteten Liste.
+- **Die Grenzen der Teilstück-Regel aus [ADR-061](#adr-061--allergen-urteil-selbstbezeichnungen-und-teilstücke-allergens_classified_at-statt-none-2026-11-26) gelten auch hier.** Das Komma trennt nicht: „laktosefreie Sahne, Butter“ in einer Zutat verliert den Hinweis.
+- **Ein Rezept, dessen Zutaten kein Milchprodukt nennen, bleibt ohne Hinweis**, auch wenn `contains_allergens` `milk` führt („Pesto“).

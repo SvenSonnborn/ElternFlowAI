@@ -95,7 +95,7 @@ features/                Cross-cutting feature logic
 │                        · mutations.ts (MealOps-Schnitt, Schutz über die gesehene `recipe_id`, ADR-043)
 │                        · useMealMutations.ts (Hooks mit Wochen-Patch) · planningSteps.ts (Dialog-Abfolge)
 │                        · realtimeKeys.ts (Änderung → Query-Keys, ADR-065)
-│  └─ allergens/         EU-14-Vokabular · DE/EN-Begriffslisten · Zutaten-Klassifizierer · Urteil (ADR-014)
+│  └─ allergens/         EU-14-Vokabular · DE/EN-Begriffslisten · Zutaten-Klassifizierer · Urteil (ADR-014) · Laktose-Hinweis (ADR-077)
 ├─ settings/             Design- und Sprachwahl pro Gerät (ADR-073): devicePreferences (Store mit `hydrated`,
 │                        `chooseTheme`/`chooseLanguage`) · useHydrateDevicePreferences (liest beim Kaltstart, gibt den Splash frei)
 ├─ shared/               Feature-übergreifende Hooks + Typen (useToday · Translate
