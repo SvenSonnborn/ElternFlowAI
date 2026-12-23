@@ -283,6 +283,13 @@ describe("scanText — Selbstbezeichnungen", () => {
     ["nicht frei von Milch", "milk"],
     ["Käse, laktosefrei von Milch-Müller", "milk"],
     ["frei von Milch und Ei", "eggs"], // bekannte Grenze: "und" trennt
+    // "frei von X" räumt nur ab, wenn X das Teilstück beendet.
+    ["Käse, frei von Milchzucker", "milk"],
+    ["Butter, free from milk sugar", "milk"],
+    ["Käse, laktose-frei von Milch-Müller", "milk"],
+    ["Butter, frei von Milch, Ei", "milk"],
+    ["Lachs, frei von Fischgräten", "fish"],
+    ["eggs, free-range", "eggs"],
   ];
   test.each(CLEARED)("%s meldet kein %s", (text, key) => expect(scanText(text)).not.toContain(key));
   test.each(KEPT)("%s meldet %s", (text, key) => expect(scanText(text)).toContain(key));

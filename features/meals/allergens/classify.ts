@@ -33,9 +33,10 @@ const NEGATION_PREFIXES = [
 
 // "frei von Zusätzen", "freie Haltung": ein getrenntes "frei" gehört zum
 // Folgenden. Angehängt ("milchfrei") passt das Muster nicht, es verlangt den Space.
-const FORWARD_FREE_RE = /^ (frei|free)(e|es|er|en|em)? (von|of|from|haltung)( |$)/;
+const FORWARD_FREE_RE = /^ (frei|free)(e|es|er|en|em)? (von|of|from|haltung|range)( |$)/;
 
-// "frei von Milch" direkt vor dem Begriff; "laktosefrei von …" zählt nicht.
+// "frei von Milch" direkt vor dem Begriff; "laktosefrei von …" zählt nicht. Ob der
+// Begriff auch das Teilstück beendet, prüft `isNegated`.
 const FREE_OF_BEFORE_RE = /(^| )(frei von|free of|free from)$/;
 
 function indicesOf(haystack: string, needle: string): number[] {
@@ -78,7 +79,7 @@ function isNegated(haystack: string, start: number, end: number, revoked: boolea
   const lastWord = before.slice(before.lastIndexOf(" ") + 1);
   if ((NEGATION_PREFIXES as readonly string[]).includes(lastWord)) return true;
   if (revoked) return false;
-  if (FREE_OF_BEFORE_RE.test(before)) return true;
+  if (end === haystack.length && FREE_OF_BEFORE_RE.test(before)) return true;
 
   const after = haystack.slice(end);
   if (FORWARD_FREE_RE.test(after)) return false;
@@ -200,9 +201,12 @@ function scanSegment(haystack: string, spec: FoldedSpec, revoked: boolean): bool
  * Zu (2): jede Stelle zählt, auch mitten im Wort — "Vollmilch, milchfrei" bleibt
  * `milk`, weil `milch` in "vollmilch" unverneint steht.
  *
- * "frei von", "free of" und "free from" verneinen den Begriff direkt dahinter.
- * Ein getrenntes "frei" vor "von", "of", "from" oder "Haltung" verneint das Wort
- * davor nicht: "Milch, frei von Zusätzen" bleibt `milk`.
+ * "frei von", "free of" und "free from" verneinen den Begriff direkt dahinter,
+ * aber nur, wenn er das Teilstück beendet: sonst räumte "Sahne, frei von
+ * Milchzucker" die ganze `milk` ab (Preis: "frei von Gluten, Bio" meldet
+ * weiter `gluten`). Ein getrenntes "frei" vor "von", "of", "from", "Haltung"
+ * oder "range" verneint das Wort davor nicht: "Milch, frei von Zusätzen" bleibt
+ * `milk`.
  *
  * Enthält der Text irgendwo das ganze Wort "nicht", "not" oder "kein…", räumt
  * kein Teilstück ab: "Nudeln, nicht glutenfrei" ist keine Entwarnung, und
