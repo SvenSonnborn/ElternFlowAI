@@ -46,10 +46,12 @@ export function AuthLinkHost(): null {
           confirm: t("auth.link.switchConfirm"),
           cancel: t("action.cancel"),
         }).then(async (ok) => {
-          // Ein neuerer Link hat diesen Dialog überholt (iOS lässt beide stehen).
-          if (!ok || usePendingAuthLinkStore.getState().asking !== link) return;
+          // Ein neuerer Link kann diesen überholen, solange der Dialog steht (iOS
+          // lässt beide stehen) und während des Abmeldens. Dann gilt nur der neuere.
+          const isCurrent = () => usePendingAuthLinkStore.getState().asking === link;
+          if (!ok || !isCurrent()) return;
           await signOut("local");
-          usePendingAuthLinkStore.setState({ link, asking: null });
+          if (isCurrent()) usePendingAuthLinkStore.setState({ link, asking: null });
         })
       : redeem(link);
     handled.catch((e: unknown) => console.warn("[AuthLinkHost] auth link handling failed", e));

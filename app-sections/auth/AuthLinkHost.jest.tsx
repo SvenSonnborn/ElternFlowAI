@@ -122,6 +122,26 @@ describe("AuthLinkHost", () => {
     expect(mockSignOut).not.toHaveBeenCalled();
   });
 
+  it("ein neuerer Link während des Abmeldens: der alte verfällt, die neue Rückfrage gilt", async () => {
+    mockStatus = "authenticated";
+    mockConfirm.mockResolvedValueOnce(true).mockReturnValueOnce(new Promise<boolean>(() => {}));
+    let finishSignOut: () => void = () => {};
+    mockSignOut.mockReturnValue(new Promise((resolve) => (finishSignOut = resolve)));
+    arrive(CONFIRM);
+
+    await renderScreen(<AuthLinkHost />);
+    await waitFor(() => expect(mockSignOut).toHaveBeenCalledTimes(1));
+    await act(() => {
+      arrive(RECOVERY);
+    });
+    await act(() => {
+      finishSignOut();
+    });
+
+    expect(mockConfirm).toHaveBeenCalledTimes(2);
+    expect(usePendingAuthLinkStore.getState()).toEqual({ link: null, asking: RECOVERY });
+  });
+
   it("scheitert das Abmelden, wird nichts eingelöst", async () => {
     mockStatus = "authenticated";
     mockConfirm.mockResolvedValue(true);
