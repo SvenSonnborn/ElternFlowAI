@@ -2558,12 +2558,12 @@ Die Prüfung übersah Alltägliches: „Brötchen“, „Mehl“, „Walnüsse�
 
 ### Decisions
 
-1. **Die Wörter kommen aus Wikidata (CC0) und einer eigenen Regelsammlung, von Hand ausgewählt.** Die Sammlung hat Sven beigesteuert; sie ist redaktionell zusammengestellt und fachlich nicht geprüft. Übernommen ist nur, was das Allergen benennt oder nach üblicher Rezeptur enthält, etwa Zaziki, Panko und Hoisin-Sauce. Gerichte und Zutaten, die es nur oft enthalten („Gemüsebrühe“ für Sellerie, „Schokolade“ für Milch), bleiben draußen.
-2. **Die Wortlisten bringen nur zusätzliche Treffer.** Kein bestehender Begriff und kein Ausschluss fällt weg, die neuen Ausschlüsse fangen nur Fehlalarme der neuen Begriffe ab. Die Ausnahmen aus Anhang II der VO (EU) 1169/2011, etwa Glukosesirup aus Weizen, sind nicht abgebildet, denn sie nähmen Warnungen weg.
+1. **Die Wörter kommen aus Wikidata (CC0) und einer eigenen Regelsammlung, von Hand ausgewählt.** Die Sammlung hat Sven beigesteuert; sie ist redaktionell zusammengestellt und fachlich nicht geprüft. Übernommen ist, was das Allergen benennt oder nach üblicher Rezeptur enthält, etwa Zaziki, Panko und Hoisin-Sauce. Was es nur oft enthält, bleibt in der Regel draußen, etwa „Gemüsebrühe“ für Sellerie und „Schokolade“ für Milch; die Grenze ist im Einzelfall gezogen.
+2. **Die Wortlisten bringen nur zusätzliche Treffer.** Kein bestehender Begriff und kein Ausschluss fällt weg, die neuen Ausschlüsse fangen nur Fehlalarme der neuen Begriffe ab. Darum ist „Nüsse“ keine Selbstbezeichnung (ADR-061): Sonst verlöre „Mandeln, ohne Nüsse“ den Treffer. Die Ausnahmen aus Anhang II der VO (EU) 1169/2011, etwa Glukosesirup aus Weizen, sind nicht abgebildet, denn sie nähmen Warnungen weg.
 3. **`mehl` und `malz` gelten nur als ganzes Wort**, dazu einzelne Zusammensetzungen. Als Wortteil träfen sie „mehligkochend“, „Kartoffelmehl“ und „Butterschmalz“.
-4. **Sojasauce meldet auch Gluten**, weil sie üblicherweise mit Weizen gebraut wird. „Glutenfreie Sojasauce“ räumt das ab.
-5. **„frei von X“ verneint X, nicht das Wort davor, und nur, wenn X das Teilstück beendet.** Ohne diese Grenze räumte „Käse, frei von Milchzucker“ die Milch ab, obwohl das Eiweiß bleibt. Ein getrenntes „frei“ vor „von“, „Haltung“ oder „range“ verneint nichts („eggs, free-range“).
-6. **„nicht“, „not“ und „kein…“ heben jede Verneinung durch „-frei“, „-los“, „-ersatz“ und „frei von“ im ganzen Text auf.** „Schokolade, nicht milchfrei“ meldet Milch. „ohne“ und „vegan“ wirken weiter.
+4. **Sojasauce meldet auch Gluten**, ebenso „Soja-Sauce“ und „soy sauce“, weil sie üblicherweise mit Weizen gebraut wird. „Glutenfreie Sojasauce“ räumt das ab.
+5. **„frei von X“ verneint X, nicht das Wort davor.** Es gilt nur, wenn X das Teilstück beendet, sonst räumte „Käse, frei von Milchzucker“ die Milch ab, obwohl das Eiweiß bleibt. Erkannt wird die Wendung am Rohtext, weil `fold()` Komma und Bindestrich entfernt: „GMO-free, from soy“ und „frei von Milch- und Fruchtzucker“ sind keine Entwarnung. Ein getrenntes „frei“ vor „von“, „Haltung“, „laufend“ oder „range“ verneint das Wort davor nicht („eggs, free-range“).
+6. **„nicht“, „not“ und „kein…“ heben jede Verneinung durch „-frei“, „-los“, „-ersatz“, „-alternative“ und „frei von“ im ganzen Text auf.** „Schokolade, nicht milchfrei“ meldet Milch. Dasselbe gilt neu für „nie“, „kaum“, „weitgehend“, „never“ und ähnliche Wörter. „ohne“ und „vegan“ wirken weiter.
 
 ### Verworfen
 
@@ -2573,7 +2573,7 @@ Die Prüfung übersah Alltägliches: „Brötchen“, „Mehl“, „Walnüsse�
 
 ### Consequences
 
-- **Mehr Rezepte zeigen „Vorsicht“ statt „nicht geprüft“.** Kein Treffer bleibt keine Entwarnung.
+- **Mehr Rezepte zeigen „Enthält möglicherweise …“**, auch solche, die ohne den neuen Treffer als „nicht geprüft“ oder „sicher“ galten. Kein Treffer bleibt keine Entwarnung.
 - **Neue Milch-Begriffe erreichen auch den Laktose-Hinweis**, Kasein eingeschlossen, obwohl es kaum Laktose enthält.
-- **Fehlalarme in der sicheren Richtung bleiben:** „milchfreie Schokolade, nicht gesüßt“ meldet Milch, „Nudeln, frei von Gluten, Bio“ meldet Gluten.
+- **Fehlalarme in der sicheren Richtung bleiben:** „milchfreie Schokolade, nicht gesüßt“ meldet Milch, „Nudeln, frei von Gluten, Bio“ und „weitgehend glutenfreie Nudeln“ melden Gluten, „Kekse, frei von Nüssen“ meldet Nüsse.
 - **„ohne“ prüft das Wortende nicht:** „Käse ohne Milchzucker“ meldet weiterhin keine Milch, offen in [TODO.md](./TODO.md).
