@@ -2471,3 +2471,24 @@ ADR-071 hat das Doppeltippen nur im Onboarding, im Familie-Tab und in den Termin
 - **Wer einen Knopf mit Schreibvorgang baut, nimmt `useScreenLock`.** Die Regel steht in `CLAUDE.md`.
 - **Die Freigabe bei Fokus ist für Formular-Sheets (`EventDetailScreen`) nur im Sichtlauf prüfbar**, wie in ADR-071; Jest stellt `useFocusEffect` per Mock nach.
 - **Doppelt geöffnete Screens durch Navigation, die nicht sperrt, bleiben möglich.** Sie schreiben nichts.
+
+## ADR-075 — Rezepte sind für Clients nur noch lesbar (2026-12-23)
+
+### Status
+
+Accepted. Löst in [ADR-061](#adr-061--allergen-urteil-selbstbezeichnungen-und-teilstücke-allergens_classified_at-statt-none-2026-11-26) die Consequence „Clients können den Stempel schreiben“ ab: Der Entzug wartet nicht mehr auf die Edge Function. Alles Übrige aus ADR-061 gilt weiter.
+
+### Context
+
+Jedes angemeldete Konto konnte über die API ein globales Rezept anlegen und dabei `allergens_classified_at` und `created_at` frei setzen. Ein solches Rezept ohne deklarierte Allergene, dessen Zutaten keinen Treffer ergeben, zeigt die App allen Familien als `safe`, und weil der Pool für die Allergie-Alternative nach `created_at` sortiert, lässt es sich dort nach vorn schieben. ADR-061 hatte das als „keine Regression“ hingenommen. Für ein Urteil, auf das sich Eltern allergischer Kinder verlassen, ist das zu wenig, und die App schreibt gar keine Rezepte.
+
+### Decisions
+
+1. **`authenticated` verliert `insert`, `update` und `delete` auf `recipes`.** Schreiben können `service_role` (die spätere Edge Function) und Migrationen.
+2. **Die ganze Tabelle, nicht nur die Spalte `allergens_classified_at`.** Auch ohne Stempel stünde ein untergeschobenes globales Rezept im Pool aller Familien.
+3. **Die drei Schreib-Policies fallen mit weg.** Der Entzug allein genügt, aber ein späteres `grant` machte die alte Insert-Policy samt globalen Rezepten still wieder wirksam.
+
+### Consequences
+
+- **Eigene Rezepte einer Familie brauchen einen neuen Schreibweg.** Er darf weder `created_by_family_id is null` noch einen mitgeschickten Stempel zulassen, also Spaltenrechte oder eine RPC, dazu eigene Policies.
+- **Kein App-Update nötig.** Kein Stand der App schreibt in `recipes`.
