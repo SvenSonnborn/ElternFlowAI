@@ -27,6 +27,7 @@ entscheiden oder besorgen müssen, um sie zu entblocken.
 
 | Schritt                                                                               | Aufwand | Vorher nötig                                            |
 | ------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------- |
+| [33. Verneinung im Allergen-Urteil](#33-verneinung-im-allergen-urteil)                | S       | —                                                       |
 | [14. Copy-Deck nachtragen](#14-copy-deck-nachtragen) 🎨                               | M       | Freigabe für `docs/COPY.md`                             |
 | [15. Pattern-Docs nachziehen](#15-pattern-docs-nachziehen) 🎨                         | M       | Freigabe für `patterns/`, zwei Richtungsfragen          |
 | [16. Kalender-Design](#16-kalender-design) 🎨                                         | M–L     | gemeinsamer Durchgang                                   |
@@ -46,6 +47,18 @@ entscheiden oder besorgen müssen, um sie zu entblocken.
 | [30. Rezepte über gustar.io](#30-rezepte-über-gustario) 🔒                            | L       | API-Zugang                                              |
 | [31. Abos](#31-abos) 🔒                                                               | L       | Preismodell, Store-Abo oder Stripe                      |
 | [32. Social Logins](#32-social-logins) 🔒                                             | M       | Schritt 26, Google-OAuth-Client                         |
+
+---
+
+## Korrektheit
+
+### 33. Verneinung im Allergen-Urteil
+
+**S** · Trotz der hohen Nummer zuerst: Ein übersehenes Allergen wiegt schwerer als jede offene
+Designfrage. Gefunden im Review zum Laktose-Hinweis.
+
+- [Essen](./TODO.md#essen--meal-planner-daten-layer-v1)
+  - Der Negations-Guard liest „frei von …“ und „keine …“ falsch
 
 ---
 
