@@ -379,7 +379,7 @@ export const ALLERGEN_SPECS: readonly AllergenSpec[] = [
       t("eierpulver"),
       // `word`, weil `dotter` in „Leindotteröl“ steckt.
       t("dotter", "word"),
-      t("mayo", "word"),
+      t("mayo"),
       t("majo", "word"),
       t("majonäse"),
       t("löffelbiskuit"),
@@ -846,11 +846,16 @@ export const ALLERGEN_SPECS: readonly AllergenSpec[] = [
       t("bratensoße"),
       t("bratensauce"),
       t("fleischsalat"),
+      t("brühpulver"),
     ],
     exclude: [
       // Wegen `fond`.
       "fondue",
       "fondant",
+      // Küchenschritte, keine Brühe.
+      "abbrühen",
+      "überbrühen",
+      "aufbrühen",
     ],
   },
   {
@@ -866,7 +871,7 @@ export const ALLERGEN_SPECS: readonly AllergenSpec[] = [
       t("mostarda"),
       // Enthält es oft, nicht immer (ADR-078).
       t("mayonnaise"),
-      t("mayo", "word"),
+      t("mayo"),
       t("majo", "word"),
       t("majonäse"),
       t("remoulade"),
@@ -967,9 +972,11 @@ export const ALLERGEN_SPECS: readonly AllergenSpec[] = [
       t("kloßteig"),
       t("zitronensaftkonzentrat"),
       t("meerrettichzubereitung"),
+      t("dörraprikose"),
+      t("aprikosen getrocknet"),
     ],
     // "Schweinefleisch" enthält den Term `wein`.
-    exclude: ["schwein", "ungeschwefelt", "nicht geschwefelt"],
+    exclude: ["schwein", "ungeschwefelt", "nicht geschwefelt", "tyrosine"],
   },
   {
     key: "lupin",
