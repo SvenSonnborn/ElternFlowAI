@@ -2,7 +2,7 @@ import type { Ingredient } from "../types";
 import type { AllergenKey } from "./keys";
 
 import { fold } from "./fold";
-import { FOLDED_SPECS, type FoldedSpec } from "./terms";
+import { FOLDED_LACTOSE_SPEC, FOLDED_MILK_SPEC, FOLDED_SPECS, type FoldedSpec } from "./terms";
 
 export interface TermMatch {
   readonly key: AllergenKey;
@@ -132,6 +132,13 @@ function segments(text: string): string[] {
   return out.filter(Boolean);
 }
 
+/** Sperrt das Abräumen im ganzen Text, siehe `scanText`. */
+function isRevoked(text: string): boolean {
+  return fold(text)
+    .split(" ")
+    .some((word) => word === "nicht" || word === "not");
+}
+
 /** Trifft der Key in diesem Teilstück? Regel und `revoked`: siehe `scanText`. */
 function scanSegment(haystack: string, spec: FoldedSpec, revoked: boolean): boolean {
   const occurrences = (self: boolean | null) =>
@@ -189,11 +196,27 @@ function scanSegment(haystack: string, spec: FoldedSpec, revoked: boolean): bool
  */
 export function scanText(text: string): AllergenKey[] {
   const parts = segments(text);
-  const revoked = fold(text)
-    .split(" ")
-    .some((word) => word === "nicht" || word === "not");
+  const revoked = isRevoked(text);
   return FOLDED_SPECS.filter((spec) => parts.some((part) => scanSegment(part, spec, revoked))).map(
     (spec) => spec.key,
+  );
+}
+
+/**
+ * Nennt der Text ein Milchprodukt, das nicht als laktosefrei bezeichnet ist?
+ *
+ * Ein Teilstück zählt nur, wenn beide Listen treffen: Die Milch-Liste kennt
+ * „laktosefrei" nicht (für die Allergie bleibt laktosefreie Milch Milch), die
+ * Laktose-Liste ließe „milchfreier Käse" stehen. Teilstücke, „nicht"/„not" und
+ * die Grenze am Komma gelten wie in `scanText`: „laktosefreie Sahne, Butter" in
+ * einer Zutat verliert den Treffer.
+ */
+export function scanLactose(text: string): boolean {
+  const revoked = isRevoked(text);
+  return segments(text).some(
+    (part) =>
+      scanSegment(part, FOLDED_MILK_SPEC, revoked) &&
+      scanSegment(part, FOLDED_LACTOSE_SPEC, revoked),
   );
 }
 

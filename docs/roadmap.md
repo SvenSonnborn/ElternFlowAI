@@ -188,6 +188,7 @@ Datenschutz-Seite liefert kein Designer.
   - „+ Andere“-Custom-Allergen
 - [Essen](./TODO.md#essen--meal-planner-daten-layer-v1)
   - Kein Freitext-Allergen (zusammen mit „+ Andere“)
+  - Der Laktose-Hinweis hat keine Oberfläche
 - [Einstellungen](./TODO.md#einstellungen-phase-1)
   - Logout-Confirm hat keinen Body-Text
   - Coming-soon-Rows ohne Ziel (ohne den Sprachassistenten, der folgt in Schritt 29)

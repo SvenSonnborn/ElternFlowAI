@@ -350,6 +350,25 @@ export const FOLDED_SPECS: readonly FoldedSpec[] = ALLERGEN_SPECS.map((spec) => 
   exclude: spec.exclude.map(fold),
 }));
 
+/** Die gefaltete Milch-Liste, die `scanLactose` ein zweites Mal liest. */
+// `!`: ALLERGEN_SPECS führt jeden AllergenKey; der Vollständigkeitstest hält das.
+export const FOLDED_MILK_SPEC: FoldedSpec = FOLDED_SPECS.find((spec) => spec.key === "milk")!;
+
+/**
+ * Dieselben Milchprodukte, aber nur `laktose`/`lactose` sind Selbstbezeichnungen:
+ * hier räumt „laktosefrei" ab, was es für die Milch-Allergie nicht darf (ADR-077).
+ * `milch` und `milk` verlieren die Markierung, weil ihr unverneintes Vorkommen in
+ * „laktosefreie Milch" das Abräumen sonst sperrte. Abgeleitet statt eigens
+ * gepflegt, damit ein neues Milchprodukt beide Regeln erreicht.
+ */
+export const FOLDED_LACTOSE_SPEC: FoldedSpec = {
+  ...FOLDED_MILK_SPEC,
+  terms: FOLDED_MILK_SPEC.terms.map((term) => ({
+    ...term,
+    self: term.text === "laktose" || term.text === "lactose",
+  })),
+};
+
 /**
  * Ein Code kann auf **mehrere** Keys zeigen. `shellfish` etwa deckt
  * umgangssprachlich Krebs- und Weichtiere ab; wäre er nur einem Key
