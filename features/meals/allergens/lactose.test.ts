@@ -30,6 +30,7 @@ const HINT = [
   "Butter mit laktosefreier Milch",
   "milk or lactose-free milk",
   "Milch, frei von Zusätzen",
+  "Schokolade",
 ];
 
 const NO_HINT = [
@@ -45,6 +46,7 @@ const NO_HINT = [
   // „milchfrei" räumt die Milch-Liste ab, nicht die Laktose-Liste.
   "milchfreier Käse",
   "vegane Sahne",
+  "Schokolade, laktosefrei",
   "Hafermilch",
   "oat milk",
   "Reis",
@@ -76,7 +78,7 @@ describe("lactoseHint", () => {
   });
 
   test("unbekannte Zutat: kein Hinweis", () => {
-    expect(lactoseHint([ing("Pesto")], true)).toBeNull();
+    expect(lactoseHint([ing("Quinoa")], true)).toBeNull();
   });
 });
 
