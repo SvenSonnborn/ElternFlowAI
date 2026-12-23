@@ -253,6 +253,7 @@ describe("scanText — Selbstbezeichnungen", () => {
     ["Pasta with gluten-free sauce", "gluten"],
     ["Haferflocken (nicht glutenfrei)", "gluten"],
     ["Nudeln, nicht glutenfrei", "gluten"],
+    ["keine glutenfreien Nudeln", "gluten"],
     ["regular pasta, not gluten free", "gluten"],
     ["Weizenmehl + glutenfreies Mehl", "gluten"],
     // "in"/"im" trennen: die verneinte Brühe räumt die Nudeln davor nicht ab.

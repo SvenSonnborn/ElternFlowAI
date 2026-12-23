@@ -132,11 +132,14 @@ function segments(text: string): string[] {
   return out.filter(Boolean);
 }
 
+// "nicht glutenfrei" und "keine laktosefreie" heben die Entwarnung auf.
+const REVOKING_WORD_RE = /^(nicht|not|kein(e|en|em|er|es)?)$/;
+
 /** Sperrt das Abräumen im ganzen Text, siehe `scanText`. */
 function isRevoked(text: string): boolean {
   return fold(text)
     .split(" ")
-    .some((word) => word === "nicht" || word === "not");
+    .some((word) => REVOKING_WORD_RE.test(word));
 }
 
 /** Trifft der Key in diesem Teilstück? Regel und `revoked`: siehe `scanText`. */
@@ -186,7 +189,7 @@ function scanSegment(haystack: string, spec: FoldedSpec, revoked: boolean): bool
  * den Treffer auf `mandel` (ebenso "thunfischfreie Lachspasta" den auf `lachs`).
  * Zu (2): jede Stelle zählt, auch mitten im Wort — "Vollmilch, milchfrei" bleibt
  * `milk`, weil `milch` in "vollmilch" unverneint steht. Enthält der Text irgendwo
- * das ganze Wort "nicht" oder "not", räumt kein Teilstück ab: "Nudeln, nicht
+ * das ganze Wort "nicht", "not" oder "kein…", räumt kein Teilstück ab: "Nudeln, nicht
  * glutenfrei" ist keine Entwarnung, und "Nudeln, glutenfrei oder nicht" auch nicht,
  * obwohl `oder` das "nicht" in ein eigenes Teilstück trennt.
  *
@@ -207,9 +210,9 @@ export function scanText(text: string): AllergenKey[] {
  *
  * Ein Teilstück zählt nur, wenn beide Listen treffen: Die Milch-Liste kennt
  * „laktosefrei" nicht (für die Allergie bleibt laktosefreie Milch Milch), die
- * Laktose-Liste ließe „milchfreier Käse" stehen. Teilstücke, „nicht"/„not" und
- * die Grenze am Komma gelten wie in `scanText`: „laktosefreie Sahne, Butter" in
- * einer Zutat verliert den Treffer.
+ * Laktose-Liste ließe „milchfreier Käse" stehen. Teilstücke, die Sperre durch
+ * „nicht", „not" oder „kein…" und die Grenze am Komma gelten wie in `scanText`:
+ * „laktosefreie Sahne, Butter" in einer Zutat verliert den Treffer.
  */
 export function scanLactose(text: string): boolean {
   const revoked = isRevoked(text);

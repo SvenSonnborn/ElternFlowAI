@@ -61,7 +61,7 @@ Designfrage. Der Verneinungsfehler lässt sich unabhängig von den Wortlisten be
 Facts stehen und ob wir sie einhalten können.
 
 - [Essen](./TODO.md#essen--meal-planner-daten-layer-v1)
-  - Der Negations-Guard liest „frei von …“ und „keine …“ falsch
+  - Der Negations-Guard liest „frei von …“ falsch
   - Die Begriffslisten sind von Hand gepflegt, obwohl es offene Listen gibt
 
 ---

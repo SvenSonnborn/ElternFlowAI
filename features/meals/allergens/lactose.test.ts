@@ -22,6 +22,8 @@ const HINT = [
   "laktosearme Milch",
   "glutenfreier Käse",
   "Milch, nicht laktosefrei",
+  "Milch (keine laktosefreie)",
+  "Milch, kein laktosefreies Produkt",
   "Butter, milk, not lactose free",
   "Milch oder laktosefreie Milch",
   "laktosefreie Milch und Sahne",
