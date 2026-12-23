@@ -80,6 +80,14 @@ const FALSE_FRIENDS: [string, string][] = [
   ["Salbeipulver", "eggs"],
   ["Breipulver", "eggs"],
   ["Aprikosen, nicht geschwefelt", "sulphites"],
+  ["Vanillepuddingpulver", "milk"],
+  ["Haselnussmus", "peanuts"],
+  ["Käsefondue", "celery"],
+  ["Fondant", "celery"],
+  ["Lebkuchengewürz", "nuts"],
+  ["Reiswaffeln", "eggs"],
+  ["Kuchengewürz", "eggs"],
+  ["Reiswaffeln", "milk"],
 ];
 
 const NEGATED: [string, string][] = [
@@ -283,6 +291,50 @@ describe("scanText — Alltagszutaten", () => {
   test.each(EVERYDAY)("%s meldet %s", (text, key) => expect(scanText(text)).toContain(key));
 });
 
+describe("scanText — enthält es oft", () => {
+  const OFTEN: [string, AllergenKey][] = [
+    ["Gemüsebrühe", "celery"],
+    ["vegane Brühe", "celery"],
+    ["Brühwürfel", "celery"],
+    ["vegetable stock", "celery"],
+    ["Kalbsfond", "celery"],
+    ["Zartbitterschokolade", "milk"],
+    ["dark chocolate", "milk"],
+    ["Nuss-Nougat-Creme", "milk"],
+    ["Pesto", "milk"],
+    ["Margarine", "milk"],
+    ["Pesto", "nuts"],
+    ["Müsli", "nuts"],
+    ["Lebkuchen", "nuts"],
+    ["Currypulver", "mustard"],
+    ["Bratwurst", "mustard"],
+    ["Mayonnaise", "mustard"],
+    ["vegane Mayonnaise", "mustard"],
+    ["Rosinen", "sulphites"],
+    ["Balsamico", "sulphites"],
+    ["getrocknete Aprikosen", "sulphites"],
+    ["Fladenbrot", "sesame"],
+    ["Falafel", "sesame"],
+    ["Teriyaki-Sauce", "gluten"],
+    ["Backmischung", "gluten"],
+    ["Knödel", "gluten"],
+    ["Currypaste", "crustaceans"],
+    ["Surimi", "crustaceans"],
+    ["Caesar-Dressing", "fish"],
+    ["Kimchi", "fish"],
+    ["Studentenfutter", "peanuts"],
+    ["Nussmischung", "peanuts"],
+    ["Lecithin", "soy"],
+    ["Fleischersatz", "soy"],
+    ["Lecithin", "eggs"],
+    ["Knödel", "eggs"],
+    ["Brioche", "eggs"],
+    ["Eiweißbrot", "lupin"],
+    ["Surimi", "molluscs"],
+  ];
+  test.each(OFTEN)("%s meldet %s", (text, key) => expect(scanText(text)).toContain(key));
+});
+
 describe("scanText — Selbstbezeichnungen", () => {
   // Markierung genau wie Spec §5A, Reihenfolge wie in terms.ts
   test("markierte Selbstbezeichnungen je Key", () => {
@@ -364,6 +416,8 @@ describe("scanText — Selbstbezeichnungen", () => {
     ["vegane Mayonnaise", "eggs"],
     ["vegane Fischstäbchen", "fish"],
     ["pflanzliche Sahne", "milk"],
+    ["vegane Schokolade", "milk"],
+    ["Brühe ohne Sellerie", "celery"],
   ];
   const KEPT: [string, AllergenKey][] = [
     ["laktosefreie Milch", "milk"],
@@ -415,7 +469,7 @@ describe("scanText — Selbstbezeichnungen", () => {
     ["Milch frei von Laktose", "milk"],
     ["milk, free from additives", "milk"],
     ["Eier, freie Haltung", "eggs"],
-    ["Schokolade, nicht milchfrei", "milk"],
+    ["Kakao, nicht milchfrei", "milk"],
     ["nicht frei von Milch", "milk"],
     ["Käse, laktosefrei von Milch-Müller", "milk"],
     ["frei von Milch und Ei", "eggs"], // bekannte Grenze: "und" trennt
@@ -431,19 +485,19 @@ describe("scanText — Selbstbezeichnungen", () => {
     ["Lecithin (gentechnik-frei, von Soja)", "soy"],
     ["Yoghurt, sugar-free, from milk", "milk"],
     ["Käse, frei von Milch- und Fruchtzucker", "milk"],
-    ["Chocolate, cannot be guaranteed free from milk", "milk"],
-    ["Schokolade, nie frei von Milch", "milk"],
-    ["Schokolade, weitgehend frei von Milch", "milk"],
-    ["chocolate, isn't free from milk", "milk"],
+    ["Cocoa, cannot be guaranteed free from milk", "milk"],
+    ["Kakao, nie frei von Milch", "milk"],
+    ["Kakao, weitgehend frei von Milch", "milk"],
+    ["cocoa, isn't free from milk", "milk"],
     ["Eier, frei laufend", "eggs"],
     ["Eier (freie Weidehaltung)", "eggs"],
     ["eggs, free run", "eggs"],
-    ["Chocolate, can't be guaranteed free from milk", "milk"],
-    ["Chocolate, no longer free from milk", "milk"],
-    ["Chocolate, almost free from milk", "milk"],
-    ["Schokolade, fast frei von Milch", "milk"],
-    ["Schokolade, keineswegs frei von Milch", "milk"],
-    ["Schokolade, praktisch frei von Milch", "milk"],
+    ["Cocoa, can't be guaranteed free from milk", "milk"],
+    ["Cocoa, no longer free from milk", "milk"],
+    ["Cocoa, almost free from milk", "milk"],
+    ["Kakao, fast frei von Milch", "milk"],
+    ["Kakao, keineswegs frei von Milch", "milk"],
+    ["Kakao, praktisch frei von Milch", "milk"],
     // „vegan“ und „pflanzlich“ sagen über Pflanzliches nichts.
     ["vegane Nudeln", "gluten"],
     ["veganes Brot", "gluten"],
