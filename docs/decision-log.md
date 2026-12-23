@@ -2537,6 +2537,7 @@ Accepted. Setzt `feat/laktose-hinweis` um, den letzten Branch von Roadmap-Schrit
 2. **Die Begriffe kommen aus der Milch-Liste, nicht aus einer zweiten.** `FOLDED_LACTOSE_SPEC` in [terms.ts](../features/meals/allergens/terms.ts) übernimmt sie und markiert nur `laktose` und `lactose` als Selbstbezeichnung. `scanLactose` verlangt in einem Teilstück einen Treffer beider Listen: Die erste kennt „laktosefrei“ nicht, die zweite ließe „milchfreier Käse“ stehen. Ein neues Milchprodukt erreicht so beide Regeln.
 3. **`null` ist keine Entwarnung.** Die Funktion gibt die Zutat oder `null` zurück, und `null` heißt nur „kein Hinweis“. Einen Zustand „laktosefrei“ gibt es bewusst nicht, weil die Begriffsliste Abwesenheit nicht belegen kann.
 4. **Nur die Zutaten zählen, nicht `contains_allergens`.** Der Code `milk` meint dort das Eiweiß und steht auch an einem Rezept mit laktosefreier Milch.
+5. **„kein…“ sperrt das Abräumen wie „nicht“ und „not“.** Das erweitert Decision 3 von [ADR-061](#adr-061--allergen-urteil-selbstbezeichnungen-und-teilstücke-allergens_classified_at-statt-none-2026-11-26) und gilt für beide Regeln: „Milch (keine laktosefreie)“ behält den Hinweis, „keine glutenfreien Nudeln“ behält `gluten`. Es kommen nur Treffer dazu.
 
 ### Consequences
 
