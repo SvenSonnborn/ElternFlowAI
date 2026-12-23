@@ -32,6 +32,7 @@ export {
   type InviteLinkInput,
 } from "./decideInviteLink";
 export { initDeepLinkHandler, parseDeepLink, type ParsedDeepLink } from "./deepLinkHandler";
+export { type AuthLink, usePendingAuthLinkStore } from "./pendingAuthLink";
 export {
   clearPendingInviteToken,
   markInviteLinkDone,

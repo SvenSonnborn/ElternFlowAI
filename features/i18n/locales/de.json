@@ -109,6 +109,11 @@
       "otherAccountTitle": "Dieses Konto gehört bereits zu einer Familie.",
       "otherAccountBody": "Ein Konto gehört zu genau einer Familie. Für diese Einladung brauchst du ein weiteres Konto mit eigener E-Mail-Adresse – dieses Konto wird dafür auf diesem Gerät abgemeldet.",
       "otherAccountConfirm": "Mit anderem Konto fortfahren"
+    },
+    "link": {
+      "switchTitle": "Über diesen Link neu anmelden?",
+      "switchBody": "Du bist gerade angemeldet. Dieser Link meldet dich hier ab und in dem Konto an, für das er erstellt wurde. Mach nur weiter, wenn du ihn selbst angefordert hast.",
+      "switchConfirm": "Neu anmelden"
     }
   },
   "onb": {

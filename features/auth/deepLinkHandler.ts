@@ -1,8 +1,6 @@
 import * as Linking from "expo-linking";
-import { router } from "expo-router";
 
-import { supabase } from "@/features/supabase";
-
+import { usePendingAuthLinkStore } from "./pendingAuthLink";
 import { hydratePendingInvite, stashPendingInvite } from "./pendingInvite";
 
 export type ParsedDeepLink =
@@ -64,17 +62,19 @@ export function parseDeepLink(rawUrl: string): ParsedDeepLink | null {
  * selbst: beim Kaltstart über `Linking.getInitialURL()`, bei laufender App über
  * den `url`-Listener. Entschieden wird auf dem aktuellen Screen von
  * `InviteLinkHost` bzw. von Schritt 2 über den Store.
+ *
+ * Auth-Links gehen denselben Weg, sonst läge `+not-found` unter der Rückfrage von
+ * `AuthLinkHost`. Geprüft wird ihr Pfad, nicht `parseDeepLink`: Supabase hängt die
+ * Sitzung in der Standard-Mail als `#access_token=…` an, ohne `token_hash`.
  * Alles andere bleibt unverändert. Wirft nie.
  */
-export function redirectInviteSystemPath(options: {
-  path: string;
-  initial: boolean;
-}): string | null {
+export function redirectSystemPath(options: { path: string; initial: boolean }): string | null {
   const { path, initial } = options;
   const target = initial ? "/" : null;
   try {
     if (parseDeepLink(path)?.kind === "invite") return target;
     if (/^\/invite\/[^/?#]+/.test(path)) return target;
+    if (/^(elternflow:\/)?\/auth\/(confirm|recovery)(?![^/?#])/.test(path)) return target;
   } catch {
     /* fällt auf den Pfad zurück */
   }
@@ -94,7 +94,7 @@ let initialUrlHandled = false;
  * iOS-Debug-Build), und `getInitialURL` liefert jedem Mount denselben Link.
  * Deshalb wird die Start-URL nur beim ersten Aufruf behandelt: Ein zweites
  * Merken setzte `done` zurück und öffnete die Registrierung ein zweites Mal,
- * ein zweites `verifyOtp` schlüge am verbrauchten Token fehl. Der `url`-Listener
+ * ein zweites Einlösen schlüge am verbrauchten Token fehl. Der `url`-Listener
  * gilt dagegen pro Mount.
  */
 export function initDeepLinkHandler(): () => void {
@@ -106,21 +106,8 @@ export function initDeepLinkHandler(): () => void {
       if (!parsed) return;
 
       if (parsed.kind === "auth-confirm" || parsed.kind === "auth-recovery") {
-        const { error } = await supabase.auth.verifyOtp({
-          token_hash: parsed.tokenHash,
-          type: parsed.otpType,
-        });
-        if (error) {
-          console.warn("[deepLinkHandler] verifyOtp failed", error);
-          if (parsed.kind === "auth-recovery") {
-            router.replace("/(auth)/reset-password");
-          }
-          return;
-        }
-        if (parsed.kind === "auth-recovery") {
-          router.replace("/(auth)/new-password");
-        }
-        // For confirm: AuthGate will route to /(onboarding)/2 once the session is set.
+        // Nur merken: Ob eine Sitzung besteht und gefragt werden muss, weiß `AuthLinkHost`.
+        usePendingAuthLinkStore.setState({ link: parsed });
         return;
       }
 

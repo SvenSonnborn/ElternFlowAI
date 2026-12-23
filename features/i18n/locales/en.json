@@ -109,6 +109,11 @@
       "otherAccountTitle": "This account already belongs to a family.",
       "otherAccountBody": "An account belongs to exactly one family. This invitation needs another account with its own email address – this account will be signed out on this device for that.",
       "otherAccountConfirm": "Continue with another account"
+    },
+    "link": {
+      "switchTitle": "Sign in again with this link?",
+      "switchBody": "You are currently signed in. This link signs you out here and into the account it was created for. Only continue if you requested it yourself.",
+      "switchConfirm": "Sign in again"
     }
   },
   "onb": {

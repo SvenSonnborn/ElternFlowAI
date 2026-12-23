@@ -4,9 +4,10 @@ import * as Linking from "expo-linking";
 import {
   initDeepLinkHandler,
   parseDeepLink,
-  redirectInviteSystemPath,
+  redirectSystemPath,
   type ParsedDeepLink,
 } from "./deepLinkHandler";
+import { usePendingAuthLinkStore } from "./pendingAuthLink";
 import { markInviteLinkDone, usePendingInviteStore } from "./pendingInvite";
 
 describe("parseDeepLink", () => {
@@ -55,28 +56,35 @@ describe("parseDeepLink", () => {
   });
 });
 
-describe("redirectInviteSystemPath", () => {
+describe("redirectSystemPath", () => {
   const uuid = "0b9a4a52-5f0e-4c8e-9a43-2d1f6a7c9e10";
   test("Einladungslinks gehen beim Kaltstart auf /", () => {
     const initial = true;
-    expect(redirectInviteSystemPath({ path: `elternflow://invite/${uuid}`, initial })).toBe("/");
-    expect(redirectInviteSystemPath({ path: `/invite/${uuid}`, initial })).toBe("/");
+    expect(redirectSystemPath({ path: `elternflow://invite/${uuid}`, initial })).toBe("/");
+    expect(redirectSystemPath({ path: `/invite/${uuid}`, initial })).toBe("/");
   });
 
   test("Einladungslinks bei laufender App lassen den Screen stehen", () => {
     const initial = false;
-    expect(redirectInviteSystemPath({ path: `elternflow://invite/${uuid}`, initial })).toBeNull();
-    expect(redirectInviteSystemPath({ path: `/invite/${uuid}`, initial })).toBeNull();
+    expect(redirectSystemPath({ path: `elternflow://invite/${uuid}`, initial })).toBeNull();
+    expect(redirectSystemPath({ path: `/invite/${uuid}`, initial })).toBeNull();
+  });
+
+  test("Auth-Links landen nie auf +not-found, auch in der Form aus der Mail", () => {
+    for (const path of [
+      "elternflow://auth/confirm?token_hash=x&type=email",
+      "elternflow://auth/recovery#access_token=x&type=recovery",
+      "/auth/confirm?token_hash=x&type=email",
+    ]) {
+      expect(redirectSystemPath({ path, initial: true })).toBe("/");
+      expect(redirectSystemPath({ path, initial: false })).toBeNull();
+    }
   });
 
   for (const initial of [true, false]) {
     test(`alles andere bleibt unverändert (initial=${initial})`, () => {
-      for (const path of [
-        "elternflow://auth/confirm?token_hash=x&type=email",
-        "/event/abc",
-        "::::",
-      ]) {
-        expect(redirectInviteSystemPath({ path, initial })).toBe(path);
+      for (const path of ["elternflow://event/abc", "/event/abc", "/authx/confirm", "::::"]) {
+        expect(redirectSystemPath({ path, initial })).toBe(path);
       }
     });
   }
@@ -104,5 +112,25 @@ describe("initDeepLinkHandler", () => {
     // Ein zweites Merken setzte `done` zurück, der Host pushte erneut.
     expect(usePendingInviteStore.getState().done).toEqual({ token, action: "openRegister" });
     initial.mockRestore();
+  });
+
+  test("merkt einen Auth-Link nur, statt ihn selbst einzulösen", () => {
+    // Eingelöst ersetzte er eine bestehende Sitzung ungefragt; das entscheidet `AuthLinkHost`.
+    let deliver: (event: { url: string }) => void = () => {};
+    const listen = spyOn(Linking, "addEventListener").mockImplementation((_type, handler) => {
+      deliver = handler;
+      return { remove: () => {} };
+    });
+    usePendingAuthLinkStore.setState({ link: null });
+
+    initDeepLinkHandler();
+    deliver({ url: "elternflow://auth/confirm?token_hash=fremd&type=email" });
+
+    expect(usePendingAuthLinkStore.getState().link).toEqual({
+      kind: "auth-confirm",
+      tokenHash: "fremd",
+      otpType: "email",
+    });
+    listen.mockRestore();
   });
 });

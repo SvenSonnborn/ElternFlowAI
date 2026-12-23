@@ -8,6 +8,7 @@ import { useEffect, useMemo } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { AuthLinkHost } from "@/app-sections/auth/AuthLinkHost";
 import { InviteLinkHost } from "@/app-sections/auth/InviteLinkHost";
 import { ScopeSheetHost } from "@/app-sections/event/ScopeSheetHost";
 import { ConflictDialogHost, ToastProvider } from "@/app-sections/shared";
@@ -176,6 +177,7 @@ function ThemedStack() {
         <ConflictDialogHost />
         {/* Unter dem Gate, weil er den gemounteten Navigator braucht; dass der
             Gate ihn beim Abmelden mit abbaut, ist gewollt (s. `InviteLinkHost`). */}
+        <AuthLinkHost />
         <InviteLinkHost />
         {/* Ohne ihn löst `pickScope` auf Web und Android nie auf. */}
         <ScopeSheetHost />
