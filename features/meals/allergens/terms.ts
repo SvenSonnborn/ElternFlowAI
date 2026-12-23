@@ -496,9 +496,11 @@ export const ALLERGEN_SPECS: readonly AllergenSpec[] = [
       t("schleie", "word"),
       t("wels", "word"),
       t("stör", "word"),
-      // `word`, weil `felchen` in „Zwiebelwürfelchen“ steckt.
+      // `word`, weil `felchen` in „Zwiebelwürfelchen“ und „Kartoffelchen“ steckt.
       t("felchen", "word"),
       t("blaufelchen"),
+      t("bodenseefelchen"),
+      t("räucherfelchen"),
       t("felchenfilet"),
       t("meeräsche"),
       t("snapper"),
