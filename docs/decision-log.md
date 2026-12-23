@@ -2543,4 +2543,4 @@ Accepted. Setzt `feat/laktose-hinweis` um, den letzten Branch von Roadmap-Schrit
 - **Bis zum Design-Durchgang hat die Regel keinen Aufrufer.** Nichts schreibt `intolerances`, und keine Oberfläche zeigt den Hinweis; offen in [TODO.md](./TODO.md).
 - **Auch laktosearme Milchprodukte lösen den Hinweis aus**, etwa Parmesan, Pecorino und Ghee. Sven hat das am 2026-12-23 so gewählt; eine Ausnahme wäre ein Ausschluss in der abgeleiteten Liste.
 - **Die Grenzen der Teilstück-Regel aus [ADR-061](#adr-061--allergen-urteil-selbstbezeichnungen-und-teilstücke-allergens_classified_at-statt-none-2026-11-26) gelten auch hier.** Das Komma trennt nicht: „laktosefreie Sahne, Butter“ in einer Zutat verliert den Hinweis.
-- **Ein Rezept, dessen Zutaten kein Milchprodukt nennen, bleibt ohne Hinweis**, auch wenn `contains_allergens` `milk` führt („Pesto“).
+- **Ein Rezept, dessen Zutaten kein Milchprodukt nennen oder nur eines, das die Liste nicht kennt, bleibt ohne Hinweis**, auch wenn `contains_allergens` `milk` führt („Pesto“). Die Liste bleibt ein lebender Korpus (ADR-014).

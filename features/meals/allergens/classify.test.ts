@@ -130,7 +130,26 @@ describe("scanText — Milchprodukte", () => {
     "Kefir",
     "Skyr",
     "Vanille-Eiscreme",
+    "Cheddar",
+    "Gorgonzola",
+    "Roquefort",
+    "Gruyère",
+    "Edamer",
+    "Emmental",
+    "Raclette",
+    "Burrata",
+    "Brie",
+    "Yoghurt",
+    "Jogurt",
+    "Topfen",
+    "Schlagobers",
+    "Crème double",
   ])("%s meldet milk", (text) => expect(scanText(text)).toContain("milk"));
+
+  // `brie` steckt in „Briefchen", daher `word`; `edam` läge in „Edamame".
+  test.each(["1 Briefchen Safran", "Edamame"])("%s meldet kein milk", (text) =>
+    expect(scanText(text)).not.toContain("milk"),
+  );
 });
 
 describe("scanText — Selbstbezeichnungen", () => {
