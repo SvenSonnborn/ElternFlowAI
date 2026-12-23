@@ -502,6 +502,11 @@ describe("scanText — Selbstbezeichnungen", () => {
     // Der Schrägstrich setzt das Wort fort wie der Bindestrich: gemeint ist Milchzucker.
     ["Käse, frei von Milch/Fruchtzucker", "milk"],
     ["Käse, frei von Milch / Fruchtzucker", "milk"],
+    ["Käse, frei von Milch - und Fruchtzucker", "milk"],
+    ["Dip, frei von Crème fraîche- und Zuckerresten", "milk"],
+    ["Käse, frei von Milch – und Fruchtzucker", "milk"],
+    ["Käse, frei von Milch\u2212 und Fruchtzucker", "milk"], // Minuszeichen
+    ["Käse, frei von Milch\u00ad und Fruchtzucker", "milk"], // weiches Trennzeichen
     // "sugar free" ist eine eigene Aussage, "from milk" nennt die Herkunft.
     ["Yoghurt, sugar free from milk", "milk"],
     ["Yoghurt, Fat Free from milk", "milk"],
