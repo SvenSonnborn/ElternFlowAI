@@ -25,44 +25,40 @@ entscheiden oder besorgen müssen, um sie zu entblocken.
 
 ## Die Schritte auf einen Blick
 
-| Schritt                                                                                               | Aufwand | Vorher nötig                                            |
-| ----------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------- |
-| [33. Allergen-Erkennung: Verneinung und Wortlisten](#33-allergen-erkennung-verneinung-und-wortlisten) | M       | Lizenz der Open-Food-Facts-Listen                       |
-| [14. Copy-Deck nachtragen](#14-copy-deck-nachtragen) 🎨                                               | M       | Freigabe für `docs/COPY.md`                             |
-| [15. Pattern-Docs nachziehen](#15-pattern-docs-nachziehen) 🎨                                         | M       | Freigabe für `patterns/`, zwei Richtungsfragen          |
-| [16. Kalender-Design](#16-kalender-design) 🎨                                                         | M–L     | gemeinsamer Durchgang                                   |
-| [17. Dashboard-Design](#17-dashboard-design) 🎨                                                       | M       | gemeinsamer Durchgang                                   |
-| [18. Familie, Einstellungen, Aufgaben](#18-familie-einstellungen-aufgaben) 🎨                         | M       | gemeinsamer Durchgang, Zielscreens für Coming-soon-Rows |
-| [19. Undo und Toast](#19-undo-und-toast) 🎨                                                           | M       | gemeinsamer Durchgang                                   |
-| [20. Konto und Einladungen](#20-konto-und-einladungen) 🎨 🔒                                          | L       | Account-Screen, Mail-Zustellweg                         |
-| [21. Essen-Ausbau](#21-essen-ausbau) 🎨                                                               | L       | Patterns für Einkauf, Kochen, Favoriten, Portionen      |
-| [22. Icons auf `@react-native-vector-icons`](#22-icons-auf-react-native-vector-icons)                 | M       | —                                                       |
-| [23. Tailwind v4](#23-tailwind-v4)                                                                    | L       | NativeWind-Unterstützung prüfen                         |
-| [24. `AuthGate` auf `Stack.Protected`](#24-authgate-auf-stackprotected)                               | L       | —                                                       |
-| [25. `rrule` ablösen](#25-rrule-ablösen)                                                              | L       | Ersatz wählen                                           |
-| [26. Release-Grundlage](#26-release-grundlage) 🔒                                                     | L       | Apple- und Google-Konto, Bundle-ID, Signing             |
-| [27. Universal Links für Einladungen](#27-universal-links-für-einladungen) 🔒                         | M       | eigene Domain, Schritt 26                               |
-| [28. Erinnerungen](#28-erinnerungen) 🔒                                                               | L       | Schritt 26, Firebase-Projekt                            |
-| [29. Sprachassistent](#29-sprachassistent) 🔒                                                         | L       | STT- und LLM-Anbieter, Kosten, Datenschutz              |
-| [30. Rezepte über gustar.io](#30-rezepte-über-gustario) 🔒                                            | L       | API-Zugang                                              |
-| [31. Abos](#31-abos) 🔒                                                                               | L       | Preismodell, Store-Abo oder Stripe                      |
-| [32. Social Logins](#32-social-logins) 🔒                                                             | M       | Schritt 26, Google-OAuth-Client                         |
+| Schritt                                                                                                 | Aufwand | Vorher nötig                                            |
+| ------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------- |
+| [34. Allergen-Erkennung: „ohne“ vor längeren Wörtern](#34-allergen-erkennung-ohne-vor-längeren-wörtern) | S       | —                                                       |
+| [14. Copy-Deck nachtragen](#14-copy-deck-nachtragen) 🎨                                                 | M       | Freigabe für `docs/COPY.md`                             |
+| [15. Pattern-Docs nachziehen](#15-pattern-docs-nachziehen) 🎨                                           | M       | Freigabe für `patterns/`, zwei Richtungsfragen          |
+| [16. Kalender-Design](#16-kalender-design) 🎨                                                           | M–L     | gemeinsamer Durchgang                                   |
+| [17. Dashboard-Design](#17-dashboard-design) 🎨                                                         | M       | gemeinsamer Durchgang                                   |
+| [18. Familie, Einstellungen, Aufgaben](#18-familie-einstellungen-aufgaben) 🎨                           | M       | gemeinsamer Durchgang, Zielscreens für Coming-soon-Rows |
+| [19. Undo und Toast](#19-undo-und-toast) 🎨                                                             | M       | gemeinsamer Durchgang                                   |
+| [20. Konto und Einladungen](#20-konto-und-einladungen) 🎨 🔒                                            | L       | Account-Screen, Mail-Zustellweg                         |
+| [21. Essen-Ausbau](#21-essen-ausbau) 🎨                                                                 | L       | Patterns für Einkauf, Kochen, Favoriten, Portionen      |
+| [22. Icons auf `@react-native-vector-icons`](#22-icons-auf-react-native-vector-icons)                   | M       | —                                                       |
+| [23. Tailwind v4](#23-tailwind-v4)                                                                      | L       | NativeWind-Unterstützung prüfen                         |
+| [24. `AuthGate` auf `Stack.Protected`](#24-authgate-auf-stackprotected)                                 | L       | —                                                       |
+| [25. `rrule` ablösen](#25-rrule-ablösen)                                                                | L       | Ersatz wählen                                           |
+| [26. Release-Grundlage](#26-release-grundlage) 🔒                                                       | L       | Apple- und Google-Konto, Bundle-ID, Signing             |
+| [27. Universal Links für Einladungen](#27-universal-links-für-einladungen) 🔒                           | M       | eigene Domain, Schritt 26                               |
+| [28. Erinnerungen](#28-erinnerungen) 🔒                                                                 | L       | Schritt 26, Firebase-Projekt                            |
+| [29. Sprachassistent](#29-sprachassistent) 🔒                                                           | L       | STT- und LLM-Anbieter, Kosten, Datenschutz              |
+| [30. Rezepte über gustar.io](#30-rezepte-über-gustario) 🔒                                              | L       | API-Zugang                                              |
+| [31. Abos](#31-abos) 🔒                                                                                 | L       | Preismodell, Store-Abo oder Stripe                      |
+| [32. Social Logins](#32-social-logins) 🔒                                                               | M       | Schritt 26, Google-OAuth-Client                         |
 
 ---
 
 ## Korrektheit
 
-### 33. Allergen-Erkennung: Verneinung und Wortlisten
+### 34. Allergen-Erkennung: „ohne“ vor längeren Wörtern
 
-**M** · Trotz der hohen Nummer zuerst: Ein übersehenes Allergen wiegt schwerer als jede offene
-Designfrage. Der Verneinungsfehler lässt sich unabhängig von den Wortlisten beheben.
-
-**Vorher nötig:** nur für die Wortlisten klären, unter welcher Lizenz die Taxonomie-Dateien von Open Food
-Facts stehen und ob wir sie einhalten können.
+**S** · Trotz der hohen Nummer zuerst: Ein übersehenes Allergen wiegt schwerer als jede offene
+Designfrage.
 
 - [Essen](./TODO.md#essen--meal-planner-daten-layer-v1)
-  - Der Negations-Guard liest „frei von …“ falsch
-  - Die Begriffslisten sind von Hand gepflegt, obwohl es offene Listen gibt
+  - „ohne Milchzucker“ räumt die Milch ab
 
 ---
 
