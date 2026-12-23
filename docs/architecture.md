@@ -117,10 +117,12 @@ bar.
 - `app/(tabs)/<name>.tsx` — re-exports the corresponding screen from
   `app-sections/(tabs)/<name>/<Name>Screen.tsx`
 - `app/+not-found.tsx` — 404 fallback
-- `app/+native-intent.tsx` — schreibt einen Einladungslink beim Kaltstart auf `/` um und lässt
-  die App bei laufender App, wo sie ist. Den Token merkt `initDeepLinkHandler`, wohin er führt,
+- `app/+native-intent.tsx` — schreibt einen Einladungs- oder Auth-Link beim Kaltstart auf `/` um
+  und lässt die App bei laufender App, wo sie ist. Den Einladungstoken merkt `initDeepLinkHandler`, wohin er führt,
   entscheidet `InviteLinkHost`: ohne Sitzung in die Registrierung, mit Familie in einen Dialog
-  „Mit anderem Konto fortfahren", ohne Familie über `decideRoute` zum Beitritt (ADR-053).
+  „Mit anderem Konto fortfahren", ohne Familie über `decideRoute` zum Beitritt (ADR-053). Den PKCE-Code aus
+  dem Bestätigungs-Link löst derselbe Handler ein. Den Reset-Code tippt man in „Passwort
+  zurücksetzen“ ein; die Sitzung daraus hält `decideRoute` auf „Neues Passwort“ (ADR-076).
 
 ## State management
 
