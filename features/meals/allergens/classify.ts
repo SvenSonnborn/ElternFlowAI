@@ -146,9 +146,9 @@ function segments(text: string): string[] {
 }
 
 // "nicht glutenfrei", "keine laktosefreie" und "nie frei von" heben die
-// Entwarnung auf. "isn" ist "isn't" nach `fold`.
+// Entwarnung auf. "t" ist das Ende von "isn't", "can't" oder "aren't" nach `fold`.
 const REVOKING_WORD_RE =
-  /^(nicht|not|kein(e|en|em|er|es)?|cannot|isn|nie|niemals|never|kaum|weitgehend|nahezu)$/;
+  /^(nicht|not|kein[a-z]*|cannot|t|nie|niemals|never|longer|hardly|almost|nearly|virtually|practically|mostly|kaum|fast|weitgehend|nahezu|praktisch|teilweise)$/;
 
 /** Sperrt das Abräumen im ganzen Text, siehe `scanText`. */
 function isRevoked(text: string): boolean {

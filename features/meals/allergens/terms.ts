@@ -306,8 +306,7 @@ export const ALLERGEN_SPECS: readonly AllergenSpec[] = [
       t("hühnerei"),
       t("wachtelei"),
       t("freilandei"),
-      // `word`, weil `eipulver` in „Salbeipulver“ und „Breipulver“ steckt.
-      t("eipulver", "word"),
+      t("eipulver"),
       t("omelett"),
       t("rührei"),
       t("spiegelei"),
@@ -342,7 +341,7 @@ export const ALLERGEN_SPECS: readonly AllergenSpec[] = [
       t("meringue"),
     ],
     // „Hühner-Eintopf“ ist kein Hühnerei; ebenso Wachtel und Ente.
-    exclude: ["hühnereintopf", "wachteleintopf", "enteneintopf"],
+    exclude: ["hühnereintopf", "wachteleintopf", "enteneintopf", "salbeipulver", "breipulver"],
   },
   {
     key: "fish",

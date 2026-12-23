@@ -277,6 +277,7 @@ describe("scanText — Alltagszutaten", () => {
     ["Felchen", "fish"],
     ["Blaufelchen", "fish"],
     ["Eipulver", "eggs"],
+    ["Trockeneipulver", "eggs"],
     ["klassischer Lassi", "milk"],
   ];
   test.each(EVERYDAY)("%s meldet %s", (text, key) => expect(scanText(text)).toContain(key));
@@ -434,6 +435,12 @@ describe("scanText — Selbstbezeichnungen", () => {
     ["Eier, frei laufend", "eggs"],
     ["Eier (freie Weidehaltung)", "eggs"],
     ["eggs, free run", "eggs"],
+    ["Chocolate, can't be guaranteed free from milk", "milk"],
+    ["Chocolate, no longer free from milk", "milk"],
+    ["Chocolate, almost free from milk", "milk"],
+    ["Schokolade, fast frei von Milch", "milk"],
+    ["Schokolade, keineswegs frei von Milch", "milk"],
+    ["Schokolade, praktisch frei von Milch", "milk"],
   ];
   test.each(CLEARED)("%s meldet kein %s", (text, key) => expect(scanText(text)).not.toContain(key));
   test.each(KEPT)("%s meldet %s", (text, key) => expect(scanText(text)).toContain(key));
