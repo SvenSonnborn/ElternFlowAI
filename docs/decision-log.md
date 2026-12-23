@@ -2492,3 +2492,25 @@ Jedes angemeldete Konto konnte über die API ein globales Rezept anlegen und dab
 
 - **Eigene Rezepte einer Familie brauchen einen neuen Schreibweg.** Er darf weder `created_by_family_id is null` noch einen mitgeschickten Stempel zulassen, also Spaltenrechte oder eine RPC, dazu eigene Policies.
 - **Kein App-Update nötig.** Kein Stand der App schreibt in `recipes`.
+
+## ADR-076 — Ein Auth-Link ersetzt eine bestehende Sitzung nur nach Rückfrage (2026-12-23)
+
+### Status
+
+Accepted. Ergänzt [ADR-053](#adr-053--db-aufräumen-pg_cron-für-abgelaufene-einladungen-gezielte-entzüge-der-tabellenrechte-einladungslink-nach-kontostand-2026-11-03): Was dort für Einladungslinks gilt, gilt jetzt auch für Auth-Links.
+
+### Context
+
+`elternflow://auth/confirm` und `elternflow://auth/recovery` lösten ihren Token beim Eintreffen sofort ein. War schon jemand angemeldet, ersetzte das die Sitzung ohne ein Wort. Wer einem Elternteil einen Link für ein eigenes Konto schickte, brachte es so in dieses Konto; was dort eingetragen wird, liest der Absender mit. Der Query-Cache des alten Kontos blieb dabei stehen.
+
+### Decisions
+
+1. **Mit Sitzung wird gefragt, ohne Sitzung wie bisher sofort eingelöst.** Die Rückfrage kommt bei jedem Auth-Link, auch bei einem für das eigene Konto: Wem ein Token gehört, erfährt die App erst beim Einlösen, und dann ist die Sitzung schon ersetzt.
+2. **Erst abmelden, dann einlösen.** `useSignOut("local")` schreibt offene Löschungen zu Ende und räumt die Daten des alten Kontos, und `AuthGate` baut dessen Screens ab. Eingelöst wird erst, wenn das ganz fertig ist, sonst träfe das Räumen schon die Abfragen des neuen Kontos.
+3. **Der Link-Handler merkt nur, `AuthLinkHost` entscheidet.** Der Host sitzt wie `InviteLinkHost` unter `AuthGate`. Der Token liegt nur im Speicher, nicht in AsyncStorage: Er gilt einmal und meldet an.
+4. **Auth-Links gehen durch `+native-intent.tsx`.** Sonst legte Expo Router `+not-found` unter die Rückfrage.
+
+### Consequences
+
+- **Ein abgelaufener Link meldet nach „Neu anmelden" trotzdem ab.** Ob er noch gilt, zeigt erst das Einlösen. Der Nutzer steht dann im Login, bei einem Reset-Link in „Passwort zurücksetzen".
+- **Ohne Sitzung meldet ein fremder Link weiterhin im fremden Konto an.** Das ist von einer echten Bestätigung nicht zu unterscheiden; es gibt dann aber kein eigenes Konto, das unbemerkt verschwindet.

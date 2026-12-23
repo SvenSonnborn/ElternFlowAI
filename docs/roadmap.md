@@ -86,6 +86,7 @@ Onboardings zeigt ihn an.
 - [Auth / Onboarding](./TODO.md#auth--onboarding)
   - Neue `dash.resume.*`-Keys fehlen in `docs/COPY.md`
   - Neue `auth.invite.*`-Keys fehlen in `docs/COPY.md`
+  - Neue `auth.link.*`-Keys fehlen in `docs/COPY.md`
   - Nach einem abgelaufenen Einladungslink fehlt ein Hinweis, was zu tun ist
 - [Familie](./TODO.md#familie--child-profile-live-daten-v1)
   - Neue `familie.*`-Invite-Keys fehlen in `docs/COPY.md`
