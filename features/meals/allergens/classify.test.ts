@@ -420,6 +420,8 @@ describe("scanText — Selbstbezeichnungen", () => {
     ["glutenfreie Nudeln im Gemüsesud", "gluten"],
     ["Nudeln, frei von Gluten", "gluten"],
     ["pasta free from gluten", "gluten"],
+    ["Reis/frei von Gluten", "gluten"],
+    ["Kekse, frei von Milch & Ei", "milk"],
     ["frei von Milch", "milk"],
     // "ohne" gilt trotz "nicht" weiter; die Sperre trifft nur "frei" und das Suffix.
     ["Kakao ohne Milch, nicht gesüßt", "milk"],
@@ -497,6 +499,14 @@ describe("scanText — Selbstbezeichnungen", () => {
     ["Emulgator (gentechnik-frei, von Soja)", "soy"],
     ["Yoghurt, sugar-free, from milk", "milk"],
     ["Käse, frei von Milch- und Fruchtzucker", "milk"],
+    // Der Schrägstrich setzt das Wort fort wie der Bindestrich: gemeint ist Milchzucker.
+    ["Käse, frei von Milch/Fruchtzucker", "milk"],
+    ["Käse, frei von Milch / Fruchtzucker", "milk"],
+    // "sugar free" ist eine eigene Aussage, "from milk" nennt die Herkunft.
+    ["Yoghurt, sugar free from milk", "milk"],
+    ["Yoghurt, Fat Free from milk", "milk"],
+    ["Tofu, GMO free from soy", "soy"],
+    ["Cheese, gluten free from milk", "milk"],
     ["Cocoa, cannot be guaranteed free from milk", "milk"],
     ["Kakao, nie frei von Milch", "milk"],
     ["Kakao, weitgehend frei von Milch", "milk"],
