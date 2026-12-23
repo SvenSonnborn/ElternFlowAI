@@ -117,6 +117,22 @@ describe("scanText — Negation", () => {
   });
 });
 
+describe("scanText — Milchprodukte", () => {
+  test.each([
+    "Crème fraîche",
+    "Creme fraiche",
+    "Sauerrahm",
+    "Feta",
+    "Gouda",
+    "Emmentaler",
+    "Camembert",
+    "Halloumi",
+    "Kefir",
+    "Skyr",
+    "Vanille-Eiscreme",
+  ])("%s meldet milk", (text) => expect(scanText(text)).toContain("milk"));
+});
+
 describe("scanText — Selbstbezeichnungen", () => {
   // Markierung genau wie Spec §5A, Reihenfolge wie in terms.ts
   test("markierte Selbstbezeichnungen je Key", () => {
