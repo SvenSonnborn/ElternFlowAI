@@ -25,44 +25,27 @@ entscheiden oder besorgen müssen, um sie zu entblocken.
 
 ## Die Schritte auf einen Blick
 
-| Schritt                                                                               | Aufwand | Vorher nötig                                       |
-| ------------------------------------------------------------------------------------- | ------- | -------------------------------------------------- |
-| [13. Die Entscheidungen bauen](#13-die-entscheidungen-bauen)                          | M–L     | —                                                  |
-| [14. Copy-Deck nachtragen](#14-copy-deck-nachtragen) 🎨                               | M       | Freigabe für `docs/COPY.md`                        |
-| [15. Pattern-Docs nachziehen](#15-pattern-docs-nachziehen) 🎨                         | M       | Freigabe für `patterns/`, zwei Richtungsfragen     |
-| [16. Kalender-Design](#16-kalender-design) 🎨                                         | M–L     | Designer                                           |
-| [17. Dashboard-Design](#17-dashboard-design) 🎨                                       | M       | Designer                                           |
-| [18. Familie, Einstellungen, Aufgaben](#18-familie-einstellungen-aufgaben) 🎨         | M       | Designer, Zielscreens für Coming-soon-Rows         |
-| [19. Undo und Toast](#19-undo-und-toast) 🎨                                           | M       | Designer                                           |
-| [20. Konto und Einladungen](#20-konto-und-einladungen) 🎨 🔒                          | L       | Account-Screen, Mail-Zustellweg                    |
-| [21. Essen-Ausbau](#21-essen-ausbau) 🎨                                               | L       | Patterns für Einkauf, Kochen, Favoriten, Portionen |
-| [22. Icons auf `@react-native-vector-icons`](#22-icons-auf-react-native-vector-icons) | M       | —                                                  |
-| [23. Tailwind v4](#23-tailwind-v4)                                                    | L       | NativeWind-Unterstützung prüfen                    |
-| [24. `AuthGate` auf `Stack.Protected`](#24-authgate-auf-stackprotected)               | L       | —                                                  |
-| [25. `rrule` ablösen](#25-rrule-ablösen)                                              | L       | Ersatz wählen                                      |
-| [26. Release-Grundlage](#26-release-grundlage) 🔒                                     | L       | Apple- und Google-Konto, Bundle-ID, Signing        |
-| [27. Universal Links für Einladungen](#27-universal-links-für-einladungen) 🔒         | M       | eigene Domain, Schritt 26                          |
-| [28. Erinnerungen](#28-erinnerungen) 🔒                                               | L       | Schritt 26, Firebase-Projekt                       |
-| [29. Sprachassistent](#29-sprachassistent) 🔒                                         | L       | STT- und LLM-Anbieter, Kosten, Datenschutz         |
-| [30. Rezepte über gustar.io](#30-rezepte-über-gustario) 🔒                            | L       | API-Zugang                                         |
-| [31. Abos](#31-abos) 🔒                                                               | L       | Preismodell, Store-Abo oder Stripe                 |
-| [32. Social Logins](#32-social-logins) 🔒                                             | M       | Schritt 26, Google-OAuth-Client                    |
-
----
-
-## Entscheidungen, dann Bau
-
-### 13. Die Entscheidungen bauen
-
-**M–L** · Ein Branch bleibt, geschnitten nach Spec [Abschnitt 5](./superpowers/specs/2026-12-08-entscheidungsrunde-design.md):
-`feat/laktose-hinweis` (Nr. 5, erst die Logik). Nr. 2, 3 und 6 sind gebaut ([ADR-069](./decision-log.md)),
-Nr. 1 und 7 ebenso ([ADR-070](./decision-log.md)), Nr. 4 auch ([ADR-072](./decision-log.md)), Nr. 8
-ebenso ([ADR-073](./decision-log.md)). Auch `fix/onboarding-doppeltippen`, ein Fund aus dem Branch zu
-Nr. 2 und 3, ist gebaut ([ADR-071](./decision-log.md)), ebenso `fix/schreib-knoepfe-sperren`
-([ADR-074](./decision-log.md)).
-
-- [Essen](./TODO.md#essen--meal-planner-daten-layer-v1)
-  - `intolerances` wird nicht gelesen
+| Schritt                                                                               | Aufwand | Vorher nötig                                            |
+| ------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------- |
+| [14. Copy-Deck nachtragen](#14-copy-deck-nachtragen) 🎨                               | M       | Freigabe für `docs/COPY.md`                             |
+| [15. Pattern-Docs nachziehen](#15-pattern-docs-nachziehen) 🎨                         | M       | Freigabe für `patterns/`, zwei Richtungsfragen          |
+| [16. Kalender-Design](#16-kalender-design) 🎨                                         | M–L     | gemeinsamer Durchgang                                   |
+| [17. Dashboard-Design](#17-dashboard-design) 🎨                                       | M       | gemeinsamer Durchgang                                   |
+| [18. Familie, Einstellungen, Aufgaben](#18-familie-einstellungen-aufgaben) 🎨         | M       | gemeinsamer Durchgang, Zielscreens für Coming-soon-Rows |
+| [19. Undo und Toast](#19-undo-und-toast) 🎨                                           | M       | gemeinsamer Durchgang                                   |
+| [20. Konto und Einladungen](#20-konto-und-einladungen) 🎨 🔒                          | L       | Account-Screen, Mail-Zustellweg                         |
+| [21. Essen-Ausbau](#21-essen-ausbau) 🎨                                               | L       | Patterns für Einkauf, Kochen, Favoriten, Portionen      |
+| [22. Icons auf `@react-native-vector-icons`](#22-icons-auf-react-native-vector-icons) | M       | —                                                       |
+| [23. Tailwind v4](#23-tailwind-v4)                                                    | L       | NativeWind-Unterstützung prüfen                         |
+| [24. `AuthGate` auf `Stack.Protected`](#24-authgate-auf-stackprotected)               | L       | —                                                       |
+| [25. `rrule` ablösen](#25-rrule-ablösen)                                              | L       | Ersatz wählen                                           |
+| [26. Release-Grundlage](#26-release-grundlage) 🔒                                     | L       | Apple- und Google-Konto, Bundle-ID, Signing             |
+| [27. Universal Links für Einladungen](#27-universal-links-für-einladungen) 🔒         | M       | eigene Domain, Schritt 26                               |
+| [28. Erinnerungen](#28-erinnerungen) 🔒                                               | L       | Schritt 26, Firebase-Projekt                            |
+| [29. Sprachassistent](#29-sprachassistent) 🔒                                         | L       | STT- und LLM-Anbieter, Kosten, Datenschutz              |
+| [30. Rezepte über gustar.io](#30-rezepte-über-gustario) 🔒                            | L       | API-Zugang                                              |
+| [31. Abos](#31-abos) 🔒                                                               | L       | Preismodell, Store-Abo oder Stripe                      |
+| [32. Social Logins](#32-social-logins) 🔒                                             | M       | Schritt 26, Google-OAuth-Client                         |
 
 ---
 
@@ -70,9 +53,8 @@ Nr. 2 und 3, ist gebaut ([ADR-071](./decision-log.md)), ebenso `fix/schreib-knoe
 
 🎨 Hier hängt alles am Handoff-Bundle.
 
-**Vorher nötig für die ganze Phase:** Entweder gibst du frei, dass ich `docs/COPY.md` und
-`patterns/*.md` aus dem Code heraus entwerfe und der Designer gegenliest, oder der Designer schreibt
-sie selbst. Bis dahin lässt sich nur der Code-Teil vorbereiten.
+**Entschieden am 2026-12-23:** Diese Phase machen Sven und Claude zusammen, einheitlich mit der aktuellen
+App. `docs/COPY.md` und `patterns/*.md` bleiben gesperrt, bis Sven einen Schritt dafür freigibt.
 
 ### 14. Copy-Deck nachtragen
 
