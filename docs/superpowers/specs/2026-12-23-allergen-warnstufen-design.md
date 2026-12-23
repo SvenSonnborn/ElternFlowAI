@@ -105,8 +105,9 @@ Die Gerichtsnamen kommen aus der Regelsammlung in Version 0.2.0, zusammengefasst
 mit dem Signal `review`; `evidence: "context"` heißt schwach, alles andere stark. `non_match`, `claim` und die übrigen
 Signale bleiben draußen. Die Sammlung liegt nicht im Repo, der Plan nennt die Begriffe deshalb wörtlich.
 
-**Spuren.** Ein Spurenhinweis beginnt mit „(kann) Spuren von“, „kann … enthalten“, „may contain“ oder „traces of“ und
-reicht bis zur schließenden Klammer, zum Satzende oder zum Ende des Texts. Er wird am Rohtext abgetrennt, bevor der Text
+**Spuren.** Ein Spurenhinweis beginnt mit „(kann) Spuren von“, „kann … enthalten“, „may contain“ oder „traces of“.
+Steht darin „enthalten“, endet er dort. Sonst reicht er bis zur schließenden Klammer, zum Satzende, bis vor eine neue
+Zutatenangabe („Zutaten:“) oder zum Ende des Texts. Er wird am Rohtext abgetrennt, bevor der Text
 in Teilstücke zerfällt, sonst verlöre „Spuren von Nüssen und Soja“ das Soja. Treffer darin sind 🟣, Treffer davor und
 danach zählen wie sonst. Ist unklar, ob ein Wort zum Hinweis gehört, zählt es nicht als Spur. 🟣 löst dasselbe aus wie
 🟠, eine falsche Zuordnung kostet also nur die Beschriftung.
