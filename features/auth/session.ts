@@ -34,7 +34,9 @@ export const useSessionStore = create<SessionState>((set) => ({
       session,
       recovery:
         event === "PASSWORD_RECOVERY" ||
-        (state.recovery && event !== "SIGNED_IN" && event !== "SIGNED_OUT"),
+        // Am Konto festgemacht, nicht an `SIGNED_IN`: Das meldet auth-js auf Web
+        // für dieselbe Sitzung bei jeder Rückkehr zum Tab.
+        (state.recovery && session?.user.id === state.session?.user.id),
     })),
   setInitialized: (b) => set({ initialized: b }),
 }));
