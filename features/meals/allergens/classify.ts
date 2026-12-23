@@ -44,20 +44,7 @@ const ANIMAL_KEYS: ReadonlySet<AllergenKey> = new Set([
 const FORWARD_FREE_RE =
   /^ (frei|free)(e|es|er|en|em)? (von|of|from|[a-z]*haltung|laufend[a-z]*|range|run)( |$)/;
 
-// "frei von Milch" wird am Rohtext erkannt und durch ein Merkwort ersetzt: `fold`
-// verliert Komma und Bindestrich, danach sähe "GMO-free, from soy" wie "free from
-// soy" aus. Die Vorausschau verwirft "frei von Milch- und Fruchtzucker" und
-// "frei von Milch / Fruchtzucker", mit jeder Art Strich: gemeint ist Milchzucker,
-// das Eiweiß bleibt.
-const DASH = String.raw`\-\u00ad\u2010-\u2015\u2212`;
-const FREE_OF_RE = new RegExp(
-  String.raw`(^|[\s(,;:/&+])(?:frei\s+von|free\s+(?:of|from))\s+` +
-    String.raw`(?![^,;]*[${DASH}]\s)(?=[^\s${DASH}/&+]+(?!\s*[${DASH}/])(?:\s|$))`,
-  "gi",
-);
-// Steht das direkt davor, ist "sugar free" eine eigene Aussage und "from milk" die Herkunft.
-const FREE_CLAIM_RE =
-  /\b(sugar|fat|salt|gmo|alcohol|additives?|preservatives?|oil|gluten|dairy|lactose|zucker|fett|salz|alkohol|laktose)\s*$/i;
+// Merkwort für "frei von", siehe `markFreeOf`.
 const FREE_OF_MARK = "freivon";
 
 function indicesOf(haystack: string, needle: string): number[] {
@@ -146,6 +133,23 @@ const SEGMENT_WORDS = new Set([
   "in",
   "im",
 ]);
+
+// "frei von Milch" wird am Rohtext erkannt und durch ein Merkwort ersetzt: `fold`
+// verliert Komma und Bindestrich, danach sähe "GMO-free, from soy" wie "free from
+// soy" aus. Endet das Teilstück auf einen Strich ("Milch- und Fruchtzucker") oder
+// folgt ein Schrägstrich ("Milch/Fruchtzucker"), ist Milchzucker gemeint und das
+// Eiweiß bleibt: kein Merkwort.
+const DASH = String.raw`\-\u00ad\u2010-\u2015\u2212`;
+const SEGMENT_END = String.raw`\s(?:${[...SEGMENT_WORDS].join("|")})\s`;
+const FREE_OF_RE = new RegExp(
+  String.raw`(^|[\s(,;:/&+])(?:frei\s+von|free\s+(?:of|from))\s+` +
+    String.raw`(?!(?:(?!${SEGMENT_END})[^,;/&+])*[${DASH}]\s)` +
+    String.raw`(?=[^\s${DASH}/&+]+(?!\s*[${DASH}/])(?:\s|$))`,
+  "gi",
+);
+// Steht das direkt davor, ist "sugar free" eine eigene Aussage und "from milk" die Herkunft.
+const FREE_CLAIM_RE =
+  /\b(sugar|fat|salt|gmo|alcohol|additives?|preservatives?|oil|gluten|dairy|lactose|zucker|fett|salz|alkohol|laktose)\s*$/i;
 
 /** Setzt das Merkwort vor der Zerlegung: Danach wäre "/" schon das Ende des Teilstücks. */
 function markFreeOf(text: string): string {
