@@ -47,9 +47,14 @@ const FORWARD_FREE_RE =
 // "frei von Milch" wird am Rohtext erkannt und durch ein Merkwort ersetzt: `fold`
 // verliert Komma und Bindestrich, danach sähe "GMO-free, from soy" wie "free from
 // soy" aus. Die Vorausschau verwirft "frei von Milch- und Fruchtzucker" und
-// "frei von Milch/Fruchtzucker": gemeint ist Milchzucker, das Eiweiß bleibt.
-const FREE_OF_RE =
-  /(^|[\s(,;:/&+])(?:frei\s+von|free\s+(?:of|from))\s+(?=[^\s\-‐‑–—/&+]+(?!\s*\/)(?:\s|$))/gi;
+// "frei von Milch / Fruchtzucker", mit jeder Art Strich: gemeint ist Milchzucker,
+// das Eiweiß bleibt.
+const DASH = String.raw`\-\u00ad\u2010-\u2015\u2212`;
+const FREE_OF_RE = new RegExp(
+  String.raw`(^|[\s(,;:/&+])(?:frei\s+von|free\s+(?:of|from))\s+` +
+    String.raw`(?![^,;]*[${DASH}]\s)(?=[^\s${DASH}/&+]+(?!\s*[${DASH}/])(?:\s|$))`,
+  "gi",
+);
 // Steht das direkt davor, ist "sugar free" eine eigene Aussage und "from milk" die Herkunft.
 const FREE_CLAIM_RE =
   /\b(sugar|fat|salt|gmo|alcohol|additives?|preservatives?|oil|gluten|dairy|lactose|zucker|fett|salz|alkohol|laktose)\s*$/i;
