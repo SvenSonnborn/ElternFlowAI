@@ -7,7 +7,7 @@ import { useDevicePreferencesStore } from "@/features/settings";
 
 import { decideRoute, segmentToGroup } from "./decideRoute";
 import { gateLayout } from "./gateLayout";
-import { useSession } from "./session";
+import { useSession, useSessionStore } from "./session";
 import { useCurrentParent } from "./useCurrentParent";
 
 function SplashFallback() {
@@ -70,6 +70,7 @@ export function GateFrame({ covered, children }: { covered: boolean; children: R
  */
 export function AuthGate({ children }: { children: ReactNode }) {
   const { status } = useSession();
+  const recovery = useSessionStore((s) => s.recovery);
   const parent = useCurrentParent();
   const segments = useSegments();
   const currentGroup = segmentToGroup(segments[0]);
@@ -81,6 +82,9 @@ export function AuthGate({ children }: { children: ReactNode }) {
     hasParent: parent.data != null,
     parentIsLoading: parent.isLoading,
     currentGroup,
+    recovery,
+    // `.at(1)` wie in `InviteLinkHost`: Ohne generierte Routentypen kompiliert `[1]` nicht.
+    onNewPassword: currentGroup === "auth" && segments.at(1) === "new-password",
   });
 
   const layout = gateLayout({

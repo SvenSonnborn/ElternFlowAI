@@ -39,8 +39,9 @@ export function NewPasswordScreen() {
     // Password was changed. Whether or not signOut succeeds, navigate to login —
     // staying on this screen with a recovery session would let the user back
     // into tabs without re-authenticating with the new password.
+    // `local` genügt: Andere Geräte meldet Supabase beim Passwortwechsel selbst ab.
     try {
-      await signOut.mutateAsync();
+      await signOut.mutateAsync("local");
     } catch {
       /* Der Fehler erscheint über errorKey, der Ablauf geht trotzdem zum Login.
          Bewusst keine Freigabe: Der Screen wird gleich per replace verlassen (ADR-074). */

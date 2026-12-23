@@ -1,4 +1,4 @@
-import type { Session } from "@supabase/supabase-js";
+import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
 
 import { useEffect } from "react";
 import { create } from "zustand";
@@ -13,14 +13,29 @@ export interface SessionStoreSnapshot {
 }
 
 interface SessionState extends SessionStoreSnapshot {
+  /**
+   * Stammt die Sitzung aus einem Reset-Code? Nur im Speicher: Nach einem
+   * Neustart ist sie eine gewöhnliche Sitzung.
+   */
+  recovery: boolean;
   setSession: (s: Session | null) => void;
+  /** Setzt Sitzung und `recovery` in einem Schritt, sonst leitete `AuthGate` dazwischen falsch um. */
+  applyAuthEvent: (event: AuthChangeEvent, s: Session | null) => void;
   setInitialized: (b: boolean) => void;
 }
 
 export const useSessionStore = create<SessionState>((set) => ({
   session: null,
   initialized: false,
+  recovery: false,
   setSession: (s) => set({ session: s }),
+  applyAuthEvent: (event, session) =>
+    set((state) => ({
+      session,
+      recovery:
+        event === "PASSWORD_RECOVERY" ||
+        (state.recovery && event !== "SIGNED_IN" && event !== "SIGNED_OUT"),
+    })),
   setInitialized: (b) => set({ initialized: b }),
 }));
 
@@ -59,6 +74,7 @@ export function useIsSignedIn(): boolean {
 
 export function useInitSession(): void {
   const setSession = useSessionStore((s) => s.setSession);
+  const applyAuthEvent = useSessionStore((s) => s.applyAuthEvent);
   const setInitialized = useSessionStore((s) => s.setInitialized);
 
   useEffect(() => {
@@ -78,13 +94,13 @@ export function useInitSession(): void {
         if (!mounted) return;
         setInitialized(true);
       });
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, sess) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, sess) => {
       if (!mounted) return;
-      setSession(sess);
+      applyAuthEvent(event, sess);
     });
     return () => {
       mounted = false;
       sub.subscription.unsubscribe();
     };
-  }, [setSession, setInitialized]);
+  }, [setSession, applyAuthEvent, setInitialized]);
 }

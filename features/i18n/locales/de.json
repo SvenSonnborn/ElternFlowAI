@@ -72,9 +72,10 @@
     },
     "reset": {
       "title": "Passwort zurücksetzen",
-      "sub": "Wir senden dir einen Link an deine E-Mail.",
-      "submit": "Link senden",
-      "success": "Falls die E-Mail registriert ist, findest du gleich einen Link in deinem Postfach.",
+      "sub": "Wir senden dir einen Code an deine E-Mail.",
+      "submit": "Code senden",
+      "success": "Falls die E-Mail registriert ist, findest du gleich einen Code in deinem Postfach.",
+      "codeField": "Code aus der E-Mail",
       "backToLogin": "Doch wieder eingefallen? Anmelden"
     },
     "newPassword": {
@@ -101,6 +102,7 @@
       "weakPassword": "Mindestens 8 Zeichen, bitte.",
       "alreadyInFamily": "Du gehörst bereits zu einer Familie.",
       "linkExpired": "Der Link ist abgelaufen oder wurde bereits verwendet.",
+      "codeInvalid": "Der Code stimmt nicht oder ist abgelaufen.",
       "notAuthenticated": "Bitte erneut anmelden.",
       "network": "Verbindung fehlgeschlagen. Bitte später erneut versuchen.",
       "generic": "Etwas ist schiefgelaufen. Bitte später erneut versuchen."

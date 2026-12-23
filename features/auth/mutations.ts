@@ -24,6 +24,11 @@ interface ResetVars {
   email: string;
 }
 
+interface VerifyResetCodeVars {
+  email: string;
+  code: string;
+}
+
 interface UpdatePasswordVars {
   password: string;
 }
@@ -103,9 +108,21 @@ export function useSignOut() {
 export function useResetPassword() {
   return useMutation({
     mutationFn: async ({ email }: ResetVars) => {
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: "elternflow://auth/recovery",
-      });
+      const { error } = await supabase.auth.resetPasswordForEmail(email);
+      if (error) throw error;
+    },
+  });
+}
+
+/**
+ * Löst den Code aus der Reset-Mail ein. Ein Code statt eines Links, weil ein
+ * PKCE-Link nur fünf Minuten ab der Anforderung gilt (ADR-076). Supabase meldet
+ * danach `PASSWORD_RECOVERY`, und `AuthGate` führt zu „Neues Passwort“.
+ */
+export function useVerifyResetCode() {
+  return useMutation({
+    mutationFn: async ({ email, code }: VerifyResetCodeVars) => {
+      const { error } = await supabase.auth.verifyOtp({ email, token: code, type: "recovery" });
       if (error) throw error;
     },
   });

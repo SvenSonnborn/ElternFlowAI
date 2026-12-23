@@ -20,9 +20,13 @@ export interface RouteDecisionInput {
   hasParent: boolean;
   parentIsLoading: boolean;
   currentGroup: RouteGroup;
+  /** Kommt die Sitzung aus einem Reset-Code (`useSessionStore`)? */
+  recovery: boolean;
+  /** Steht der Nutzer schon auf „Neues Passwort“? */
+  onNewPassword: boolean;
 }
 
-export type RoutePath = "/(auth)/login" | "/(onboarding)/2" | "/(tabs)";
+export type RoutePath = "/(auth)/login" | "/(auth)/new-password" | "/(onboarding)/2" | "/(tabs)";
 
 /**
  * Decide whether to redirect, given session + parent + current location.
@@ -32,6 +36,10 @@ export type RoutePath = "/(auth)/login" | "/(onboarding)/2" | "/(tabs)";
  * (tabs) when the parent row appears mid-flow (which happens right after
  * Step 2 commits via create_family RPC). Only Step 5's explicit "Zum
  * Dashboard" button leaves the onboarding group.
+ *
+ * Eine Reset-Sitzung führt nur zu „Neues Passwort“ (patterns/reset-password.md):
+ * Ohne diese Regel schickte die Gruppe `auth` sie sofort in die Tabs oder ins
+ * Onboarding.
  */
 export function decideRoute(input: RouteDecisionInput): RoutePath | null {
   if (input.sessionStatus === "loading") return null;
@@ -40,6 +48,8 @@ export function decideRoute(input: RouteDecisionInput): RoutePath | null {
   if (input.sessionStatus === "unauthenticated") {
     return input.currentGroup === "auth" ? null : "/(auth)/login";
   }
+
+  if (input.recovery) return input.onNewPassword ? null : "/(auth)/new-password";
 
   // authenticated
   if (!input.hasParent) {

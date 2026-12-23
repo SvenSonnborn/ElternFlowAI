@@ -8,17 +8,20 @@ import { Field, Icon, useScreenLock } from "@/app-sections/shared";
 import { touchTarget } from "@/design-system";
 import { useTheme } from "@/design-system/ThemeProvider";
 import { Button, Text } from "@/design-system/ui";
-import { useResetPassword } from "@/features/auth";
+import { mapAuthError, useResetPassword, useVerifyResetCode } from "@/features/auth";
 
 export function ResetPasswordScreen() {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const reset = useResetPassword();
+  const verify = useVerifyResetCode();
   const lock = useScreenLock();
   const [email, setEmail] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [code, setCode] = useState("");
 
   const emailLooksValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+  const canVerify = emailLooksValid && code.trim().length > 0 && !verify.isPending;
 
   async function onSubmit() {
     if (!emailLooksValid || reset.isPending || !lock.tryLock()) return;
@@ -29,6 +32,17 @@ export function ResetPasswordScreen() {
     }
     setSubmitted(true);
     lock.unlock();
+  }
+
+  async function onVerify() {
+    if (!canVerify || !lock.tryLock()) return;
+    try {
+      await verify.mutateAsync({ email: email.trim(), code: code.trim() });
+      // AuthGate führt zu „Neues Passwort“.
+    } catch {
+      // Der Fehler steht in verify.error.
+      lock.unlock();
+    }
   }
 
   return (
@@ -62,7 +76,10 @@ export function ResetPasswordScreen() {
             label={t("auth.email")}
             iconName="mail"
             value={email}
-            onChangeText={setEmail}
+            onChangeText={(value) => {
+              setEmail(value);
+              verify.reset();
+            }}
             keyboardType="email-address"
             placeholder="name@example.com"
           />
@@ -70,7 +87,7 @@ export function ResetPasswordScreen() {
         <Button
           label={t("auth.reset.submit")}
           tone="primary"
-          variant="solid"
+          variant={submitted ? "soft" : "solid"}
           size="lg"
           block
           loading={reset.isPending}
@@ -81,14 +98,53 @@ export function ResetPasswordScreen() {
           className="mt-6"
         />
         {submitted ? (
-          <View
-            className="mt-4 rounded-xl border border-primary bg-primary-soft p-3"
-            accessibilityRole="alert"
-          >
-            <Text variant="body" tone="primaryStrong">
-              {t("auth.reset.success")}
-            </Text>
-          </View>
+          <>
+            <View
+              className="mt-4 rounded-xl border border-primary bg-primary-soft p-3"
+              accessibilityRole="alert"
+            >
+              <Text variant="body" tone="primaryStrong">
+                {t("auth.reset.success")}
+              </Text>
+            </View>
+            <View style={{ marginTop: 24 }}>
+              <Field
+                label={t("auth.reset.codeField")}
+                iconName="lock"
+                value={code}
+                onChangeText={(value) => {
+                  setCode(value);
+                  verify.reset();
+                }}
+                keyboardType="number-pad"
+                autoComplete="one-time-code"
+                textContentType="oneTimeCode"
+              />
+            </View>
+            {verify.error ? (
+              <View
+                className="mt-4 rounded-xl border border-danger bg-danger-soft p-3"
+                accessibilityRole="alert"
+              >
+                <Text variant="body" tone="danger">
+                  {t(mapAuthError(verify.error))}
+                </Text>
+              </View>
+            ) : null}
+            <Button
+              label={t("action.next")}
+              tone="primary"
+              variant="solid"
+              size="lg"
+              block
+              loading={verify.isPending}
+              onPress={() => {
+                void onVerify();
+              }}
+              disabled={!canVerify}
+              className="mt-6"
+            />
+          </>
         ) : null}
         <Pressable
           onPress={() => router.replace("/(auth)/login")}

@@ -39,7 +39,14 @@ export {
 } from "./pendingInvite";
 export { mapAuthError, type AuthErrorKey } from "./errors";
 export { inviteExpiry, type InviteExpiry } from "./inviteStatus";
-export { useSignUp, useSignIn, useSignOut, useResetPassword, useUpdatePassword } from "./mutations";
+export {
+  useSignUp,
+  useSignIn,
+  useSignOut,
+  useResetPassword,
+  useVerifyResetCode,
+  useUpdatePassword,
+} from "./mutations";
 export {
   onboardingResumeStep,
   ONBOARDING_RESUME_HREF,
