@@ -3,7 +3,7 @@
 --
 -- Läuft in einer Transaktion und rollt am Ende zurück; die Seed-Daten bleiben unberührt.
 --
--- Fünf Teile:
+-- Sechs Teile:
 --   1. Die drei Trigger-Funktionen sind nicht mehr per RPC aufrufbar — und ihre Trigger
 --      feuern trotzdem weiter. Postgres prüft EXECUTE nur bei CREATE TRIGGER.
 --   2. Die vier gewollten security-definer-Funktionen: Einstellungen und Rechte, dazu ein
@@ -16,17 +16,20 @@
 --      nur `family_id` setzen, Token und Ablauf kommen aus den Defaults.
 --   5. Das Laden des Kalenders (`events_in_range`) und sein Helfer in `private`: nur für
 --      `authenticated`.
+--   6. Rezepte sind für `authenticated` nur lesbar: Wer den Prüfstempel
+--      `allergens_classified_at` setzen kann, macht aus einem Rezept ein „sicher".
 --
 -- Feste Kennungen (Seed-IDs siehe Kopf von supabase/seed.sql):
 --   Einladungen (Testfamilie)   1e000000-0000-4000-8000-0000000000NN   01 gültig, 02 abgelaufen, 03 benutzt
 --   unbekanntes Token           1e000000-0000-4000-8000-0000000000ff
 --   Nutzer ohne Familie         5e000000-0000-4000-8000-000000000001   gründet in Teil 3
+--   Rezept der Testfamilie      6e000000-0000-4000-8000-000000000001   Teil 6
 
 begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(57);
+select plan(63);
 
 -- ── Helfer ──────────────────────────────────────────────────────────────────
 
@@ -566,6 +569,55 @@ select ok(
   has_function_privilege('authenticated', 'private.override_instant(jsonb)', 'execute'),
   'authenticated hat execute auf private.override_instant'
 );
+
+-- ── 6. Rezepte: für Clients nur lesbar ──────────────────────────────────────
+
+insert into public.recipes (id, source, created_by_family_id, title, ingredients, instructions, recipe_dedup_hash)
+values ('6e000000-0000-4000-8000-000000000001', 'user_custom', 'f1f1f1f1-0000-4000-8000-000000000001',
+        '{"de":"Eigenes Rezept"}', '[]', '[]', 'security-test-eigen');
+
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
+
+select results_eq(
+  $$ select recipe_dedup_hash from public.recipes
+     where recipe_dedup_hash in ('security-test-eigen', 'seed-ofengemuese') order by 1 $$,
+  $$ values ('security-test-eigen'::text), ('seed-ofengemuese') $$,
+  'A liest weiterhin das Rezept der eigenen Familie und ein globales'
+);
+
+select throws_ok(
+  $$ insert into public.recipes (source, title, ingredients, instructions, recipe_dedup_hash, allergens_classified_at)
+     values ('user_custom', '{"de":"Gefälscht"}', '[]', '[]', 'security-test-global', now()) $$,
+  '42501', 'permission denied for table recipes',
+  'A kann kein globales Rezept mit Prüfstempel anlegen'
+);
+
+select throws_ok(
+  $$ insert into public.recipes (source, created_by_family_id, title, ingredients, instructions, recipe_dedup_hash)
+     values ('user_custom', 'f1f1f1f1-0000-4000-8000-000000000001', '{"de":"Neu"}', '[]', '[]', 'security-test-neu') $$,
+  '42501', 'permission denied for table recipes',
+  'A kann auch für die eigene Familie kein Rezept anlegen'
+);
+
+select throws_ok(
+  $$ update public.recipes set allergens_classified_at = now()
+     where id = '6e000000-0000-4000-8000-000000000001' $$,
+  '42501', 'permission denied for table recipes',
+  'A kann das Rezept der eigenen Familie nicht als geprüft stempeln'
+);
+
+select throws_ok(
+  $$ delete from public.recipes where id = '6e000000-0000-4000-8000-000000000001' $$,
+  '42501', 'permission denied for table recipes',
+  'A kann das Rezept der eigenen Familie nicht löschen'
+);
+
+reset role;
+
+-- Eine übrig gebliebene Schreib-Policy würde mit dem nächsten `grant` still wieder wirksam.
+select policies_are('public', 'recipes', array['recipes: select global or own private'],
+  'auf recipes liegt nur noch die Lese-Policy');
 
 select * from finish();
 
