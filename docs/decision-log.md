@@ -2545,3 +2545,35 @@ Accepted. Setzt `feat/laktose-hinweis` um, den letzten Branch von Roadmap-Schrit
 - **Auch laktosearme Milchprodukte lösen den Hinweis aus**, etwa Parmesan, Pecorino und Ghee. Sven hat das am 2026-12-23 so gewählt; eine Ausnahme wäre ein Ausschluss in der abgeleiteten Liste.
 - **Die Grenzen der Teilstück-Regel aus [ADR-061](#adr-061--allergen-urteil-selbstbezeichnungen-und-teilstücke-allergens_classified_at-statt-none-2026-11-26) gelten auch hier.** Das Komma trennt nicht: „laktosefreie Sahne, Butter“ in einer Zutat verliert den Hinweis.
 - **Ein Rezept, dessen Zutaten kein Milchprodukt nennen oder nur eines, das die Liste nicht kennt, bleibt ohne Hinweis**, auch wenn `contains_allergens` `milk` führt („Pesto“). Die Liste bleibt ein lebender Korpus (ADR-014).
+
+## ADR-078 — Allergen-Wortlisten aus Wikidata, „frei von …“ verneint nach vorn (2026-12-23)
+
+### Status
+
+Accepted. Setzt `fix/allergen-wortlisten` um. Erweitert [ADR-061](#adr-061--allergen-urteil-selbstbezeichnungen-und-teilstücke-allergens_classified_at-statt-none-2026-11-26) und [ADR-077](#adr-077--laktose-hinweis-eigenes-urteil-neben-der-allergie-abgeleitet-aus-der-milch-liste-2026-12-23), ohne deren Entscheidungen zu ändern.
+
+### Context
+
+Die Prüfung übersah Alltägliches: „Brötchen“, „Mehl“, „Walnüsse“ und „Forelle“ meldeten nichts. Dazu las sie „frei“ immer als Verneinung des Worts davor, „Milch, frei von Zusätzen“ verlor so die Milch. Beides ist die gefährliche Richtung.
+
+### Decisions
+
+1. **Die Wörter kommen aus Wikidata (CC0) und einer eigenen Regelsammlung, von Hand ausgewählt.** Die Sammlung hat Sven beigesteuert; sie ist redaktionell zusammengestellt und fachlich nicht geprüft. Übernommen ist nur, was das Allergen benennt oder nach üblicher Rezeptur enthält, etwa Zaziki, Panko und Hoisin-Sauce. Gerichte und Zutaten, die es nur oft enthalten („Gemüsebrühe“ für Sellerie, „Schokolade“ für Milch), bleiben draußen.
+2. **Die Wortlisten bringen nur zusätzliche Treffer.** Kein bestehender Begriff und kein Ausschluss fällt weg, die neuen Ausschlüsse fangen nur Fehlalarme der neuen Begriffe ab. Die Ausnahmen aus Anhang II der VO (EU) 1169/2011, etwa Glukosesirup aus Weizen, sind nicht abgebildet, denn sie nähmen Warnungen weg.
+3. **`mehl` und `malz` gelten nur als ganzes Wort**, dazu einzelne Zusammensetzungen. Als Wortteil träfen sie „mehligkochend“, „Kartoffelmehl“ und „Butterschmalz“.
+4. **Sojasauce meldet auch Gluten**, weil sie üblicherweise mit Weizen gebraut wird. „Glutenfreie Sojasauce“ räumt das ab.
+5. **„frei von X“ verneint X, nicht das Wort davor, und nur, wenn X das Teilstück beendet.** Ohne diese Grenze räumte „Käse, frei von Milchzucker“ die Milch ab, obwohl das Eiweiß bleibt. Ein getrenntes „frei“ vor „von“, „Haltung“ oder „range“ verneint nichts („eggs, free-range“).
+6. **„nicht“, „not“ und „kein…“ heben jede Verneinung durch „-frei“, „-los“, „-ersatz“ und „frei von“ im ganzen Text auf.** „Schokolade, nicht milchfrei“ meldet Milch. „ohne“ und „vegan“ wirken weiter.
+
+### Verworfen
+
+- **Die API von Open Food Facts:** liefert zu einer Zutat keine Allergene und bräuchte Netz.
+- **Eine Kopie ihrer Taxonomie:** Die Lizenz der Dateien ist ungeklärt. Sie diente nur zum Gegenprüfen.
+- **Die Regelsammlung als JSON-Datei samt eigenem Matcher:** Das wäre ein zweites Vokabular neben [terms.ts](../features/meals/allergens/terms.ts) (ADR-014, Decision 2).
+
+### Consequences
+
+- **Mehr Rezepte zeigen „Vorsicht“ statt „nicht geprüft“.** Kein Treffer bleibt keine Entwarnung.
+- **Neue Milch-Begriffe erreichen auch den Laktose-Hinweis**, Kasein eingeschlossen, obwohl es kaum Laktose enthält.
+- **Fehlalarme in der sicheren Richtung bleiben:** „milchfreie Schokolade, nicht gesüßt“ meldet Milch, „Nudeln, frei von Gluten, Bio“ meldet Gluten.
+- **„ohne“ prüft das Wortende nicht:** „Käse ohne Milchzucker“ meldet weiterhin keine Milch, offen in [TODO.md](./TODO.md).
