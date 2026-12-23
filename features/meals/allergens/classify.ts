@@ -46,8 +46,13 @@ const FORWARD_FREE_RE =
 
 // "frei von Milch" wird am Rohtext erkannt und durch ein Merkwort ersetzt: `fold`
 // verliert Komma und Bindestrich, danach sähe "GMO-free, from soy" wie "free from
-// soy" aus. Die Vorausschau verwirft "frei von Milch- und Fruchtzucker".
-const FREE_OF_RE = /(^|[\s(,;:])(?:frei\s+von|free\s+(?:of|from))\s+(?=[^\s\-‐‑–—]+(?:\s|$))/gi;
+// soy" aus. Die Vorausschau verwirft "frei von Milch- und Fruchtzucker" und
+// "frei von Milch/Fruchtzucker": gemeint ist Milchzucker, das Eiweiß bleibt.
+const FREE_OF_RE =
+  /(^|[\s(,;:/&+])(?:frei\s+von|free\s+(?:of|from))\s+(?=[^\s\-‐‑–—/&+]+(?!\s*\/)(?:\s|$))/gi;
+// Steht das direkt davor, ist "sugar free" eine eigene Aussage und "from milk" die Herkunft.
+const FREE_CLAIM_RE =
+  /\b(sugar|fat|salt|gmo|alcohol|additives?|preservatives?|oil|gluten|dairy|lactose|zucker|fett|salz|alkohol|laktose)\s*$/i;
 const FREE_OF_MARK = "freivon";
 
 function indicesOf(haystack: string, needle: string): number[] {
@@ -137,6 +142,13 @@ const SEGMENT_WORDS = new Set([
   "im",
 ]);
 
+/** Setzt das Merkwort vor der Zerlegung: Danach wäre "/" schon das Ende des Teilstücks. */
+function markFreeOf(text: string): string {
+  return text.replace(FREE_OF_RE, (match, lead: string, offset: number) =>
+    FREE_CLAIM_RE.test(text.slice(0, offset)) ? match : `${lead}${FREE_OF_MARK} `,
+  );
+}
+
 /**
  * Zerlegt den Text an `/`, `&` und `+` (vor `fold()`, das diese Zeichen zu
  * Leerzeichen macht) und danach an den ganzen Wörtern aus `SEGMENT_WORDS`
@@ -145,9 +157,9 @@ const SEGMENT_WORDS = new Set([
  */
 function segments(text: string): string[] {
   const out: string[] = [];
-  for (const part of text.split(/[/&+]/)) {
+  for (const part of markFreeOf(text).split(/[/&+]/)) {
     let current: string[] = [];
-    for (const word of fold(part.replace(FREE_OF_RE, `$1${FREE_OF_MARK} `)).split(" ")) {
+    for (const word of fold(part).split(" ")) {
       if (SEGMENT_WORDS.has(word)) {
         out.push(current.join(" "));
         current = [];
@@ -225,7 +237,8 @@ function scanSegment(haystack: string, spec: FoldedSpec, revoked: boolean): bool
  * aber nur, wenn er das Teilstück beendet: sonst räumte "Sahne, frei von
  * Milchzucker" die ganze `milk` ab (Preis: "frei von Gluten, Bio" meldet
  * weiter `gluten`). Die Wendung muss so im Rohtext stehen (`FREE_OF_RE`):
- * "GMO-free, from soy" und "frei von Milch- und Fruchtzucker" räumen nichts ab.
+ * "GMO-free, from soy", "sugar free from milk" (`FREE_CLAIM_RE`), "frei von
+ * Milch- und Fruchtzucker" und "frei von Milch/Fruchtzucker" räumen nichts ab.
  * Ein getrenntes "frei" vor "von", "of", "from", "…haltung", "laufend…",
  * "range" oder "run" verneint das Wort davor nicht: "Milch, frei von Zusätzen"
  * bleibt `milk`.
