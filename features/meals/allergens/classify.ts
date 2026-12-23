@@ -31,13 +31,16 @@ const NEGATION_PREFIXES = [
   "pflanzlicher",
 ] as const;
 
-// "frei von Zusätzen", "freie Haltung": ein getrenntes "frei" gehört zum
-// Folgenden. Angehängt ("milchfrei") passt das Muster nicht, es verlangt den Space.
-const FORWARD_FREE_RE = /^ (frei|free)(e|es|er|en|em)? (von|of|from|haltung|range)( |$)/;
+// "frei von Zusätzen", "freie Haltung", "free run": ein getrenntes "frei" gehört
+// zum Folgenden. Angehängt ("milchfrei") passt das Muster nicht, es verlangt den Space.
+const FORWARD_FREE_RE =
+  /^ (frei|free)(e|es|er|en|em)? (von|of|from|[a-z]*haltung|laufend[a-z]*|range|run)( |$)/;
 
-// "frei von Milch" direkt vor dem Begriff; "laktosefrei von …" zählt nicht. Ob der
-// Begriff auch das Teilstück beendet, prüft `isNegated`.
-const FREE_OF_BEFORE_RE = /(^| )(frei von|free of|free from)$/;
+// "frei von Milch" wird am Rohtext erkannt und durch ein Merkwort ersetzt: `fold`
+// verliert Komma und Bindestrich, danach sähe "GMO-free, from soy" wie "free from
+// soy" aus. Die Vorausschau verwirft "frei von Milch- und Fruchtzucker".
+const FREE_OF_RE = /(^|[\s(,;:])(?:frei\s+von|free\s+(?:of|from))\s+(?=[^\s\-‐‑–—]+(?:\s|$))/gi;
+const FREE_OF_MARK = "freivon";
 
 function indicesOf(haystack: string, needle: string): number[] {
   const out: number[] = [];
@@ -79,7 +82,7 @@ function isNegated(haystack: string, start: number, end: number, revoked: boolea
   const lastWord = before.slice(before.lastIndexOf(" ") + 1);
   if ((NEGATION_PREFIXES as readonly string[]).includes(lastWord)) return true;
   if (revoked) return false;
-  if (end === haystack.length && FREE_OF_BEFORE_RE.test(before)) return true;
+  if (lastWord === FREE_OF_MARK && end === haystack.length) return true;
 
   const after = haystack.slice(end);
   if (FORWARD_FREE_RE.test(after)) return false;
@@ -129,7 +132,7 @@ function segments(text: string): string[] {
   const out: string[] = [];
   for (const part of text.split(/[/&+]/)) {
     let current: string[] = [];
-    for (const word of fold(part).split(" ")) {
+    for (const word of fold(part.replace(FREE_OF_RE, `$1${FREE_OF_MARK} `)).split(" ")) {
       if (SEGMENT_WORDS.has(word)) {
         out.push(current.join(" "));
         current = [];
@@ -142,8 +145,10 @@ function segments(text: string): string[] {
   return out.filter(Boolean);
 }
 
-// "nicht glutenfrei" und "keine laktosefreie" heben die Entwarnung auf.
-const REVOKING_WORD_RE = /^(nicht|not|kein(e|en|em|er|es)?)$/;
+// "nicht glutenfrei", "keine laktosefreie" und "nie frei von" heben die
+// Entwarnung auf. "isn" ist "isn't" nach `fold`.
+const REVOKING_WORD_RE =
+  /^(nicht|not|kein(e|en|em|er|es)?|cannot|isn|nie|niemals|never|kaum|weitgehend|nahezu)$/;
 
 /** Sperrt das Abräumen im ganzen Text, siehe `scanText`. */
 function isRevoked(text: string): boolean {
@@ -204,11 +209,14 @@ function scanSegment(haystack: string, spec: FoldedSpec, revoked: boolean): bool
  * "frei von", "free of" und "free from" verneinen den Begriff direkt dahinter,
  * aber nur, wenn er das Teilstück beendet: sonst räumte "Sahne, frei von
  * Milchzucker" die ganze `milk` ab (Preis: "frei von Gluten, Bio" meldet
- * weiter `gluten`). Ein getrenntes "frei" vor "von", "of", "from", "Haltung"
- * oder "range" verneint das Wort davor nicht: "Milch, frei von Zusätzen" bleibt
- * `milk`.
+ * weiter `gluten`). Die Wendung muss so im Rohtext stehen (`FREE_OF_RE`):
+ * "GMO-free, from soy" und "frei von Milch- und Fruchtzucker" räumen nichts ab.
+ * Ein getrenntes "frei" vor "von", "of", "from", "…haltung", "laufend…",
+ * "range" oder "run" verneint das Wort davor nicht: "Milch, frei von Zusätzen"
+ * bleibt `milk`.
  *
- * Enthält der Text irgendwo das ganze Wort "nicht", "not" oder "kein…", räumt
+ * Enthält der Text irgendwo eines der ganzen Wörter aus `REVOKING_WORD_RE`
+ * ("nicht", "not", "kein…", "nie", "never", "kaum", "weitgehend" …), räumt
  * kein Teilstück ab: "Nudeln, nicht glutenfrei" ist keine Entwarnung, und
  * "Nudeln, glutenfrei oder nicht" auch nicht, obwohl `oder` das "nicht" in ein
  * eigenes Teilstück trennt. Auch das einzelne Vorkommen gilt dann weder durch
@@ -234,7 +242,7 @@ export function scanText(text: string): AllergenKey[] {
  * Ein Teilstück zählt nur, wenn beide Listen treffen: Die Milch-Liste kennt
  * „laktosefrei" nicht (für die Allergie bleibt laktosefreie Milch Milch), die
  * Laktose-Liste ließe „milchfreier Käse" stehen. Teilstücke, die Sperre durch
- * „nicht", „not" oder „kein…" und die Grenze am Komma gelten wie in `scanText`:
+ * „nicht", „not", „kein…" usw. und die Grenze am Komma gelten wie in `scanText`:
  * „laktosefreie Sahne, Butter" in einer Zutat verliert den Treffer.
  */
 export function scanLactose(text: string): boolean {
