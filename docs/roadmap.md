@@ -28,6 +28,7 @@ entscheiden oder besorgen müssen, um sie zu entblocken.
 | Schritt                                                                                                 | Aufwand | Vorher nötig                                            |
 | ------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------- |
 | [34. Allergen-Erkennung: „ohne“ vor längeren Wörtern](#34-allergen-erkennung-ohne-vor-längeren-wörtern) | S       | —                                                       |
+| [35. Allergen-Warnstufen](#35-allergen-warnstufen) 🎨                                                   | M       | Freigabe des Entwurfs samt neuer Farbtöne               |
 | [14. Copy-Deck nachtragen](#14-copy-deck-nachtragen) 🎨                                                 | M       | Freigabe für `docs/COPY.md`                             |
 | [15. Pattern-Docs nachziehen](#15-pattern-docs-nachziehen) 🎨                                           | M       | Freigabe für `patterns/`, zwei Richtungsfragen          |
 | [16. Kalender-Design](#16-kalender-design) 🎨                                                           | M–L     | gemeinsamer Durchgang                                   |
@@ -59,6 +60,15 @@ Designfrage.
 
 - [Essen](./TODO.md#essen--meal-planner-daten-layer-v1)
   - „ohne Milchzucker“ räumt die Milch ab
+
+### 35. Allergen-Warnstufen
+
+**M** · Jedes Allergen bekommt am Rezept seine eigene Stufe: enthalten, möglicherweise enthalten,
+Spuren möglich, Rezeptur prüfen, unbekannt. Heute verdeckt ein deklariertes Allergen alle anderen
+Hinweise, und ein vager Zusammenhang sieht aus wie ein klarer Fund.
+[Entwurf](./superpowers/specs/2026-12-23-allergen-warnstufen-design.md).
+
+**Vorher nötig:** Freigabe des Entwurfs, auch für die neuen Farbtöne in `design-system/`.
 
 ---
 

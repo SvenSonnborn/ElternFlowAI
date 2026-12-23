@@ -2558,12 +2558,14 @@ Die Prüfung übersah Alltägliches: „Brötchen“, „Mehl“, „Walnüsse�
 
 ### Decisions
 
-1. **Die Wörter kommen aus Wikidata (CC0) und einer eigenen Regelsammlung, von Hand ausgewählt.** Die Sammlung hat Sven beigesteuert; sie ist redaktionell zusammengestellt und fachlich nicht geprüft. Übernommen ist, was das Allergen benennt oder nach üblicher Rezeptur enthält, etwa Zaziki, Panko und Hoisin-Sauce. Was es nur oft enthält, bleibt in der Regel draußen, etwa „Gemüsebrühe“ für Sellerie und „Schokolade“ für Milch; die Grenze ist im Einzelfall gezogen.
+1. **Die Wörter kommen aus Wikidata (CC0) und einer eigenen Regelsammlung, von Hand ausgewählt.** Die Sammlung hat Sven beigesteuert; sie ist redaktionell zusammengestellt und fachlich nicht geprüft. Übernommen ist, was das Allergen benennt oder nach üblicher Rezeptur enthält, etwa Zaziki, Panko und Hoisin-Sauce, und auf Svens Wunsch auch, was es nur oft enthält, etwa „Gemüsebrühe“ für Sellerie, „Schokolade“ für Milch und „Currypulver“ für Senf. Fertige Gerichte wie Pizza oder Paella stehen selten in einer Zutatenliste und bleiben in der Regel draußen.
 2. **Die Wortlisten bringen nur zusätzliche Treffer.** Kein bestehender Begriff und kein Ausschluss fällt weg, die neuen Ausschlüsse fangen nur Fehlalarme der neuen Begriffe ab. Darum ist „Nüsse“ keine Selbstbezeichnung (ADR-061): Sonst verlöre „Mandeln, ohne Nüsse“ den Treffer. Die Ausnahmen aus Anhang II der VO (EU) 1169/2011, etwa Glukosesirup aus Weizen, sind nicht abgebildet, denn sie nähmen Warnungen weg.
 3. **`mehl` und `malz` gelten nur als ganzes Wort**, dazu einzelne Zusammensetzungen. Als Wortteil träfen sie „mehligkochend“, „Kartoffelmehl“ und „Butterschmalz“.
 4. **Sojasauce meldet auch Gluten**, ebenso „Soja-Sauce“ und „soy sauce“, weil sie üblicherweise mit Weizen gebraut wird. „Glutenfreie Sojasauce“ räumt das ab.
 5. **„frei von X“ verneint X, nicht das Wort davor.** Es gilt nur, wenn X das Teilstück beendet, sonst räumte „Käse, frei von Milchzucker“ die Milch ab, obwohl das Eiweiß bleibt. Erkannt wird die Wendung am Rohtext, weil `fold()` Komma und Bindestrich entfernt: „GMO-free, from soy“ und „frei von Milch- und Fruchtzucker“ sind keine Entwarnung. Ein getrenntes „frei“ vor „von“, „Haltung“, „laufend“ oder „range“ verneint das Wort davor nicht („eggs, free-range“).
 6. **„nicht“, „not“ und „kein…“ heben jede Verneinung durch „-frei“, „-los“, „-ersatz“, „-alternative“ und „frei von“ im ganzen Text auf.** „Schokolade, nicht milchfrei“ meldet Milch. Dasselbe gilt neu für „nie“, „kaum“, „fast“, „weitgehend“, „never“ und ähnliche Wörter. „ohne“ und „vegan“ wirken weiter.
+7. **„vegan“ und „pflanzlich“ verneinen nur tierische Allergene** (Milch, Ei, Fisch, Krebs- und Weichtiere). Vorher meldeten „vegane Nudeln“ kein Gluten und „vegane Mandelcreme“ keine Nüsse.
+8. **Falsche Milch-Treffer wie „Kakaobutter“ und „Hafersahne“ bleiben.** Die App blendet ein Gericht nicht aus, sie warnt, und die Eltern entscheiden. Ein Ausschluss nähme dagegen auch echte Warnungen weg.
 
 ### Verworfen
 
@@ -2573,7 +2575,7 @@ Die Prüfung übersah Alltägliches: „Brötchen“, „Mehl“, „Walnüsse�
 
 ### Consequences
 
-- **Mehr Rezepte zeigen „Enthält möglicherweise …“**, auch solche, die ohne den neuen Treffer als „nicht geprüft“ oder „sicher“ galten. Kein Treffer bleibt keine Entwarnung.
+- **Mehr Rezepte zeigen „Enthält möglicherweise …“**, auch solche, die ohne den neuen Treffer als „nicht geprüft“ oder „sicher“ galten. Ein vager Zusammenhang („Currypulver“ und Senf) sieht dabei aus wie ein klarer Fund („Tahini“ und Sesam); eigene Stufen dafür sind ein eigener Schritt ([Roadmap](./roadmap.md)). Kein Treffer bleibt keine Entwarnung.
 - **Neue Milch-Begriffe erreichen auch den Laktose-Hinweis**, Kasein eingeschlossen, obwohl es kaum Laktose enthält.
 - **Fehlalarme in der sicheren Richtung bleiben:** „milchfreie Schokolade, nicht gesüßt“ meldet Milch, „Nudeln, frei von Gluten, Bio“ und „weitgehend glutenfreie Nudeln“ melden Gluten, „Kekse, frei von Nüssen“ meldet Nüsse.
 - **Zwei Lücken in der gefährlichen Richtung bleiben**, offen in [TODO.md](./TODO.md): „Käse ohne Milchzucker“ meldet weiterhin keine Milch, weil „ohne“ das Wortende nicht prüft. Und „sugar free from milk“ ohne Bindestrich sowie „frei von Milch/Fruchtzucker“ mit Schrägstrich gelten als Entwarnung, obwohl sie keine sind; vor diesem ADR meldeten beide Milch.
