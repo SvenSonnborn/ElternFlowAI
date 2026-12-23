@@ -30,15 +30,22 @@ describe("applyAuthEvent", () => {
     return useSessionStore.getState().recovery;
   };
 
-  test("eine Reset-Sitzung bleibt eine, bis sich jemand an- oder abmeldet", () => {
+  test("eine Reset-Sitzung bleibt eine, bis sich jemand abmeldet", () => {
     expect(apply("PASSWORD_RECOVERY")).toBe(true);
     expect(useSessionStore.getState().session).toBe(session);
     expect(apply("TOKEN_REFRESHED")).toBe(true);
     expect(apply("USER_UPDATED")).toBe(true);
     expect(apply("SIGNED_OUT", null)).toBe(false);
     expect(useSessionStore.getState().session).toBeNull();
+  });
 
+  test("auf Web meldet auth-js bei jeder Rückkehr zum Tab SIGNED_IN: die Reset-Sitzung bleibt", () => {
     apply("PASSWORD_RECOVERY");
-    expect(apply("SIGNED_IN")).toBe(false);
+    expect(apply("SIGNED_IN")).toBe(true);
+  });
+
+  test("meldet sich ein anderes Konto an, ist es keine Reset-Sitzung mehr", () => {
+    apply("PASSWORD_RECOVERY");
+    expect(apply("SIGNED_IN", { user: { id: "u2" }, access_token: "y" } as never)).toBe(false);
   });
 });
