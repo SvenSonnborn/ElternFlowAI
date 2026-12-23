@@ -25,6 +25,7 @@ export function ResetPasswordScreen() {
 
   async function onSubmit() {
     if (!emailLooksValid || reset.isPending || !lock.tryLock()) return;
+    verify.reset();
     try {
       await reset.mutateAsync({ email: email.trim() });
     } catch {
@@ -76,6 +77,7 @@ export function ResetPasswordScreen() {
             label={t("auth.email")}
             iconName="mail"
             value={email}
+            editable={!verify.isPending}
             onChangeText={(value) => {
               setEmail(value);
               verify.reset();
@@ -112,6 +114,7 @@ export function ResetPasswordScreen() {
                 label={t("auth.reset.codeField")}
                 iconName="lock"
                 value={code}
+                editable={!verify.isPending}
                 onChangeText={(value) => {
                   setCode(value);
                   verify.reset();

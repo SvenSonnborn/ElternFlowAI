@@ -103,4 +103,21 @@ describe("ResetPasswordScreen: Code aus der Mail", () => {
       expect(screen.queryByText(i18n.t("auth.error.codeInvalid"))).toBeNull();
     },
   );
+
+  it("der Hinweis verschwindet, sobald man einen neuen Code anfordert", async () => {
+    mockVerifyOtp.mockResolvedValue({ error: { code: "otp_expired", message: "invalid" } });
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    await fireEvent.press(await enterCode("00000000"));
+    expect(await screen.findByText(i18n.t("auth.error.codeInvalid"))).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: i18n.t("auth.reset.submit") }));
+    expect(screen.queryByText(i18n.t("auth.error.codeInvalid"))).toBeNull();
+  });
+
+  it("sperrt beide Felder, solange der Code geprüft wird", async () => {
+    mockVerifyOtp.mockReturnValue(new Promise(() => {}));
+    await fireEvent.press(await enterCode("12345678"));
+    for (const field of ["auth.email", "auth.reset.codeField"]) {
+      expect(screen.getByLabelText(i18n.t(field))).toHaveProp("editable", false);
+    }
+  });
 });
