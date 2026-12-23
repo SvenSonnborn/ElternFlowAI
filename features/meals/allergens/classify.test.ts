@@ -422,6 +422,10 @@ describe("scanText — Selbstbezeichnungen", () => {
     ["pasta free from gluten", "gluten"],
     ["Reis/frei von Gluten", "gluten"],
     ["Kekse, frei von Milch & Ei", "milk"],
+    // Ein Strich im nächsten Teilstück ändert an dieser Angabe nichts.
+    ["frei von Milch & glutenfreie Nudeln – Bio", "milk"],
+    ["frei von Milch und glutenfreie Nudeln – Bio", "milk"],
+    ["Kekse, frei von Milch mit Mandeln - Bio", "milk"],
     ["frei von Milch", "milk"],
     // "ohne" gilt trotz "nicht" weiter; die Sperre trifft nur "frei" und das Suffix.
     ["Kakao ohne Milch, nicht gesüßt", "milk"],
