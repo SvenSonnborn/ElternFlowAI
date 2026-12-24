@@ -1,4 +1,12 @@
-export { scanIngredients, scanLactose, scanText, type TermMatch } from "./classify";
+export {
+  scanIngredients,
+  scanLactose,
+  scanLevels,
+  scanText,
+  scanTitle,
+  type ScanLevel,
+  type TermMatch,
+} from "./classify";
 export { fold } from "./fold";
 export {
   familyAllergyKind,
@@ -14,6 +22,7 @@ export {
   type RecipeAllergenVerdict,
 } from "./judge";
 export { ALLERGEN_KEYS, isAllergenKey, type AllergenKey } from "./keys";
+export { isStronger, LEVELS, type AllergenLevel } from "./level";
 export {
   LACTOSE_INTOLERANCE,
   hasLactoseIntolerance,
