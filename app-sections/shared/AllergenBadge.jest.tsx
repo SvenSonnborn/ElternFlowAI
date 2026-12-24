@@ -28,13 +28,29 @@ describe("AllergenBadge", () => {
         finding("soy", "maybe"),
         finding("mustard", "check"),
       ],
+      alsoUnverified: false,
     });
     expect(screen.getByText("möglicherweise Milch, Eier +2")).toBeTruthy();
   });
 
   it("zeigt einen check-Fund als Prüfhinweis", async () => {
-    await render({ status: "found", findings: [finding("mustard", "check")] });
+    await render({
+      status: "found",
+      findings: [finding("mustard", "check")],
+      alsoUnverified: false,
+    });
     expect(screen.getByText("Rezeptur prüfen: Senf")).toBeTruthy();
+    expect(screen.queryByText("Allergene unbekannt")).toBeNull();
+  });
+
+  it("stellt an einem ungeprüften Rezept beide Hinweise nebeneinander", async () => {
+    await render({
+      status: "found",
+      findings: [finding("mustard", "check")],
+      alsoUnverified: true,
+    });
+    expect(screen.getByText("Rezeptur prüfen: Senf")).toBeTruthy();
+    expect(screen.getByText("Allergene unbekannt")).toBeTruthy();
   });
 
   it("rendert bei safe nichts", async () => {

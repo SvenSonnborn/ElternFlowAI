@@ -13,6 +13,7 @@ const alternative = { id: "r2", title: { de: "Nudeln", en: "Pasta" } } as Recipe
 const verdict: RecipeAllergenVerdict = {
   status: "found",
   findings: [{ key: "crustaceans", level: "maybe", evidence: "Garnelen" }],
+  alsoUnverified: false,
 };
 
 describe("MealHeroCard", () => {
@@ -43,6 +44,7 @@ describe("MealHeroCard", () => {
         verdict={{
           status: "found",
           findings: [{ key: "mustard", level: "check", evidence: "Currypulver" }],
+          alsoUnverified: false,
         }}
         alternative={alternative}
         onOpenRecipe={jest.fn()}

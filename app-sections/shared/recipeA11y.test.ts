@@ -43,12 +43,26 @@ describe("recipeA11yLabel", () => {
     const verdict: RecipeAllergenVerdict = {
       status: "found",
       findings: [finding("milk", "maybe"), finding("eggs", "maybe"), finding("soy", "traces")],
+      alsoUnverified: false,
     };
 
     expect(recipeA11yLabel(t, TITLE, verdict)).toBe(
       `meals.a11y.recipeWithLevels(title=${TITLE}|levels=` +
         "meals.allergen.title.maybe(list=onb.s4.allergies.milk, onb.s4.allergies.eggs). " +
         "meals.allergen.title.traces(list=onb.s4.allergies.soy))",
+    );
+  });
+
+  test("sagt neben einem Prüfhinweis an, dass das Rezept ungeprüft ist", () => {
+    const verdict: RecipeAllergenVerdict = {
+      status: "found",
+      findings: [finding("eggs", "check")],
+      alsoUnverified: true,
+    };
+
+    expect(recipeA11yLabel(t, TITLE, verdict)).toBe(
+      `meals.a11y.recipeWithLevels(title=${TITLE}|levels=` +
+        "meals.allergen.title.check(list=onb.s4.allergies.eggs). meals.allergen.unverified)",
     );
   });
 
@@ -61,6 +75,7 @@ describe("recipeA11yLabel", () => {
     const verdict: RecipeAllergenVerdict = {
       status: "found",
       findings: [finding("milk", "contains"), finding("mustard", "check")],
+      alsoUnverified: false,
     };
 
     expect(recipeA11yLabel(real, "Kürbiscurry", verdict)).toBe(
