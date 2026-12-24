@@ -671,8 +671,18 @@ describe("scanLevels: Ende des Spurenhinweises", () => {
   ])("%s", (text, expected) => expect(levels(text)).toEqual(expected));
 });
 
-test.each(["Zimt-Schnecke", "Hefe-Schnecke", "Hefe-Schnecken"])("%s meldet kein molluscs", (text) =>
-  expect(scanText(text)).not.toContain("molluscs"),
+test.each([
+  "Zimt-Schnecke",
+  "Hefe-Schnecken",
+  "Käse-Schnecken",
+  "Pudding-Schnecke",
+  "Schoko-Schnecken",
+  "Blätterteig-Schnecken",
+])("%s meldet kein molluscs", (text) => expect(scanText(text)).not.toContain("molluscs"));
+
+test.each(["Schnecken in Knoblauchbutter", "Kräuter, Schnecken", "Schnecken im Blätterteig"])(
+  "%s meldet molluscs",
+  (text) => expect(scanText(text)).toContain("molluscs"),
 );
 
 test.each([
