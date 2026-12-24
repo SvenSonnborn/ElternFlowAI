@@ -36,6 +36,15 @@ module.exports = {
         danger: "var(--danger)",
         "danger-soft": "var(--danger-soft)",
 
+        "allergen-contains": "var(--allergen-contains)",
+        "allergen-contains-soft": "var(--allergen-contains-soft)",
+        "allergen-maybe": "var(--allergen-maybe)",
+        "allergen-maybe-soft": "var(--allergen-maybe-soft)",
+        "allergen-traces": "var(--allergen-traces)",
+        "allergen-traces-soft": "var(--allergen-traces-soft)",
+        "allergen-check": "var(--allergen-check)",
+        "allergen-check-soft": "var(--allergen-check-soft)",
+
         line: "var(--line)",
         "line-strong": "var(--line-strong)",
       },

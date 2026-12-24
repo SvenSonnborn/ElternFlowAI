@@ -14,6 +14,10 @@ type Tone =
   | "onOrange"
   | "danger"
   | "success"
+  | "allergenContains"
+  | "allergenMaybe"
+  | "allergenTraces"
+  | "allergenCheck"
   | "white";
 
 const toneClass: Record<Tone, string> = {
@@ -28,6 +32,10 @@ const toneClass: Record<Tone, string> = {
   onOrange: "text-on-orange",
   danger: "text-danger",
   success: "text-success",
+  allergenContains: "text-allergen-contains",
+  allergenMaybe: "text-allergen-maybe",
+  allergenTraces: "text-allergen-traces",
+  allergenCheck: "text-allergen-check",
   white: "text-white",
 };
 

@@ -435,6 +435,7 @@
       "allergyTitle": "Allergy notice",
       "allergyUnsafeBody": "“{{recipe}}” contains {{list}}. Plan it anyway?",
       "allergyCautionBody": "“{{recipe}}” may contain {{list}}. Plan it anyway?",
+      "allergyBody": "“{{recipe}}”\n{{levels}}\nPlan it anyway?",
       "allergyUnknownBody": "We couldn't check your family's allergies. Plan it anyway?",
       "allergyConfirm": "Add anyway"
     },
@@ -480,8 +481,16 @@
     "allergen": {
       "contains": "contains {{list}}",
       "maybe": "may contain {{list}}",
-      "unverified": "not checked",
-      "more": "+{{n}}"
+      "traces": "possible traces: {{list}}",
+      "check": "check the recipe: {{list}}",
+      "unverified": "allergens unknown",
+      "more": "+{{n}}",
+      "title": {
+        "contains": "Contains: {{list}}",
+        "maybe": "May contain: {{list}}",
+        "traces": "Possible traces: {{list}}",
+        "check": "Check the recipe: {{list}}"
+      }
     },
     "schedule": {
       "cta": "Add to meal plan",
@@ -499,7 +508,8 @@
       "rowMenu": "Actions for {{day}}",
       "unsafeRecipe": "{{title}} — contains {{list}}",
       "cautionRecipe": "{{title}} — may contain {{list}}",
-      "unverifiedRecipe": "{{title}} — allergens not checked"
+      "recipeWithLevels": "{{title}} — {{levels}}",
+      "unverifiedRecipe": "{{title}} — allergens unknown"
     }
   },
   "hw": {
@@ -685,7 +695,11 @@
       "unsafeBody": "This recipe declares an allergen that occurs in your family.",
       "caution": "May contain {{list}}",
       "cautionBody": "Found in: {{evidence}}",
-      "unverified": "Allergens not checked",
+      "containsBody": "Stated in the recipe",
+      "maybeBody": "Found in: {{evidence}}",
+      "tracesBody": "{{evidence}}",
+      "checkBody": "Often found in: {{evidence}}",
+      "unverified": "Allergens unknown",
       "unverifiedBody": "There's no verified allergen info for this recipe — please check the ingredients yourself."
     },
     "loadError": "The recipe could not be loaded.",
