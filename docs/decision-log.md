@@ -2580,3 +2580,39 @@ Die Prüfung übersah Alltägliches: „Brötchen“, „Mehl“, „Walnüsse�
 - **Fehlalarme in der sicheren Richtung bleiben:** „milchfreie Schokolade, nicht gesüßt“ meldet Milch, „Nudeln, frei von Gluten, Bio“ und „weitgehend glutenfreie Nudeln“ melden Gluten, „Kekse, frei von Nüssen“ meldet Nüsse.
 - **Eine Lücke in der gefährlichen Richtung bleibt**, offen in [TODO.md](./TODO.md): „Käse ohne Milchzucker“ meldet weiterhin keine Milch, weil „ohne“ das Wortende nicht prüft.
 - **„sugar free from milk“ erkennt nur eine feste Wortliste** vor „free“ (`FREE_CLAIM_RE` in [classify.ts](../features/meals/allergens/classify.ts)), denn „pasta free from gluten“ sieht genauso aus und ist eine Entwarnung. Ein Wort, das dort fehlt, räumt das Allergen ab.
+
+## ADR-079 — Allergen-Warnstufen: ein Fund pro Allergen (2026-12-24)
+
+### Status
+
+Accepted. Setzt `feat/allergen-warnstufen` um. Spec: [2026-12-23-allergen-warnstufen-design.md](./superpowers/specs/2026-12-23-allergen-warnstufen-design.md). Ersetzt Decision 3 von [ADR-014](#adr-014--allergen-filter-eu-14-vokabular-vierwertiges-urteil-regelwerk-als-geteiltes-ts-modul-2026-08-14) (vier Zustände pro Rezept) und erweitert die Begriffslisten aus [ADR-078](#adr-078--allergen-wortlisten-aus-wikidata-frei-von--verneint-nach-vorn-2026-12-23).
+
+### Context
+
+Das Urteil galt einmal pro Rezept. Ein deklariertes Allergen verdeckte dadurch alle anderen: Bei deklarierter Milch und Tahini in den Zutaten sah eine Familie mit Milch- und Sesamallergie nur die Milch. Ein vager Zusammenhang („Currypulver“ und Senf) sah aus wie ein klarer Fund („Tahini“ und Sesam), und der Name des Gerichts zählte nicht.
+
+### Decisions
+
+1. **Jedes Allergen der Familie trägt am Rezept genau einen Fund** aus Key, Stufe und Beleg. `judgeRecipe` in [judge.ts](../features/meals/allergens/judge.ts) sammelt ihn aus Deklaration, Zutaten und Gerichtsname; die höchste Stufe gewinnt, bei Gleichstand die zuerst genannte Quelle.
+2. **Vier Stufen in dieser Rangfolge: enthalten, möglicherweise enthalten, Spuren möglich, Rezeptur prüfen.** Spuren stehen vor „Rezeptur prüfen“, weil ein Spurenhinweis eine Angabe ist und ein schwacher Begriff eine Vermutung. „Allergene unbekannt“ erscheint nur ohne Fund, nach den Regeln aus [ADR-061](#adr-061--allergen-urteil-selbstbezeichnungen-und-teilstücke-allergens_classified_at-statt-none-2026-11-26). Ein geprüftes Rezept ohne Fund bleibt ohne Zeichen, die App schreibt nie „sicher“.
+3. **Ausgrauen, Nachfrage und Tausch hängen an einer Frage: Gibt es einen Fund ab „Spuren möglich“?** `needsWarning` beantwortet sie, kein Screen zählt Stufen selbst auf. „Rezeptur prüfen“ allein löst nichts davon aus, ein solches Rezept wird aber auch nicht als Tausch vorgeschlagen.
+4. **Begriffe können schwach sein** (`Term.weak` in [terms.ts](../features/meals/allergens/terms.ts)). Trifft daneben ein starker Begriff desselben Allergens, ist der Fund stark. Schwach wurde nur, was erst ADR-078 ergänzt hatte: Was davor traf, fällt außerhalb eines Spurenhinweises nicht unter „möglicherweise“.
+5. **Gerichtsnamen haben eine eigene Liste** (`AllergenSpec.dish`), die nur für den Titel gilt. „Putenschnitzel“ ist als Zutat rohes Fleisch, als Gericht meist paniert.
+6. **Führt das Rezept Zutaten, ergibt der Name allein höchstens „Rezeptur prüfen“.** Sonst warnte „Spaghetti Bolognese“ mit glutenfreien Spaghetti gerade bei den Rezepten, die für ein Kind mit Zöliakie gemacht sind. Ohne lesbare Zutaten ist der Name die einzige Angabe und zählt voll.
+7. **Ein Spurenhinweis wird am Rohtext erkannt und durch ein Merkwort ersetzt.** Nach der Zerlegung an „und“ verlöre „Spuren von Nüssen und Soja“ das Soja. Ein Leerzeichen statt des Merkworts rückte „Butter (kann Spuren von Nüssen enthalten), Alternative: Öl“ zu „Butter Alternative“ zusammen, und das gälte als verneinte Butter. Meldet nur der unzerschnittene Text ein Allergen, bleibt es ein Fund.
+8. **Orange ist hier Warnfarbe.** Sonst gehört es KI und Sprache. Sven hat die acht Töne in `design-system/` freigegeben; bestehende Werte sind unverändert. Die dunklen Flächen sind deckend, weil die Pille im Dashboard auf einem hellen Verlauf liegt. Jede Stufe steht auch als Wort da.
+
+Begriffe und Einstufung stammen aus der Regelsammlung (Version 0.2.0), die schon ADR-078 nennt. Sie liegt nicht im Repo und ist fachlich nicht geprüft.
+
+### Verworfen
+
+- **Weiter eine Stufe pro Rezept, um zwei ergänzt:** Ein deklariertes Allergen verdeckte weiter die übrigen.
+- **Die Regelsammlung samt Matcher einbauen:** Zusammengesetzte und englische Zutaten außerhalb der Datei fielen durch, und die Regeln für „frei von“ und „nicht“ müssten neu entstehen.
+
+### Consequences
+
+- **Ein Rezept nur mit „Rezeptur prüfen“ wird ohne Nachfrage eingeplant.** „Currypulver“ warnte vorher wie ein klarer Fund und ist jetzt nur noch ein Hinweis.
+- **Ein Gerichtsname aus der Liste löst einen Hinweis aus, auch wenn die Zutaten unauffällig sind.** Ein solches Rezept fällt damit auch als Tausch im Dashboard weg.
+- **Text nach einem Spurenhinweis ohne „enthalten“ zählt bis zur Klammer oder zum Satzende mit:** „Spuren von Senf, Butter“ meldet Milch als Spur. Das ändert nur die Beschriftung, denn Spuren lösen dasselbe aus wie „möglicherweise“.
+- **Neue Milch-Begriffe wie Laktalbumin erreichen auch den Laktose-Hinweis** ([ADR-077](#adr-077--laktose-hinweis-eigenes-urteil-neben-der-allergie-abgeleitet-aus-der-milch-liste-2026-12-23)).
+- **Eine zweite Quelle mit eigener Legende, etwa ein Kita-Speiseplan, kann dieselben Stufen vergeben**, ohne dass Anzeige und Reaktionen sich ändern.
