@@ -103,7 +103,7 @@ function RecipeContent({ recipe }: { recipe: RecipeRow }) {
   const title = localize(recipe.title, i18n.language);
   const description = localize(recipe.description, i18n.language);
 
-  // Derselbe Urteiler wie im Rezept-Browser: er sagt „nicht geprüft", solange
+  // Derselbe Urteiler wie im Rezept-Browser: er sagt „Allergene unbekannt", solange
   // die Familien-Allergien unbekannt sind, statt stillschweigend zu entwarnen.
   const judge = useRecipeJudge();
   const verdict = useMemo<RecipeAllergenVerdict>(() => judge(recipe), [judge, recipe]);

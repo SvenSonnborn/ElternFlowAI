@@ -79,7 +79,7 @@ export function judgeRecipe(
   familyKeys: readonly AllergenKey[],
 ): RecipeAllergenVerdict {
   // Nichts zu prüfen — und ohne diesen Kurzschluss stünde bei jeder Familie
-  // ohne Allergie-Eintrag überall "nicht geprüft".
+  // ohne Allergie-Eintrag überall "Allergene unbekannt".
   if (familyKeys.length === 0) return { status: "safe" };
 
   const relevant = new Set(familyKeys);
@@ -179,7 +179,7 @@ export function familyAllergyKind(sources: readonly AllergySource[]): FamilyAlle
  * Ein leeres `keys` heißt für `judgeRecipe` „diese Familie hat keine Allergien"
  * und ergibt `safe` — bei `loading` und `unknown` wäre das eine Entwarnung, die
  * niemand geben kann. Bei einem Gesundheitsfeature ist das die falsche
- * Richtung: solange wir es nicht wissen, sagen wir „nicht geprüft".
+ * Richtung: solange wir es nicht wissen, sagen wir „Allergene unbekannt".
  *
  * Die Regel steht hier statt in jedem Screen, der urteilt — sonst hätte sie ab
  * dem zweiten Aufrufer zwei Definitionen, die auseinanderlaufen können.

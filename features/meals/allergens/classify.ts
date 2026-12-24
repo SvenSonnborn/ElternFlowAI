@@ -244,11 +244,12 @@ function scanSegment(
   return hits.every((v) => v.weak) ? "weak" : "strong";
 }
 
-// Reicht bis "enthalten", sonst bis zur Klammer, zum Satzende oder vor "Zutaten". Am Rohtext, weil
-// `segments` an "und" trennt und "Spuren von Nüssen und Soja" das Soja verlöre.
-const TRACE_REST = String.raw`(?:(?!\b(?:zutaten|ingredients)\b)[^().;!?\n])*`;
+// Ein Hinweis endet an der Klammer oder am Satzende und vor einer neuen Angabe ("Zutaten",
+// "enthält", "contains"; "enthalten" zählt nicht dazu). "kann …" reicht höchstens bis "enthalten".
+// Am Rohtext, weil `segments` an "und" trennt und "Spuren von Nüssen und Soja" das Soja verlöre.
+const TRACE_CHAR = String.raw`(?:(?!\b(?:zutaten|ingredients|contains|enth(?:ä|a\u0308)lt)\b)[^().;!?\n])`;
 const TRACE_RE = new RegExp(
-  String.raw`\b(?:kann\b[^().;!?\n]*?\benthalten\b|(?:(?:kann\s+)?spuren\s+von|may\s+contain|traces\s+of)\b${TRACE_REST})`,
+  String.raw`\b(?:kann\b${TRACE_CHAR}*?\benthalten\b|(?:(?:kann\s+)?spuren\s+von|may\s+contain|traces\s+of)\b${TRACE_CHAR}*)`,
   "gi",
 );
 
@@ -262,7 +263,7 @@ export const TRACE_MARK = "spurenmarke";
 /**
  * Die Keys eines Texts mit ihrer Stufe, in der Reihenfolge von `FOLDED_SPECS`.
  *
- * Ein Fund in einem Spurenhinweis (`TRACE_RE`) ist `traces`, auch wenn der
+ * Ein Fund in einem Spurenhinweis (`TRACE_RE`, endet vor einer neuen Angabe) ist `traces`, auch wenn der
  * Begriff schwach ist. Im übrigen Text ist ein starker Fund `maybe`, ein nur
  * schwacher `check`. Pro Key gewinnt die höhere Stufe. Findet keiner von beiden
  * den Key, der unzerschnittene Text aber schon, bleibt er: Was ohne die Trennung
@@ -275,7 +276,8 @@ export function scanLevels(text: string, scope: Scope): ReadonlyMap<AllergenKey,
   const revoked = isRevoked(text);
   const hints = (text.match(TRACE_RE) ?? []).flatMap(segments);
   const rest = segments(text.replace(TRACE_RE, ` ${TRACE_MARK} `));
-  const whole = segments(text);
+  // Nur mit Hinweis weicht `rest` vom ganzen Text ab.
+  const whole = hints.length > 0 ? segments(text) : [];
   const out = new Map<AllergenKey, ScanLevel>();
 
   for (const spec of FOLDED_SPECS) {

@@ -660,6 +660,8 @@ export const ALLERGEN_SPECS: readonly AllergenSpec[] = [
       "puteneinlage",
       "gänseeintopf",
       "breimasse",
+      "reisnudel",
+      "glasnudel",
       "salbeipulver",
       "breipulver",
       "kuchengewürz",
@@ -1116,6 +1118,7 @@ export const ALLERGEN_SPECS: readonly AllergenSpec[] = [
       "reibekuchen",
       // Puddingpulver ist meist reine Stärke.
       "puddingpulver",
+      "apfelpüree",
     ],
   },
   {
@@ -1519,6 +1522,13 @@ export const ALLERGEN_SPECS: readonly AllergenSpec[] = [
       "mohn schnecken",
       "rosinen schnecken",
       "pizza schnecken",
+      "zimt schnecke",
+      "nuss schnecke",
+      "mohn schnecke",
+      "rosinen schnecke",
+      "pizza schnecke",
+      "hefe schnecke",
+      "hefe schnecken",
     ],
   },
 ];

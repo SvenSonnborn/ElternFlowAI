@@ -45,7 +45,7 @@ export function RecipeBrowser({ onPick, pickDisabled = false }: RecipeBrowserPro
   const [search, setSearch] = useState("");
 
   // Der Urteiler kennt den Zustand der Familien-Allergien (laden, unbekannt)
-  // und sagt "nicht geprüft", solange sie nicht bekannt sind — die Regel liegt in `judgeWithAllergyState`.
+  // und sagt "Allergene unbekannt", solange sie nicht bekannt sind — die Regel liegt in `judgeWithAllergyState`.
   const judge = useRecipeJudge();
   const { data, isLoading, error } = useRecipes({ search });
 
