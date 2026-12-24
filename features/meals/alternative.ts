@@ -33,8 +33,8 @@ function hash(value: string): number {
  * Ein Ausweichgericht für eine Familie, deren geplante Mahlzeit ein Allergen
  * trifft.
  *
- * Der Filter ist `isRecipeSafeForFamily` und nicht etwa „alles außer unsafe":
- * `caution` und `unverified` sind keine Entwarnung (ADR-014), und ein Vorschlag
+ * Der Filter ist `isRecipeSafeForFamily` und nicht etwa „alles ohne Warnung":
+ * ein `check`-Fund und `unverified` sind keine Entwarnung (ADR-014), und ein Vorschlag
  * ist genau das — wer wegen eines Treffers ausweicht, darf nicht auf einem
  * ungeprüften Rezept landen. Damit bleibt die Regel aus `patterns/meals.md`
  * („Never propose a meal containing an active allergy") an ihrer einen Stelle.

@@ -1,4 +1,5 @@
 export { AllergenBadge } from "./AllergenBadge";
+export { allergenTone, levelTitles } from "./allergenLevels";
 export { ChildAvatar } from "./ChildAvatar";
 export {
   confirmDestructive,

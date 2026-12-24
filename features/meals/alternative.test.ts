@@ -16,6 +16,7 @@ function ing(de: string): Ingredient {
 function recipe(id: string, declared: string[], at: string | null, ingredients: string[]) {
   return {
     id,
+    title: { de: "Kürbissuppe" },
     contains_allergens: declared,
     allergens_classified_at: at,
     ingredients: ingredients.map(ing),
@@ -29,10 +30,10 @@ const SAFE_A = recipe("a", [], AT, ["Reis", "Karotte"]);
 const SAFE_B = recipe("b", [], AT, ["Kartoffel", "Lauch"]);
 const SAFE_C = recipe("c", [], AT, ["Polenta", "Zucchini"]);
 
-/** Deklariert Milch — für eine Milch-Familie `unsafe`. */
+/** Deklariert Milch — für eine Milch-Familie `contains`. */
 const UNSAFE = recipe("u", ["milk"], AT, ["Sahne", "Nudeln"]);
 
-/** Zutat trifft, Deklaration nicht — `caution`. */
+/** Zutat trifft, Deklaration nicht — `maybe`. */
 const CAUTION = recipe("k", [], AT, ["Butter", "Nudeln"]);
 
 /** Ungeprüft (kein Zeitstempel) ohne Zutatentreffer — `unverified`, keine Entwarnung. */
@@ -51,6 +52,11 @@ describe("pickAlternative", () => {
     // Allergen-Treffer anzubieten wäre eine Entwarnung ohne Deckung.
     const pool = [UNSAFE, CAUTION, UNVERIFIED, SAFE_A];
     expect(pickAlternative(pool, MILK, { seed: "2026-08-25-dinner" })).toBe(SAFE_A);
+  });
+
+  test("ein Rezept nur mit check ist kein Tausch, auch wenn es geprüft ist", () => {
+    const curry = recipe("s", [], AT, ["Currypulver"]);
+    expect(pickAlternative([curry], ["mustard"], { seed: "s" })).toBeNull();
   });
 
   test("bietet nicht das Rezept an, das ohnehin schon geplant ist", () => {

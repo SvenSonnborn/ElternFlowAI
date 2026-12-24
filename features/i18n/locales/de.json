@@ -433,8 +433,6 @@
       "replaceConfirm": "Ja, ersetzen",
       "replaceCancel": "Nein",
       "allergyTitle": "Allergie-Hinweis",
-      "allergyUnsafeBody": "„{{recipe}}“ enthält {{list}}. Trotzdem einplanen?",
-      "allergyCautionBody": "„{{recipe}}“ enthält möglicherweise {{list}}. Trotzdem einplanen?",
       "allergyBody": "„{{recipe}}“\n{{levels}}\nTrotzdem einplanen?",
       "allergyUnknownBody": "Die Allergien eurer Familie konnten nicht geprüft werden. Trotzdem einplanen?",
       "allergyConfirm": "Trotzdem hinzufügen"
@@ -506,8 +504,6 @@
     "a11y": {
       "planDay": "{{slot}} am {{day}} planen",
       "rowMenu": "Aktionen für {{day}}",
-      "unsafeRecipe": "{{title}} — enthält {{list}}",
-      "cautionRecipe": "{{title}} — enthält möglicherweise {{list}}",
       "recipeWithLevels": "{{title}} — {{levels}}",
       "unverifiedRecipe": "{{title}} — Allergene unbekannt"
     }
@@ -691,10 +687,6 @@
       "nutrition": "Nährwerte haben wir für dieses Rezept noch nicht."
     },
     "allergy": {
-      "unsafe": "Enthält {{list}}",
-      "unsafeBody": "Das Rezept deklariert ein Allergen, das in eurer Familie vorkommt.",
-      "caution": "Enthält möglicherweise {{list}}",
-      "cautionBody": "Gefunden in: {{evidence}}",
       "containsBody": "Im Rezept angegeben",
       "maybeBody": "Gefunden in: {{evidence}}",
       "tracesBody": "{{evidence}}",
