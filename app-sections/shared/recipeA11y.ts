@@ -28,6 +28,9 @@ export function recipeA11yLabel(
   if (verdict.status === "unverified") return t("meals.a11y.unverifiedRecipe", { title });
 
   // Jede Stufe mit allen ihren Allergenen: ein vorgelesenes „+3“ hülfe niemandem.
-  const levels = levelTitles(t, verdict.findings).join(". ");
+  const levels = [
+    ...levelTitles(t, verdict.findings),
+    ...(verdict.alsoUnverified ? [t("meals.allergen.unverified")] : []),
+  ].join(". ");
   return t("meals.a11y.recipeWithLevels", { title, levels });
 }

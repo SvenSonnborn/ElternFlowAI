@@ -108,6 +108,7 @@ describe("ein Fund pro Allergen", () => {
     expect(judgeRecipe(r, ["milk"])).toEqual({
       status: "found",
       findings: [{ key: "milk", level: "contains", evidence: "milk" }],
+      alsoUnverified: false,
     });
   });
 
@@ -116,7 +117,21 @@ describe("ein Fund pro Allergen", () => {
     expect(judgeRecipe(r, ["mustard"])).toEqual({
       status: "found",
       findings: [{ key: "mustard", level: "check", evidence: "Currypulver" }],
+      alsoUnverified: true,
     });
+  });
+
+  test("nur Prüfhinweise: ein ungeprüftes Rezept bleibt als solches erkennbar", () => {
+    const also = (over: Partial<JudgeableRecipe>) => {
+      const v = judgeRecipe(recipe({ title: { de: "Nudelpfanne" }, ...over }), ["eggs", "peanuts"]);
+      return v.status === "found" ? v.alsoUnverified : v.status;
+    };
+    expect(also({})).toBe(true);
+    expect(also({ allergens_classified_at: AT })).toBe(false);
+    // Ein unbekannter Code könnte das andere Allergen meinen, auch mit Zeitstempel.
+    expect(also({ allergens_classified_at: AT, contains_allergens: ["sesam_de"] })).toBe(true);
+    // Ab „Spuren möglich“ warnt das Rezept schon selbst.
+    expect(also({ ingredients: [ing("Reis (kann Spuren von Erdnüssen enthalten)")] })).toBe(false);
   });
 
   test("sortiert nach Stufe, dann in der Reihenfolge der Keys", () => {
@@ -156,6 +171,7 @@ describe("judgeRecipe", () => {
     expect(judgeRecipe(CARBONARA, ["eggs"])).toEqual({
       status: "found",
       findings: [{ key: "eggs", level: "contains", evidence: "egg" }],
+      alsoUnverified: false,
     });
   });
 
@@ -169,6 +185,7 @@ describe("judgeRecipe", () => {
     expect(judgeRecipe(UNDECLARED_CARBONARA, ["eggs"])).toEqual({
       status: "found",
       findings: [{ key: "eggs", level: "maybe", evidence: "Eigelb" }],
+      alsoUnverified: false,
     });
   });
 

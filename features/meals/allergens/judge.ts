@@ -15,12 +15,19 @@ export interface AllergenFinding {
 
 /**
  * `found` führt nie eine leere Liste; sortiert nach Stufe, darin in der
- * Reihenfolge von `ALLERGEN_KEYS`.
+ * Reihenfolge von `ALLERGEN_KEYS`. `alsoUnverified`: Alle Funde sind nur `check`
+ * und das Rezept ist ungeprüft. Dann steht „Allergene unbekannt" daneben, sonst
+ * läse sich „Rezeptur prüfen: Ei" so, als wären die übrigen Allergien geklärt.
+ * Ab „Spuren möglich" warnt das Rezept schon selbst.
  */
 export type RecipeAllergenVerdict =
   | { readonly status: "safe" }
   | { readonly status: "unverified" }
-  | { readonly status: "found"; readonly findings: readonly AllergenFinding[] };
+  | {
+      readonly status: "found";
+      readonly findings: readonly AllergenFinding[];
+      readonly alsoUnverified: boolean;
+    };
 
 /**
  * Wiegt der Fund schwer genug für eine Warnung? `check` ist nur ein Hinweis zum
@@ -112,14 +119,6 @@ export function judgeRecipe(
     add(hasReadableIngredient ? { ...match, level: "check" } : match);
   }
 
-  if (strongest.size > 0) {
-    const inKeyOrder = ALLERGEN_KEYS.flatMap((key) => strongest.get(key) ?? []);
-    return {
-      status: "found",
-      findings: groupByLevel(inKeyOrder).flatMap((group) => group.findings),
-    };
-  }
-
   // Die Heuristik kann Anwesenheit belegen, nie Abwesenheit. `safe` braucht
   // deshalb den Zeitstempel einer Klassifizierung — ein leeres Array allein
   // heißt nur „nichts deklariert" — und eine Deklaration, die wir ganz
@@ -127,9 +126,18 @@ export function judgeRecipe(
   // `typeof` statt `!== null`: ein Objekt aus einer Datenbank ohne die Spalte
   // trägt `undefined`, und das muss geschlossen scheitern (unverified), nie
   // offen (safe).
-  return typeof recipe.allergens_classified_at === "string" && !hasUnknownCode
-    ? { status: "safe" }
-    : { status: "unverified" };
+  const verified = typeof recipe.allergens_classified_at === "string" && !hasUnknownCode;
+
+  if (strongest.size > 0) {
+    const inKeyOrder = ALLERGEN_KEYS.flatMap((key) => strongest.get(key) ?? []);
+    return {
+      status: "found",
+      findings: groupByLevel(inKeyOrder).flatMap((group) => group.findings),
+      alsoUnverified: !verified && !inKeyOrder.some(isWarningFinding),
+    };
+  }
+
+  return { status: verified ? "safe" : "unverified" };
 }
 
 /**

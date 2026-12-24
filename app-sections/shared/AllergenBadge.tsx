@@ -13,8 +13,10 @@ interface AllergenBadgeProps {
 }
 
 /**
- * Übersetzt ein Urteil in genau eine Pille: die höchste Stufe mit ihren ersten
- * Allergenen, „+n“ zählt alle übrigen Funde, auch die niedrigerer Stufen.
+ * Übersetzt ein Urteil in eine Pille: die höchste Stufe mit ihren ersten
+ * Allergenen, „+n“ zählt alle übrigen Funde, auch die niedrigerer Stufen. Eine
+ * zweite sagt neben reinen Prüfhinweisen, dass das Rezept ungeprüft ist
+ * (`alsoUnverified`). Beide ohne eigenen Rahmen: Der umgebende Container ordnet sie an.
  *
  * Liegt in `shared/`, weil ihn drei Oberflächen zeigen — Wochenraster,
  * Rezept-Browser und der Meal-Hero des Dashboards.
@@ -24,9 +26,8 @@ export function AllergenBadge({ verdict }: AllergenBadgeProps) {
 
   if (verdict.status === "safe") return null;
 
-  if (verdict.status === "unverified") {
-    return <Pill label={t("meals.allergen.unverified")} tone="ink" />;
-  }
+  const unverifiedPill = <Pill label={t("meals.allergen.unverified")} tone="ink" />;
+  if (verdict.status === "unverified") return unverifiedPill;
 
   // `found` führt nie eine leere Liste, und der erste Fund trägt die höchste Stufe.
   const { level } = verdict.findings[0]!;
@@ -37,5 +38,10 @@ export function AllergenBadge({ verdict }: AllergenBadgeProps) {
     shown.map((finding) => t(`onb.s4.allergies.${finding.key}`)).join(", ") +
     (rest > 0 ? ` ${t("meals.allergen.more", { n: rest })}` : "");
 
-  return <Pill label={t(`meals.allergen.${level}`, { list })} tone={allergenTone[level]} />;
+  return (
+    <>
+      <Pill label={t(`meals.allergen.${level}`, { list })} tone={allergenTone[level]} />
+      {verdict.alsoUnverified ? unverifiedPill : null}
+    </>
+  );
 }

@@ -32,6 +32,7 @@ describe("AllergyNotice", () => {
         },
         { key: "mustard", level: "check", evidence: "Currypulver" },
       ],
+      alsoUnverified: false,
     });
     expect(announcements()).toEqual([
       "Enthalten: Milch. Im Rezept angegeben",
@@ -50,6 +51,7 @@ describe("AllergyNotice", () => {
         { key: "milk", level: "maybe", evidence: "Weizenmilch" },
         { key: "sesame", level: "maybe", evidence: "Tahini" },
       ],
+      alsoUnverified: false,
     });
     expect(announcements()).toEqual([
       "Möglicherweise enthalten: Gluten, Milch, Sesam. Gefunden in: Weizenmilch, Tahini",
@@ -60,6 +62,18 @@ describe("AllergyNotice", () => {
     await render({ status: "unverified" });
     expect(screen.getByText("Allergene unbekannt")).toBeTruthy();
     expect(announcements()).toHaveLength(1);
+  });
+
+  it("setzt unter einen Prüfhinweis die Karte für das ungeprüfte Rezept", async () => {
+    await render({
+      status: "found",
+      findings: [{ key: "eggs", level: "check", evidence: "Nudelpfanne" }],
+      alsoUnverified: true,
+    });
+    expect(announcements()).toEqual([
+      "Rezeptur prüfen: Eier. Oft enthalten in: Nudelpfanne",
+      "Allergene unbekannt. Für dieses Rezept liegt keine geprüfte Angabe vor — schau die Zutaten bitte selbst durch.",
+    ]);
   });
 
   it("rendert bei safe nichts, auch keinen leeren Rahmen", async () => {
