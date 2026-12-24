@@ -346,14 +346,14 @@ describe("judgeWithAllergyState", () => {
     });
   });
 
-  test("loading sagt 'nicht geprüft' statt 'safe'", () => {
+  test("loading sagt 'Allergene unbekannt' statt 'safe'", () => {
     expect(judgeWithAllergyState(CARBONARA, { kind: "loading" })).toEqual({ status: "unverified" });
     expect(judgeWithAllergyState(DECLARED_CLEAN, { kind: "loading" })).toEqual({
       status: "unverified",
     });
   });
 
-  test("unknown sagt 'nicht geprüft' statt 'safe'", () => {
+  test("unknown sagt 'Allergene unbekannt' statt 'safe'", () => {
     expect(judgeWithAllergyState(DECLARED_CLEAN, { kind: "unknown" })).toEqual({
       status: "unverified",
     });

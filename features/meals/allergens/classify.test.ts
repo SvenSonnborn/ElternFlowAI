@@ -650,6 +650,39 @@ test.each(["Puteneintopf", "Puteneinlage", "Gänseeintopf", "Breimasse"])(
   (text) => expect(scanText(text)).not.toContain("eggs"),
 );
 
+describe("scanLevels: Ende des Spurenhinweises", () => {
+  test.each([
+    ["Kekse, may contain nuts, contains egg", { eggs: "maybe", nuts: "traces", gluten: "maybe" }],
+    [
+      "Müsli, Spuren von Nüssen möglich, enthält Sesam",
+      { sesame: "maybe", nuts: "traces", gluten: "maybe" },
+    ],
+    [
+      "Dark chocolate, may contain traces of nuts, contains milk and soy",
+      { milk: "maybe", soy: "maybe", nuts: "traces" },
+    ],
+    [
+      "Kann Spuren von Soja aufweisen, Zutaten: Butter, Sesam enthalten",
+      { milk: "maybe", sesame: "maybe", soy: "traces" },
+    ],
+    ["Spuren von Soja, enthält Butter", { milk: "maybe", soy: "traces" }],
+    ["Spuren von Soja und Nüssen", { soy: "traces", nuts: "traces" }],
+    ["Spuren von Curry", { mustard: "traces" }],
+  ])("%s", (text, expected) => expect(levels(text)).toEqual(expected));
+});
+
+test.each(["Zimt-Schnecke", "Hefe-Schnecke", "Hefe-Schnecken"])("%s meldet kein molluscs", (text) =>
+  expect(scanText(text)).not.toContain("molluscs"),
+);
+
+test.each([
+  ["Reisnudeln", "eggs"],
+  ["Glasnudelsalat", "eggs"],
+  ["Apfelpüree", "milk"],
+] as const)("Titel %s meldet kein %s", (title, key) =>
+  expect(scanTitle({ de: title }).map((match) => match.key)).not.toContain(key),
+);
+
 describe("scanLevels: Gerichtsname", () => {
   test.each([
     ["Putenschnitzel", { gluten: "check", eggs: "check" }],
