@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import type { Ingredient } from "../types";
 import type { AllergenKey } from "./keys";
 
-import { scanIngredients, scanLevels, scanText, scanTitle } from "./classify";
+import { scanIngredients, scanLevels, scanText, scanTitle, TRACE_MARK } from "./classify";
 import { ALLERGEN_KEYS } from "./keys";
 import { ALLERGEN_SPECS, FOLDED_SPECS, keysForDeclaredCode } from "./terms";
 
@@ -622,6 +622,33 @@ describe("scanLevels: Spuren", () => {
     ["Spuren von Soja, Zutaten: Erdnüsse", { soy: "traces", peanuts: "maybe" }],
   ])("%s", (text, expected) => expect(levels(text)).toEqual(expected));
 });
+
+// Der herausgeschnittene Spurenhinweis darf keinen Treffer außerhalb aufheben.
+describe("scanLevels: Text um den Spurenhinweis", () => {
+  test.each([
+    [
+      "Butter (kann Spuren von Nüssen enthalten), Alternative: Öl",
+      { milk: "maybe", nuts: "traces" },
+    ],
+    ["Eier (kann Spuren von Soja enthalten), Ersatz: Apfelmus", { eggs: "maybe", soy: "traces" }],
+    ["Butter (kann Spuren von Milch enthalten), Alternative: Öl", { milk: "maybe" }],
+    ["frei von Milch. Kann Spuren von Nüssen enthalten", { milk: "maybe", nuts: "traces" }],
+    [
+      "Nudeln (kann Spuren von Soja und Nüssen enthalten), glutenfrei",
+      { gluten: "maybe", soy: "traces", nuts: "traces" },
+    ],
+  ])("%s", (text, expected) => expect(levels(text)).toEqual(expected));
+
+  test("das Merkwort selbst trifft nichts", () => {
+    expect(levels(TRACE_MARK)).toEqual({});
+    expect(levels(TRACE_MARK, "dish")).toEqual({});
+  });
+});
+
+test.each(["Puteneintopf", "Puteneinlage", "Gänseeintopf", "Breimasse"])(
+  "%s meldet kein eggs",
+  (text) => expect(scanText(text)).not.toContain("eggs"),
+);
 
 describe("scanLevels: Gerichtsname", () => {
   test.each([
