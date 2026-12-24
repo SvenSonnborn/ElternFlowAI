@@ -34,6 +34,7 @@ import {
   useRecipeJudge,
   useReplaceMeal,
   useTodaysMeal,
+  needsWarning,
 } from "@/features/meals";
 import { getSampleFamilyName } from "@/features/sample-data";
 import { useToday } from "@/features/shared";
@@ -92,7 +93,7 @@ export function DashboardScreen() {
   // Der Rezept-Pool wird nur geladen, wenn es tatsächlich etwas auszuweichen
   // gibt; der Seed hält den Vorschlag für die Dauer der Mahlzeit fest.
   const alternative = useMealAlternative({
-    enabled: mealVerdict?.status === "unsafe" || mealVerdict?.status === "caution",
+    enabled: mealVerdict !== null && needsWarning(mealVerdict),
     excludeId: mealRecipe?.id,
     seed: `${todayKey}-${slot}`,
   });

@@ -9,8 +9,8 @@ import { useFamilyAllergies } from "./useFamilyAllergies";
 
 interface UseMealAlternativeParams {
   /**
-   * Nur `true`, wenn es tatsächlich etwas auszuweichen gibt — die geplante
-   * Mahlzeit also `unsafe` oder `caution` ist. Ohne dieses Tor lüde jedes
+   * Nur `true`, wenn es tatsächlich etwas auszuweichen gibt — `needsWarning`
+   * also für die geplante Mahlzeit gilt. Ohne dieses Tor lüde jedes
    * Dashboard beim Start den Rezept-Pool, um ihn nie zu benutzen.
    */
   enabled: boolean;

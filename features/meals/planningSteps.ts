@@ -1,14 +1,14 @@
-import type { AllergenKey, FamilyAllergyState, JudgeableRecipe } from "./allergens";
+import type { AllergenFinding, FamilyAllergyState, JudgeableRecipe } from "./allergens";
 import type { MealPlanEntryWithRecipe } from "./types";
 
 // Relativ aus dem Blatt-Modul, nicht aus dem Barrel: `runPlanning` ist
 // bun-getestet, und der Barrel zieht `@/features/auth` und nativewind herein.
-import { judgeRecipe } from "./allergens";
+import { isWarningFinding, judgeRecipe } from "./allergens";
 
 /** Ergebnis der Allergie-Prüfung für genau ein Rezept und die ganze Familie. */
 export type AllergyCheck =
   | { kind: "ok" }
-  | { kind: "hits"; status: "unsafe" | "caution"; keys: AllergenKey[] }
+  | { kind: "hits"; findings: AllergenFinding[] }
   | { kind: "unknown" }
   | { kind: "loading" };
 
@@ -20,25 +20,20 @@ export type AllergyCheck =
  * unbekannte Allergien (Fehler, offline, nie geladen) fragen nach („konnten
  * nicht geprüft werden"). `unverified` aus
  * `judgeRecipe` ist dagegen **kein** Hinweis — die Heuristik kann Abwesenheit
- * nie belegen, und ein Dialog bei jedem Rezept ohne Deklaration wäre Lärm.
+ * nie belegen, und ein Dialog bei jedem Rezept ohne Deklaration wäre Lärm. Ein
+ * `check`-Fund fragt aus demselben Grund nicht nach.
  */
 export function allergyCheck(recipe: JudgeableRecipe, allergies: FamilyAllergyState): AllergyCheck {
   if (allergies.kind !== "known") return { kind: allergies.kind };
 
   const verdict = judgeRecipe(recipe, allergies.keys);
-  if (verdict.status === "unsafe" || verdict.status === "caution") {
-    return {
-      kind: "hits",
-      status: verdict.status,
-      keys: [...new Set(verdict.hits.map((hit) => hit.key))],
-    };
-  }
-  return { kind: "ok" };
+  const findings = verdict.status === "found" ? verdict.findings.filter(isWarningFinding) : [];
+  return findings.length > 0 ? { kind: "hits", findings } : { kind: "ok" };
 }
 
 /** Eine Rückfrage an den Nutzer, bevor geschrieben wird. */
 export type PlanningStep =
-  | { kind: "confirmAllergy"; status: "unsafe" | "caution"; keys: AllergenKey[] }
+  | { kind: "confirmAllergy"; findings: AllergenFinding[] }
   | { kind: "confirmAllergyUnknown" }
   | { kind: "confirmReplace"; current: MealPlanEntryWithRecipe };
 
@@ -56,7 +51,7 @@ export function planningSteps(input: {
   const steps: PlanningStep[] = [];
   const { allergy } = input;
   if (allergy.kind === "hits") {
-    steps.push({ kind: "confirmAllergy", status: allergy.status, keys: allergy.keys });
+    steps.push({ kind: "confirmAllergy", findings: allergy.findings });
   } else if (allergy.kind === "unknown") {
     steps.push({ kind: "confirmAllergyUnknown" });
   }

@@ -10,12 +10,14 @@ export {
 export { fold } from "./fold";
 export {
   familyAllergyKind,
+  groupByLevel,
   isRecipeSafeForFamily,
+  isWarningFinding,
   judgeRecipe,
   judgeWithAllergyState,
   matchedAllergens,
-  type AllergenHit,
-  type AllergenSource,
+  needsWarning,
+  type AllergenFinding,
   type AllergySource,
   type FamilyAllergyState,
   type JudgeableRecipe,

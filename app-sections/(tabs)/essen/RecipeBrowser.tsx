@@ -10,6 +10,7 @@ import {
   localize,
   useRecipeJudge,
   useRecipes,
+  needsWarning,
   type RecipeAllergenVerdict,
   type RecipeRow,
 } from "@/features/meals";
@@ -121,9 +122,9 @@ function RecipeRowItem({
   const { t } = useTranslation();
   const { theme } = useTheme();
 
-  // Blass bei Allergie-Treffer (ADR-014) und, im Auswahlmodus, solange die
+  // Blass ab „Spuren möglich“ (ADR-014) und, im Auswahlmodus, solange die
   // Auswahl gesperrt ist.
-  const dimmed = disabled || verdict.status === "unsafe" || verdict.status === "caution";
+  const dimmed = disabled || needsWarning(verdict);
 
   const a11yLabel = useMemo(() => recipeA11yLabel(t, title, verdict), [t, title, verdict]);
 

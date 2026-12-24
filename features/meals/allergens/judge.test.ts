@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import type { Ingredient } from "../types";
+import type { AllergenKey } from "./keys";
 
 import {
   familyAllergyKind,
@@ -8,8 +9,11 @@ import {
   judgeRecipe,
   judgeWithAllergyState,
   matchedAllergens,
+  needsWarning,
   type AllergySource,
+  type JudgeableRecipe,
 } from "./judge";
+import { ALLERGEN_KEYS } from "./keys";
 
 function ing(de: string): Ingredient {
   return { amount: null, unit: null, name: { de } };
@@ -17,29 +21,129 @@ function ing(de: string): Ingredient {
 
 const AT = "2026-08-14T08:40:06Z";
 
+/** Ein Name, der selbst keinen Begriff trifft. */
+const title = { de: "Kürbissuppe" };
+
 const CARBONARA = {
+  title,
   contains_allergens: ["egg", "milk", "wheat"],
   allergens_classified_at: AT,
   ingredients: [ing("Spaghetti"), ing("Eigelb"), ing("Pecorino")],
 };
 
 const UNDECLARED_CARBONARA = {
+  title,
   contains_allergens: [],
   allergens_classified_at: null,
   ingredients: [ing("Spaghetti"), ing("Eigelb"), ing("Pecorino")],
 };
 
 const DECLARED_CLEAN = {
+  title,
   contains_allergens: ["gluten"],
   allergens_classified_at: AT,
   ingredients: [ing("Reis"), ing("Karotte")],
 };
 
 const NOTHING_KNOWN = {
+  title,
   contains_allergens: [],
   allergens_classified_at: null,
   ingredients: [ing("Karotte"), ing("Salz")],
 };
+
+const recipe = (over: Partial<JudgeableRecipe>): JudgeableRecipe => ({
+  title,
+  contains_allergens: [],
+  allergens_classified_at: null,
+  ingredients: [ing("Kürbis")],
+  ...over,
+});
+const found = (r: JudgeableRecipe, keys: AllergenKey[]) => {
+  const verdict = judgeRecipe(r, keys);
+  return verdict.status === "found"
+    ? verdict.findings.map((f) => `${f.key}:${f.level}`)
+    : verdict.status;
+};
+
+describe("ein Fund pro Allergen", () => {
+  test("ein deklariertes Allergen verdeckt die anderen nicht", () => {
+    const r = recipe({
+      contains_allergens: ["milk"],
+      ingredients: [ing("Milch"), ing("Tahini")],
+    });
+    expect(found(r, ["sesame", "milk"])).toEqual(["milk:contains", "sesame:maybe"]);
+  });
+
+  test("Zutaten vorhanden: der Name allein ergibt höchstens check", () => {
+    const r = recipe({
+      title: { de: "Spaghetti Bolognese" },
+      ingredients: [ing("glutenfreie Spaghetti")],
+    });
+    expect(found(r, ["gluten"])).toEqual(["gluten:check"]);
+  });
+
+  test("eine nur englisch benannte Zutat ist lesbar", () => {
+    const r = recipe({
+      title: { de: "Spaghetti Bolognese" },
+      ingredients: [{ amount: null, unit: null, name: { de: "", en: "carrot" } }],
+    });
+    expect(found(r, ["gluten"])).toEqual(["gluten:check"]);
+  });
+
+  test.each([[[]], [[ing("")]], [[ing("  ")]]])(
+    "ohne lesbare Zutaten zählt der Name voll",
+    (ingredients) => {
+      const r = recipe({ title: { de: "Spaghetti Bolognese" }, ingredients });
+      expect(found(r, ["gluten", "celery"])).toEqual(["gluten:maybe", "celery:check"]);
+    },
+  );
+
+  test("deklariert, Zutat und Name: ein Fund mit der höchsten Stufe", () => {
+    const r = recipe({
+      title: { de: "Milchreis" },
+      contains_allergens: ["milk"],
+      ingredients: [ing("Milch")],
+    });
+    expect(judgeRecipe(r, ["milk"])).toEqual({
+      status: "found",
+      findings: [{ key: "milk", level: "contains", evidence: "milk" }],
+    });
+  });
+
+  test("gleiche Stufe aus Zutat und Name: die Zutat ist der Beleg", () => {
+    const r = recipe({ title: { de: "Currysuppe" }, ingredients: [ing("Currypulver")] });
+    expect(judgeRecipe(r, ["mustard"])).toEqual({
+      status: "found",
+      findings: [{ key: "mustard", level: "check", evidence: "Currypulver" }],
+    });
+  });
+
+  test("sortiert nach Stufe, dann in der Reihenfolge der Keys", () => {
+    const r = recipe({
+      contains_allergens: ["milk"],
+      ingredients: [
+        ing("Currypulver"),
+        ing("Tahini"),
+        ing("Eigelb"),
+        ing("Reis (kann Spuren von Soja enthalten)"),
+      ],
+    });
+    expect(found(r, ["mustard", "sesame", "soy", "milk", "eggs"])).toEqual([
+      "milk:contains",
+      ...ALLERGEN_KEYS.filter((k) => k === "eggs" || k === "sesame").map((k) => `${k}:maybe`),
+      "soy:traces",
+      "mustard:check",
+    ]);
+  });
+
+  test("needsWarning ab Spuren, nicht bei check", () => {
+    const v = (text: string) => judgeRecipe(recipe({ ingredients: [ing(text)] }), ["mustard"]);
+    expect(needsWarning(v("Reis (kann Spuren von Senf enthalten)"))).toBe(true);
+    expect(needsWarning(v("Currypulver"))).toBe(false);
+    expect(needsWarning(v("Reis"))).toBe(false);
+  });
+});
 
 describe("judgeRecipe", () => {
   test("Familie ohne Allergien bekommt immer safe", () => {
@@ -48,29 +152,28 @@ describe("judgeRecipe", () => {
     expect(judgeRecipe(CARBONARA, [])).toEqual({ status: "safe" });
   });
 
-  test("deklarierter Treffer ergibt unsafe", () => {
-    const verdict = judgeRecipe(CARBONARA, ["eggs"]);
-    expect(verdict.status).toBe("unsafe");
-    if (verdict.status !== "unsafe") throw new Error("unreachable");
-    expect(verdict.hits[0]).toMatchObject({ key: "eggs", source: "declared" });
+  test("deklarierter Treffer ergibt contains", () => {
+    expect(judgeRecipe(CARBONARA, ["eggs"])).toEqual({
+      status: "found",
+      findings: [{ key: "eggs", level: "contains", evidence: "egg" }],
+    });
   });
 
   test("Rezept-Code wird auf den Familien-Key gemappt", () => {
     // `egg` ≠ `eggs`, `wheat` ≠ `gluten` — ohne Mapping schlüge der Filter
     // still fehl und ein eiallergisches Kind bekäme Ei-Rezepte.
-    expect(judgeRecipe(CARBONARA, ["gluten"]).status).toBe("unsafe");
+    expect(found(CARBONARA, ["gluten"])).toEqual(["gluten:contains"]);
   });
 
-  test("nur heuristischer Treffer ergibt caution", () => {
-    const verdict = judgeRecipe(UNDECLARED_CARBONARA, ["eggs"]);
-    expect(verdict.status).toBe("caution");
-    if (verdict.status !== "caution") throw new Error("unreachable");
-    expect(verdict.hits[0]).toMatchObject({ key: "eggs", source: "ingredient" });
-    expect(verdict.hits[0]?.evidence).toBe("Eigelb");
+  test("nur heuristischer Treffer ergibt maybe mit der Zutat als Beleg", () => {
+    expect(judgeRecipe(UNDECLARED_CARBONARA, ["eggs"])).toEqual({
+      status: "found",
+      findings: [{ key: "eggs", level: "maybe", evidence: "Eigelb" }],
+    });
   });
 
   test("deklarierter Treffer schlägt heuristischen", () => {
-    expect(judgeRecipe(CARBONARA, ["eggs", "milk"]).status).toBe("unsafe");
+    expect(found(CARBONARA, ["eggs", "milk"])).toEqual(["eggs:contains", "milk:contains"]);
   });
 
   test("kein Treffer bei klassifiziertem Rezept ergibt safe", () => {
@@ -89,7 +192,7 @@ describe("judgeRecipe", () => {
     // Negative, gegen den dieses Modul überhaupt gebaut ist.
     expect(
       judgeRecipe(
-        { contains_allergens: ["sesam_de"], allergens_classified_at: AT, ingredients: [] },
+        { title, contains_allergens: ["sesam_de"], allergens_classified_at: AT, ingredients: [] },
         ["sesame"],
       ),
     ).toEqual({ status: "unverified" });
@@ -98,7 +201,12 @@ describe("judgeRecipe", () => {
   test("ein unbekannter Code neben einem bekannten verhindert safe ebenfalls", () => {
     expect(
       judgeRecipe(
-        { contains_allergens: ["wheat", "sesam_de"], allergens_classified_at: AT, ingredients: [] },
+        {
+          title,
+          contains_allergens: ["wheat", "sesam_de"],
+          allergens_classified_at: AT,
+          ingredients: [],
+        },
         ["eggs"],
       ),
     ).toEqual({ status: "unverified" });
@@ -108,12 +216,13 @@ describe("judgeRecipe", () => {
     // Vor dem Fix ergab das `safe`: `shellfish` war nur `crustaceans`
     // zugeordnet, galt damit als bekannt und ging an `molluscs` vorbei.
     const shellfishDish = {
+      title,
       contains_allergens: ["shellfish"],
       allergens_classified_at: AT,
       ingredients: [],
     };
-    expect(judgeRecipe(shellfishDish, ["molluscs"]).status).toBe("unsafe");
-    expect(judgeRecipe(shellfishDish, ["crustaceans"]).status).toBe("unsafe");
+    expect(found(shellfishDish, ["molluscs"])).toEqual(["molluscs:contains"]);
+    expect(found(shellfishDish, ["crustaceans"])).toEqual(["crustaceans:contains"]);
   });
 
   test("null in contains_allergens mit Zeitstempel ist ein klassifiziertes Rezept ohne deklariertes Allergen", () => {
@@ -125,14 +234,13 @@ describe("judgeRecipe", () => {
   });
 
   test("meldet nur Keys, die die Familie betreffen", () => {
-    const verdict = judgeRecipe(CARBONARA, ["eggs"]);
-    if (verdict.status !== "unsafe") throw new Error("unreachable");
-    expect(verdict.hits.map((h) => h.key)).toEqual(["eggs"]);
+    expect(found(CARBONARA, ["eggs"])).toEqual(["eggs:contains"]);
   });
 });
 
 describe("judgeRecipe und allergens_classified_at", () => {
   const r = (codes: string[], at: string | null, names: string[] = []) => ({
+    title,
     contains_allergens: codes,
     allergens_classified_at: at,
     ingredients: names.map((n) => ing(n)),
@@ -154,19 +262,19 @@ describe("judgeRecipe und allergens_classified_at", () => {
     expect(judgeRecipe(r(["wheat"], null), ["eggs"])).toEqual({ status: "unverified" });
   });
 
-  test("deklarierter Treffer ohne Zeitstempel → unsafe", () => {
-    expect(judgeRecipe(r(["egg"], null), ["eggs"]).status).toBe("unsafe");
+  test("deklarierter Treffer ohne Zeitstempel → contains", () => {
+    expect(found(r(["egg"], null), ["eggs"])).toEqual(["eggs:contains"]);
   });
 
   test("fehlt das Feld ganz (Schema ohne Spalte) → unverified, nie safe", () => {
-    const noColumn = { contains_allergens: [], ingredients: [] } as unknown as Parameters<
+    const noColumn = { title, contains_allergens: [], ingredients: [] } as unknown as Parameters<
       typeof judgeRecipe
     >[0];
     expect(judgeRecipe(noColumn, ["eggs"])).toEqual({ status: "unverified" });
   });
 
-  test("Zutaten-Treffer mit Zeitstempel → caution", () => {
-    expect(judgeRecipe(r([], AT, ["Eigelb"]), ["eggs"]).status).toBe("caution");
+  test("Zutaten-Treffer mit Zeitstempel → maybe", () => {
+    expect(found(r([], AT, ["Eigelb"]), ["eggs"])).toEqual(["eggs:maybe"]);
   });
 });
 
@@ -228,7 +336,7 @@ describe("judgeWithAllergyState", () => {
     const known = { kind: "known", keys: ["eggs"] } as const;
 
     expect(judgeWithAllergyState(CARBONARA, known)).toEqual(judgeRecipe(CARBONARA, ["eggs"]));
-    expect(judgeWithAllergyState(CARBONARA, known).status).toBe("unsafe");
+    expect(judgeWithAllergyState(CARBONARA, known).status).toBe("found");
     expect(judgeWithAllergyState(DECLARED_CLEAN, known).status).toBe("safe");
   });
 

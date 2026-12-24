@@ -1,8 +1,11 @@
 import type { TFunction } from "i18next";
 
 import { describe, expect, test } from "bun:test";
+import { createInstance } from "i18next";
 
-import type { AllergenHit, RecipeAllergenVerdict } from "@/features/meals";
+import type { AllergenFinding, RecipeAllergenVerdict } from "@/features/meals";
+
+import de from "@/features/i18n/locales/de.json";
 
 import { recipeA11yLabel } from "./recipeA11y";
 
@@ -19,8 +22,8 @@ const t = ((key: string, options?: Record<string, string>) =>
         .join("|")})`
     : key) as unknown as TFunction;
 
-function hit(key: AllergenHit["key"], source: AllergenHit["source"] = "ingredient"): AllergenHit {
-  return { key, source, evidence: key };
+function finding(key: AllergenFinding["key"], level: AllergenFinding["level"]): AllergenFinding {
+  return { key, level, evidence: key };
 }
 
 const TITLE = "Kürbis-Risotto";
@@ -36,30 +39,32 @@ describe("recipeA11yLabel", () => {
     );
   });
 
-  test("nennt bei einem Treffer das Allergen", () => {
-    const verdict: RecipeAllergenVerdict = { status: "unsafe", hits: [hit("peanuts")] };
-
-    expect(recipeA11yLabel(t, TITLE, verdict)).toBe(
-      `meals.a11y.unsafeRecipe(title=${TITLE}|list=onb.s4.allergies.peanuts)`,
-    );
-  });
-
-  test("unterscheidet Verdacht von Gewissheit", () => {
-    const verdict: RecipeAllergenVerdict = { status: "caution", hits: [hit("milk")] };
-
-    expect(recipeA11yLabel(t, TITLE, verdict)).toBe(
-      `meals.a11y.cautionRecipe(title=${TITLE}|list=onb.s4.allergies.milk)`,
-    );
-  });
-
-  test("nennt ein Allergen einmal, auch wenn zwei Quellen darauf zeigen", () => {
+  test("nennt jede Stufe mit ihren Allergenen, nicht „+n“", () => {
     const verdict: RecipeAllergenVerdict = {
-      status: "unsafe",
-      hits: [hit("milk", "declared"), hit("milk"), hit("eggs")],
+      status: "found",
+      findings: [finding("milk", "maybe"), finding("eggs", "maybe"), finding("soy", "traces")],
     };
 
     expect(recipeA11yLabel(t, TITLE, verdict)).toBe(
-      `meals.a11y.unsafeRecipe(title=${TITLE}|list=onb.s4.allergies.milk, onb.s4.allergies.eggs)`,
+      `meals.a11y.recipeWithLevels(title=${TITLE}|levels=` +
+        "meals.allergen.title.maybe(list=onb.s4.allergies.milk, onb.s4.allergies.eggs). " +
+        "meals.allergen.title.traces(list=onb.s4.allergies.soy))",
+    );
+  });
+
+  test("liest mit dem deutschen Katalog als ein Satz je Stufe", async () => {
+    const real = await createInstance().init({
+      lng: "de",
+      resources: { de: { translation: de } },
+      interpolation: { escapeValue: false },
+    });
+    const verdict: RecipeAllergenVerdict = {
+      status: "found",
+      findings: [finding("milk", "contains"), finding("mustard", "check")],
+    };
+
+    expect(recipeA11yLabel(real, "Kürbiscurry", verdict)).toBe(
+      "Kürbiscurry — Enthalten: Milch. Rezeptur prüfen: Senf",
     );
   });
 });

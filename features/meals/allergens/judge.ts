@@ -1,22 +1,49 @@
-import type { Ingredient } from "../types";
-import type { AllergenKey } from "./keys";
+import type { Ingredient, LocalizedText } from "../types";
 
-import { scanIngredients } from "./classify";
+import { scanIngredients, scanTitle } from "./classify";
+import { ALLERGEN_KEYS, type AllergenKey } from "./keys";
+import { isStronger, LEVELS, type AllergenLevel } from "./level";
 import { isKnownDeclaredCode, keysForDeclaredCode } from "./terms";
 
-export type AllergenSource = "declared" | "ingredient";
-
-export interface AllergenHit {
+/** Ein Allergen der Familie am Rezept: genau ein Fund pro Key, mit der höchsten Stufe. */
+export interface AllergenFinding {
   readonly key: AllergenKey;
-  readonly source: AllergenSource;
+  readonly level: AllergenLevel;
+  /** Was den Fund auslöste: Deklarationscode, Zutat oder Gerichtsname. */
   readonly evidence: string;
 }
 
+/**
+ * `found` führt nie eine leere Liste; sortiert nach Stufe, darin in der
+ * Reihenfolge von `ALLERGEN_KEYS`.
+ */
 export type RecipeAllergenVerdict =
-  | { status: "safe" }
-  | { status: "unsafe"; hits: AllergenHit[] }
-  | { status: "caution"; hits: AllergenHit[] }
-  | { status: "unverified" };
+  | { readonly status: "safe" }
+  | { readonly status: "unverified" }
+  | { readonly status: "found"; readonly findings: readonly AllergenFinding[] };
+
+/**
+ * Wiegt der Fund schwer genug für eine Warnung? `check` ist nur ein Hinweis zum
+ * Nachsehen. Die eine Stelle, an der diese Grenze steht.
+ */
+export function isWarningFinding(finding: AllergenFinding): boolean {
+  return finding.level !== "check";
+}
+
+/** Gibt es einen Fund ab „Spuren möglich“? Steuert Ausgrauen, Nachfrage und Tausch. */
+export function needsWarning(verdict: RecipeAllergenVerdict): boolean {
+  return verdict.status === "found" && verdict.findings.some(isWarningFinding);
+}
+
+/** Die Funde je Stufe in Rangfolge, leere Stufen entfallen. */
+export function groupByLevel(
+  findings: readonly AllergenFinding[],
+): { readonly level: AllergenLevel; readonly findings: readonly AllergenFinding[] }[] {
+  return LEVELS.map((level) => ({
+    level,
+    findings: findings.filter((finding) => finding.level === level),
+  })).filter((group) => group.findings.length > 0);
+}
 
 /**
  * Strukturell getypt statt an `RecipeRow` gebunden: die spätere
@@ -24,6 +51,7 @@ export type RecipeAllergenVerdict =
  * dafür nicht die halbe Datenbank-Typdatei importieren.
  */
 export interface JudgeableRecipe {
+  readonly title: LocalizedText;
   readonly contains_allergens: readonly string[] | null;
   /**
    * Wann das Rezept klassifiziert wurde, sonst `null`. Pflichtfeld, nicht
@@ -37,10 +65,14 @@ export interface JudgeableRecipe {
 }
 
 /**
- * Das Urteil über ein Rezept für die Allergien einer Familie. `safe` gibt es
+ * Das Urteil über ein Rezept für die Allergien einer Familie. Jeder Key bekommt
+ * seinen eigenen Fund aus Deklaration, Zutaten und Gerichtsname, keiner
+ * verdeckt einen anderen; bei gleicher Stufe zählt die erste Quelle als Beleg.
+ * Sobald eine Zutat lesbar ist, ergibt der Name höchstens `check`: sonst würde
+ * „Spaghetti Bolognese" mit glutenfreien Spaghetti zur Warnung. `safe` gibt es
  * nur für ein klassifiziertes Rezept (`allergens_classified_at`) ohne
- * unbekannten Code — außer für eine Familie ohne Allergien; `unsafe` und `caution` hängen nicht am Zeitstempel, denn
- * ein Fund gilt, auch wenn niemand ihn bestätigt hat.
+ * unbekannten Code — außer für eine Familie ohne Allergien; ein Fund hängt nicht
+ * am Zeitstempel, denn er gilt, auch wenn niemand ihn bestätigt hat.
  */
 export function judgeRecipe(
   recipe: JudgeableRecipe,
@@ -53,32 +85,40 @@ export function judgeRecipe(
   const relevant = new Set(familyKeys);
   const declaredCodes = recipe.contains_allergens ?? [];
 
-  const declaredHits: AllergenHit[] = [];
+  const strongest = new Map<AllergenKey, AllergenFinding>();
+  const add = (finding: AllergenFinding) => {
+    if (!relevant.has(finding.key)) return;
+    const seen = strongest.get(finding.key);
+    if (!seen || isStronger(finding.level, seen.level)) strongest.set(finding.key, finding);
+  };
   let hasUnknownCode = false;
 
   for (const code of declaredCodes) {
     // Mehrzahl: ein mehrdeutiger Code wie `shellfish` meint Krebs- UND
     // Weichtiere und muss beide treffen.
     const keys = keysForDeclaredCode(code);
-    if (keys.length === 0) {
-      // Ein Code, den wir nicht auflösen können, ist keine Entwarnung: er
-      // könnte in einem fremden Vokabular genau das gesuchte Allergen
-      // benennen.
-      if (!isKnownDeclaredCode(code)) hasUnknownCode = true;
-      continue;
-    }
-    for (const key of keys) {
-      if (relevant.has(key) && !declaredHits.some((hit) => hit.key === key)) {
-        declaredHits.push({ key, source: "declared", evidence: code });
-      }
-    }
+    // Ein Code, den wir nicht auflösen können, ist keine Entwarnung: er
+    // könnte in einem fremden Vokabular genau das gesuchte Allergen benennen.
+    if (keys.length === 0 && !isKnownDeclaredCode(code)) hasUnknownCode = true;
+    for (const key of keys) add({ key, level: "contains", evidence: code });
   }
-  if (declaredHits.length > 0) return { status: "unsafe", hits: declaredHits };
 
-  const ingredientHits = scanIngredients(recipe.ingredients)
-    .filter((match) => relevant.has(match.key))
-    .map(({ key, evidence }): AllergenHit => ({ key, evidence, source: "ingredient" }));
-  if (ingredientHits.length > 0) return { status: "caution", hits: ingredientHits };
+  scanIngredients(recipe.ingredients).forEach(add);
+
+  const hasReadableIngredient = recipe.ingredients.some(({ name }) =>
+    [name.de, name.en].some((text) => text?.trim()),
+  );
+  for (const match of scanTitle(recipe.title)) {
+    add(hasReadableIngredient ? { ...match, level: "check" } : match);
+  }
+
+  if (strongest.size > 0) {
+    const inKeyOrder = ALLERGEN_KEYS.flatMap((key) => strongest.get(key) ?? []);
+    return {
+      status: "found",
+      findings: groupByLevel(inKeyOrder).flatMap((group) => group.findings),
+    };
+  }
 
   // Die Heuristik kann Anwesenheit belegen, nie Abwesenheit. `safe` braucht
   // deshalb den Zeitstempel einer Klassifizierung — ein leeres Array allein
@@ -170,6 +210,6 @@ export function matchedAllergens(
   familyKeys: readonly AllergenKey[],
 ): AllergenKey[] {
   const verdict = judgeRecipe(recipe, familyKeys);
-  if (verdict.status === "safe" || verdict.status === "unverified") return [];
-  return [...new Set(verdict.hits.map((hit) => hit.key))].sort();
+  if (verdict.status !== "found") return [];
+  return verdict.findings.map((finding) => finding.key).sort();
 }

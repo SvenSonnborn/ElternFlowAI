@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 
 import type { RecipeAllergenVerdict } from "@/features/meals";
 
+import { allergenTone } from "./allergenLevels";
 import { Pill } from "./Pill";
 
 /** Mehr als zwei Labels sprengen die Zeile — der Rest wird gezählt. */
@@ -12,9 +13,8 @@ interface AllergenBadgeProps {
 }
 
 /**
- * Übersetzt ein Urteil in genau eine Pille. `Pill` führt die drei nötigen Töne
- * bereits (`danger`, `warn`, `ink`), deshalb ist das hier ein dünner Wrapper
- * und keine eigene Ton-Komposition.
+ * Übersetzt ein Urteil in genau eine Pille: die höchste Stufe mit ihren ersten
+ * Allergenen, „+n“ zählt alle übrigen Funde, auch die niedrigerer Stufen.
  *
  * Liegt in `shared/`, weil ihn drei Oberflächen zeigen — Wochenraster,
  * Rezept-Browser und der Meal-Hero des Dashboards.
@@ -28,17 +28,14 @@ export function AllergenBadge({ verdict }: AllergenBadgeProps) {
     return <Pill label={t("meals.allergen.unverified")} tone="ink" />;
   }
 
-  const keys = [...new Set(verdict.hits.map((hit) => hit.key))];
-  const shown = keys.slice(0, MAX_LABELS);
-  const rest = keys.length - shown.length;
+  // `found` führt nie eine leere Liste, und der erste Fund trägt die höchste Stufe.
+  const { level } = verdict.findings[0]!;
+  const shown = verdict.findings.filter((finding) => finding.level === level).slice(0, MAX_LABELS);
+  const rest = verdict.findings.length - shown.length;
 
   const list =
-    shown.map((key) => t(`onb.s4.allergies.${key}`)).join(", ") +
+    shown.map((finding) => t(`onb.s4.allergies.${finding.key}`)).join(", ") +
     (rest > 0 ? ` ${t("meals.allergen.more", { n: rest })}` : "");
 
-  return verdict.status === "unsafe" ? (
-    <Pill label={t("meals.allergen.contains", { list })} tone="danger" />
-  ) : (
-    <Pill label={t("meals.allergen.maybe", { list })} tone="warn" />
-  );
+  return <Pill label={t(`meals.allergen.${level}`, { list })} tone={allergenTone[level]} />;
 }

@@ -11,6 +11,7 @@ function entry(id: string, recipeId: string): MealPlanEntryWithRecipe {
   return { id, recipe_id: recipeId } as MealPlanEntryWithRecipe;
 }
 
+const hits = [{ key: "milk", level: "contains", evidence: "milk" } as const];
 const recipe = { id: "r-new" } as RecipeRow;
 
 function request(over: Partial<PlanningRequest> = {}): PlanningRequest {
@@ -70,7 +71,7 @@ describe("runPlanning", () => {
   test("Nein beim Allergie-Hinweis schreibt nichts", async () => {
     const h = harness({ answers: [false] });
     const result = await runPlanning(
-      request({ allergy: { kind: "hits", status: "unsafe", keys: ["milk"] } }),
+      request({ allergy: { kind: "hits", findings: hits } }),
       h.deps,
     );
     expect(result).toBe("cancelled");
@@ -160,13 +161,13 @@ describe("runPlanning", () => {
     const h = harness({ occupant: entry("e-1", "r-old"), answers: [false] });
     const result = await runPlanning(
       request({
-        allergy: { kind: "hits", status: "unsafe", keys: ["milk"] },
+        allergy: { kind: "hits", findings: hits },
         replaceTarget: { entryId: "e-1", seenRecipeId: "r-old" },
       }),
       h.deps,
     );
     expect(result).toBe("cancelled");
-    expect(h.asked).toEqual([{ kind: "confirmAllergy", status: "unsafe", keys: ["milk"] }]);
+    expect(h.asked).toEqual([{ kind: "confirmAllergy", findings: hits }]);
     expect(h.planCalls).toHaveLength(0);
     expect(h.replaceCalls).toHaveLength(0);
   });
@@ -175,13 +176,13 @@ describe("runPlanning", () => {
     const h = harness({ occupant: entry("e-1", "r-old"), answers: [true] });
     const result = await runPlanning(
       request({
-        allergy: { kind: "hits", status: "caution", keys: ["milk"] },
+        allergy: { kind: "hits", findings: hits },
         replaceTarget: { entryId: "e-1", seenRecipeId: "r-old" },
       }),
       h.deps,
     );
     expect(result).toBe("planned");
-    expect(h.asked).toEqual([{ kind: "confirmAllergy", status: "caution", keys: ["milk"] }]);
+    expect(h.asked).toEqual([{ kind: "confirmAllergy", findings: hits }]);
     expect(h.replaceCalls).toEqual([
       { entryId: "e-1", seenRecipeId: "r-old", date: "2026-10-28", slot: "dinner", recipe },
     ]);

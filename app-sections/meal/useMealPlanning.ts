@@ -4,7 +4,7 @@ import { de as deLocale, enUS as enLocale } from "date-fns/locale";
 import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { confirmDestructive } from "@/app-sections/shared";
+import { confirmDestructive, levelTitles } from "@/app-sections/shared";
 import {
   allergyCheck,
   findPendingMealDelete,
@@ -88,14 +88,10 @@ export function useMealPlanning(): {
       if (step.kind === "confirmAllergyUnknown") {
         body = t("meals.planning.allergyUnknownBody");
       } else {
-        // Wie `AllergyNotice` in RecipeScreen: eindeutige Keys, lokalisiert.
-        const list = step.keys.map((key) => t(`onb.s4.allergies.${key}`)).join(", ");
-        body = t(
-          step.status === "unsafe"
-            ? "meals.planning.allergyUnsafeBody"
-            : "meals.planning.allergyCautionBody",
-          { recipe: title, list },
-        );
+        body = t("meals.planning.allergyBody", {
+          recipe: title,
+          levels: levelTitles(t, step.findings).join("\n"),
+        });
       }
       return confirmDestructive({
         title: t("meals.planning.allergyTitle"),

@@ -2,6 +2,8 @@ import type { TFunction } from "i18next";
 
 import type { RecipeAllergenVerdict } from "@/features/meals";
 
+import { levelTitles } from "./allergenLevels";
+
 /**
  * Wie ein Allergen-Urteil einem Screenreader vorgelesen wird.
  *
@@ -25,13 +27,7 @@ export function recipeA11yLabel(
   if (verdict.status === "safe") return title;
   if (verdict.status === "unverified") return t("meals.a11y.unverifiedRecipe", { title });
 
-  // Dedupliziert: derselbe Key kann über die Deklaration *und* über eine Zutat
-  // hereinkommen, vorgelesen würde er sonst doppelt.
-  const list = [...new Set(verdict.hits.map((hit) => hit.key))]
-    .map((key) => t(`onb.s4.allergies.${key}`))
-    .join(", ");
-
-  return verdict.status === "unsafe"
-    ? t("meals.a11y.unsafeRecipe", { title, list })
-    : t("meals.a11y.cautionRecipe", { title, list });
+  // Jede Stufe mit allen ihren Allergenen: ein vorgelesenes „+3“ hülfe niemandem.
+  const levels = levelTitles(t, verdict.findings).join(". ");
+  return t("meals.a11y.recipeWithLevels", { title, levels });
 }

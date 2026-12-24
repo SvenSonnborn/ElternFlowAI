@@ -433,8 +433,6 @@
       "replaceConfirm": "Yes, replace",
       "replaceCancel": "No",
       "allergyTitle": "Allergy notice",
-      "allergyUnsafeBody": "“{{recipe}}” contains {{list}}. Plan it anyway?",
-      "allergyCautionBody": "“{{recipe}}” may contain {{list}}. Plan it anyway?",
       "allergyBody": "“{{recipe}}”\n{{levels}}\nPlan it anyway?",
       "allergyUnknownBody": "We couldn't check your family's allergies. Plan it anyway?",
       "allergyConfirm": "Add anyway"
@@ -506,8 +504,6 @@
     "a11y": {
       "planDay": "Plan {{slot}} on {{day}}",
       "rowMenu": "Actions for {{day}}",
-      "unsafeRecipe": "{{title}} — contains {{list}}",
-      "cautionRecipe": "{{title}} — may contain {{list}}",
       "recipeWithLevels": "{{title}} — {{levels}}",
       "unverifiedRecipe": "{{title}} — allergens unknown"
     }
@@ -691,10 +687,6 @@
       "nutrition": "We don't have nutrition data for this recipe yet."
     },
     "allergy": {
-      "unsafe": "Contains {{list}}",
-      "unsafeBody": "This recipe declares an allergen that occurs in your family.",
-      "caution": "May contain {{list}}",
-      "cautionBody": "Found in: {{evidence}}",
       "containsBody": "Stated in the recipe",
       "maybeBody": "Found in: {{evidence}}",
       "tracesBody": "{{evidence}}",

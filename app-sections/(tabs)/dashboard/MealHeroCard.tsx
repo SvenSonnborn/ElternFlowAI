@@ -13,7 +13,7 @@ import {
 } from "@/app-sections/shared";
 import { palette, touchTarget } from "@/design-system";
 import { Text } from "@/design-system/ui";
-import { localize } from "@/features/meals";
+import { localize, needsWarning } from "@/features/meals";
 
 interface MealHeroCardProps {
   recipe: RecipeRow;
@@ -21,8 +21,8 @@ interface MealHeroCardProps {
   slot: Exclude<MealSlot, "snack">;
   verdict: RecipeAllergenVerdict;
   /**
-   * Ein sicheres Ausweichgericht. Nur gesetzt, wenn das geplante ein
-   * Familien-Allergen trifft — sonst gibt es nichts auszuweichen.
+   * Ein sicheres Ausweichgericht. Nur gesetzt, wenn das geplante eine
+   * Allergen-Warnung trägt — sonst gibt es nichts auszuweichen.
    */
   alternative?: RecipeRow | null;
   onOpenRecipe: () => void;
@@ -51,13 +51,11 @@ export function MealHeroCard({
   const title = localize(recipe.title, i18n.language);
   const a11yLabel = useMemo(() => recipeA11yLabel(t, title, verdict), [t, title, verdict]);
 
-  // Ausweichen lohnt nur, wenn es etwas zu vermeiden gibt: `safe` braucht keine
-  // Alternative, und `unverified` heißt „wir wissen es nicht" — daraus einen
+  // Ausweichen lohnt nur, wenn es etwas zu vermeiden gibt: `safe` und ein bloßes
+  // `check` brauchen keine Alternative, und `unverified` heißt „wir wissen es nicht" — daraus einen
   // Wechsel vorzuschlagen behauptete ein Urteil, das nicht gefällt wurde.
   const showAlternative =
-    (verdict.status === "unsafe" || verdict.status === "caution") &&
-    Boolean(alternative) &&
-    Boolean(onSwapAlternative);
+    needsWarning(verdict) && Boolean(alternative) && Boolean(onSwapAlternative);
 
   return (
     <LinearGradient

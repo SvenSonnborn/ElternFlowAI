@@ -18,6 +18,8 @@ import {
   type RecipeRow,
 } from "@/features/meals";
 
+import { AllergyNotice } from "./AllergyNotice";
+
 const TAB_KEYS = ["ingredients", "steps", "nutrition"] as const;
 type TabKey = (typeof TAB_KEYS)[number];
 
@@ -148,8 +150,8 @@ function RecipeContent({ recipe }: { recipe: RecipeRow }) {
         {/*
          * Hier stand `dash.meal.badge` („Passt perfekt zu deiner Familie") —
          * die Behauptung des KI-Vorschlags auf dem Dashboard. Auf einem selbst
-         * gesuchten Rezept ist sie unverdient und stünde bei einem `unsafe`-
-         * Urteil direkt neben „Enthält Ei". An ihre Stelle treten die echten
+         * gesuchten Rezept ist sie unverdient und stünde bei einem `contains`-
+         * Fund direkt neben „Enthalten: Eier". An ihre Stelle treten die echten
          * `diet_tags` der Zeile.
          */}
         <DietTags tags={recipe.diet_tags} />
@@ -290,81 +292,6 @@ function MetaRow({ recipe }: { recipe: RecipeRow }) {
           {difficulty}
         </Text>
       ) : null}
-    </View>
-  );
-}
-
-/**
- * Das Urteil als Karte. Anders als die Badge im Rezept-Browser nennt sie auch
- * die Belege — bei `caution` die Zutaten, die den Verdacht ausgelöst haben.
- * Bewusst NICHT bei `unsafe`: dort ist die Evidenz der rohe Deklarationscode
- * (`egg`, `wheat`), für den es keinen lokalisierten Katalog-Eintrag gibt.
- *
- * Steht über den Tabs, nicht in der Zutatenliste: eine Allergie-Warnung darf
- * nicht davon abhängen, welcher Tab gerade offen ist.
- */
-function AllergyNotice({ verdict }: { verdict: RecipeAllergenVerdict }) {
-  const { t } = useTranslation();
-  const { theme } = useTheme();
-
-  const content = useMemo(() => {
-    if (verdict.status === "safe") return null;
-
-    if (verdict.status === "unverified") {
-      return {
-        headline: t("recipe.allergy.unverified"),
-        body: t("recipe.allergy.unverifiedBody"),
-        background: theme.bgRaised,
-        iconColor: theme.inkSecondary,
-        iconName: "shield" as const,
-        tone: "ink" as const,
-      };
-    }
-
-    const list = [...new Set(verdict.hits.map((hit) => hit.key))]
-      .map((key) => t(`onb.s4.allergies.${key}`))
-      .join(", ");
-
-    if (verdict.status === "unsafe") {
-      return {
-        headline: t("recipe.allergy.unsafe", { list }),
-        body: t("recipe.allergy.unsafeBody"),
-        background: theme.dangerSoft,
-        iconColor: theme.danger,
-        iconName: "alert-triangle" as const,
-        tone: "danger" as const,
-      };
-    }
-
-    const evidence = [...new Set(verdict.hits.map((hit) => hit.evidence))].join(", ");
-    return {
-      headline: t("recipe.allergy.caution", { list }),
-      body: t("recipe.allergy.cautionBody", { evidence }),
-      background: theme.warningSoft,
-      iconColor: theme.warning,
-      iconName: "alert-triangle" as const,
-      tone: "accentStrong" as const,
-    };
-  }, [verdict, t, theme]);
-
-  if (!content) return null;
-
-  return (
-    <View
-      accessible
-      accessibilityLabel={`${content.headline}. ${content.body}`}
-      className="mt-4 rounded-2xl p-3.5"
-      style={{ backgroundColor: content.background }}
-    >
-      <View className="mb-1 flex-row items-center gap-1.5">
-        <Icon name={content.iconName} size={14} color={content.iconColor} />
-        <Text variant="listTitle" tone={content.tone} className="flex-1">
-          {content.headline}
-        </Text>
-      </View>
-      <Text variant="caption" tone="inkSecondary">
-        {content.body}
-      </Text>
     </View>
   );
 }
