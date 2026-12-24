@@ -77,8 +77,11 @@ jobs:
 
       # `--fail-on warning` ist nötig: ohne ihn meldet `db lint` Befunde nur und
       # beendet sich immer mit 0, der Schritt könnte nie rot werden.
+      # Nur die eigenen Schemas: Ohne `--schema` prüft der Lint auch `extensions`,
+      # und eine Funktion aus dem Postgres-Image von Supabase macht den Check rot.
+      # Ein neues eigenes Schema muss hier dazu.
       - name: Lint schema
-        run: supabase db lint --level warning --fail-on warning
+        run: supabase db lint --schema public,private --level warning --fail-on warning
 
       # `supabase test db` (pgTAP) und danach die Integrationstests gegen den
       # laufenden Stack; URL und Schlüssel kommen aus `supabase status -o env`,

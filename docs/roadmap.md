@@ -431,6 +431,8 @@ Keine Arbeit, solange der Auslöser nicht eintritt.
   Einzeltermine hat, dass ein Fensterwechsel spürbar langsam wird
 - **Regel 3 muss bei jedem SDK-Sprung gegen `relatedPackages` abgeglichen werden**
   ([Renovate](./TODO.md#renovate--dependencies-siehe-adr-013)) — bei jedem SDK-Sprung
+- **`enable_signup` ist in der Supabase-Konfiguration veraltet**
+  ([Weitere](./TODO.md#weitere-out-of-scope-items)) — sobald die Supabase-CLI 4 ansteht
 
 ---
 
