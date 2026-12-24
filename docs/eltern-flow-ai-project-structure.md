@@ -43,12 +43,12 @@ app-sections/            Real screen implementations
 ├─ onboarding/           5-Schritt-Onboarding: Familie · Partner einladen · erstes Kind (ADR-005)
 ├─ modals/
 ├─ parent-profile/       ParentProfileScreen
-├─ recipe/               RecipeScreen
+├─ recipe/               RecipeScreen · AllergyNotice (Karten je Warnstufe)
 ├─ settings/             SettingsScreen
 ├─ task/                 Anlegen/Bearbeiten von Aufgaben (Create · Edit · TaskForm)
 └─ shared/               Geteilte Bausteine inkl. Formular-Primitives
    (DateTimePickerSheet · TypePicker · MemberPicker · Field · confirmDialog
-   · Toast · useUndoableDelete · AllergenBadge · recipeA11y · mealPlaceholder · SyncNotice
+   · Toast · useUndoableDelete · AllergenBadge · allergenLevels · recipeA11y · mealPlaceholder · SyncNotice
    · conflictStore · ConflictDialog · ConflictDialogHost · newRequestId (Kennung pro Absicht, ADR-044)
    · DecorativeSwitch (Schalter als Anzeige in einer Schalter-Zeile, ADR-054)
    · submitLock (synchrone Sperre gegen Doppeltippen, ADR-071)
@@ -95,7 +95,7 @@ features/                Cross-cutting feature logic
 │                        · mutations.ts (MealOps-Schnitt, Schutz über die gesehene `recipe_id`, ADR-043)
 │                        · useMealMutations.ts (Hooks mit Wochen-Patch) · planningSteps.ts (Dialog-Abfolge)
 │                        · realtimeKeys.ts (Änderung → Query-Keys, ADR-065)
-│  └─ allergens/         EU-14-Vokabular · DE/EN-Begriffslisten · Zutaten-Klassifizierer · Urteil (ADR-014) · Laktose-Hinweis (ADR-077)
+│  └─ allergens/         EU-14-Vokabular · DE/EN-Begriffslisten · Zutaten-Klassifizierer · Urteil in Warnstufen (ADR-079) · Laktose-Hinweis (ADR-077)
 ├─ settings/             Design- und Sprachwahl pro Gerät (ADR-073): devicePreferences (Store mit `hydrated`,
 │                        `chooseTheme`/`chooseLanguage`) · useHydrateDevicePreferences (liest beim Kaltstart, gibt den Splash frei)
 ├─ shared/               Feature-übergreifende Hooks + Typen (useToday · Translate
