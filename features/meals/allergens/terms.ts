@@ -40,7 +40,7 @@ export interface AllergenSpec {
    * rohes Fleisch, als Gericht meist paniert.
    */
   readonly dish?: readonly Term[];
-  /** Verwirft einen Termtreffer, der innerhalb eines dieser Begriffe liegt. */
+  /** Verwirft einen Termtreffer, der innerhalb eines dieser Begriffe liegt, nie über ein Trennzeichen hinweg. */
   readonly exclude: readonly string[];
 }
 
@@ -1516,7 +1516,7 @@ export const ALLERGEN_SPECS: readonly AllergenSpec[] = [
       t("kopffüßer"),
     ],
     dish: [t("paella"), t("bouillabaisse")],
-    // Gebäck. „Kräuter“ fehlt absichtlich: „Kräuter, Schnecken“ kann echte Schnecken meinen.
+    // Gebäck.
     exclude: [
       "zimt",
       "nuss",

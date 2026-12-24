@@ -3,7 +3,14 @@ import { describe, expect, test } from "bun:test";
 import type { Ingredient } from "../types";
 import type { AllergenKey } from "./keys";
 
-import { scanIngredients, scanLevels, scanText, scanTitle, TRACE_MARK } from "./classify";
+import {
+  scanIngredients,
+  scanLactose,
+  scanLevels,
+  scanText,
+  scanTitle,
+  TRACE_MARK,
+} from "./classify";
 import { ALLERGEN_KEYS } from "./keys";
 import { ALLERGEN_SPECS, FOLDED_SPECS, keysForDeclaredCode } from "./terms";
 
@@ -680,10 +687,35 @@ test.each([
   "Blätterteig-Schnecken",
 ])("%s meldet kein molluscs", (text) => expect(scanText(text)).not.toContain("molluscs"));
 
-test.each(["Schnecken in Knoblauchbutter", "Kräuter, Schnecken", "Schnecken im Blätterteig"])(
+test.each(["Schnecken in Knoblauchbutter", "Schnecken im Blätterteig"])(
   "%s meldet molluscs",
   (text) => expect(scanText(text)).toContain("molluscs"),
 );
+
+describe("ein Ausschluss gilt nicht über ein Trennzeichen hinweg", () => {
+  test.each([
+    ["Käse, Schnecken", "molluscs"],
+    ["Blätterteig; Schnecken", "molluscs"],
+    ["Reis, Mehl", "gluten"],
+    ["Kokos (Mehl)", "gluten"],
+    ["Reis\nMehl", "gluten"],
+    ["rice, milk", "milk"],
+    ["Spuren von Reis, Mehl", "gluten"],
+    // Das jetzt sichtbare "milk" darf die Butter nicht abräumen.
+    ["rice, milk-free butter", "milk"],
+  ] as const)("%s meldet %s", (text, key) => expect(scanText(text)).toContain(key));
+
+  test.each([
+    ["Reis-Mehl, fein", "gluten"],
+    ["Zucker, Kokos Mehl", "gluten"],
+    ["rice milk (unsweetened)", "milk"],
+  ] as const)("%s meldet weiter kein %s", (text, key) => expect(scanText(text)).not.toContain(key));
+
+  test("auch beim Laktose-Hinweis", () => {
+    expect(scanLactose("rice, milk")).toBe(true);
+    expect(scanLactose("rice milk")).toBe(false);
+  });
+});
 
 test.each([
   ["Reisnudeln", "eggs"],
