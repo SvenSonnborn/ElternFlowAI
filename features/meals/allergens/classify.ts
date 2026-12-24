@@ -253,25 +253,40 @@ const TRACE_RE = new RegExp(
 );
 
 /**
+ * Steht anstelle eines herausgeschnittenen Spurenhinweises, wie `FREE_OF_MARK`:
+ * Ein Leerzeichen rückte "Butter (…), Alternative: Öl" zu "butter alternative"
+ * zusammen, und das gälte als verneint. Das Wort darf keinen Begriff treffen.
+ */
+export const TRACE_MARK = "spurenmarke";
+
+/**
  * Die Keys eines Texts mit ihrer Stufe, in der Reihenfolge von `FOLDED_SPECS`.
  *
  * Ein Fund in einem Spurenhinweis (`TRACE_RE`) ist `traces`, auch wenn der
  * Begriff schwach ist. Im übrigen Text ist ein starker Fund `maybe`, ein nur
- * schwacher `check`. Pro Key gewinnt die höhere Stufe. Die Sperre durch "nicht"
+ * schwacher `check`. Pro Key gewinnt die höhere Stufe. Findet keiner von beiden
+ * den Key, der unzerschnittene Text aber schon, bleibt er: Was ohne die Trennung
+ * traf, muss weiter treffen ("Nudeln (Spuren von Soja und Nüssen), glutenfrei"
+ * zerfiel dort an "und" und behielt Gluten). Die Sperre durch "nicht"
  * usw. gilt über beide Teile hinweg, deshalb liest `isRevoked` den ganzen Text.
  * Die Regeln für Treffer und Verneinung stehen an `scanText`.
  */
 export function scanLevels(text: string, scope: Scope): ReadonlyMap<AllergenKey, ScanLevel> {
   const revoked = isRevoked(text);
   const hints = (text.match(TRACE_RE) ?? []).flatMap(segments);
-  const rest = segments(text.replace(TRACE_RE, " "));
+  const rest = segments(text.replace(TRACE_RE, ` ${TRACE_MARK} `));
+  const whole = segments(text);
   const out = new Map<AllergenKey, ScanLevel>();
 
   for (const spec of FOLDED_SPECS) {
-    const strengths = rest.map((part) => scanSegment(part, spec, revoked, scope));
+    const scan = (part: string) => scanSegment(part, spec, revoked, scope);
+    let strengths = rest.map(scan);
+    const hinted = hints.some((part) => scan(part) !== null);
+    // Rückfall auf den ganzen Text, siehe oben.
+    if (!hinted && strengths.every((v) => v === null)) strengths = whole.map(scan);
+
     if (strengths.includes("strong")) out.set(spec.key, "maybe");
-    else if (hints.some((part) => scanSegment(part, spec, revoked, scope) !== null))
-      out.set(spec.key, "traces");
+    else if (hinted) out.set(spec.key, "traces");
     else if (strengths.includes("weak")) out.set(spec.key, "check");
   }
   return out;
