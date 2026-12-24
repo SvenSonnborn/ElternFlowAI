@@ -84,6 +84,14 @@ function isExcluded(
 }
 
 /**
+ * Der Rohtext an seinen Trennzeichen zerlegt. `fold` verliert sie, "Reis, Mehl"
+ * sähe danach aus wie "Reis-Mehl" und fiele unter dessen Ausschluss.
+ */
+function phrasesOf(text: string): string[] {
+  return text.split(/[,;:.()\n]/).map(fold);
+}
+
+/**
  * Der Guard wirkt pro Vorkommen, nicht pro Key — das ist der Unterschied, an
  * dem "laktosefreie Milch" hängt: `laktose` wird negiert, `milch` bleibt
  * stehen, der Key trifft. Laktosefrei heißt gespaltener Milchzucker, nicht
@@ -208,11 +216,12 @@ function isRevoked(text: string): boolean {
 function scanSegment(
   haystack: string,
   spec: FoldedSpec,
+  phrases: readonly string[],
   revoked: boolean,
   scope: Scope,
 ): "strong" | "weak" | null {
   const terms = scope === "dish" ? [...spec.terms, ...spec.dish] : spec.terms;
-  const occurrences = (self: boolean | null) =>
+  const occurrences = (self: boolean | null, excludes: readonly string[]) =>
     terms
       .filter((term) => self === null || term.self === self)
       .flatMap((term) =>
@@ -220,13 +229,13 @@ function scanSegment(
           .map((start) => ({ start, end: start + term.text.length, weak: term.weak }))
           .filter(({ start, end }) => {
             if (term.mode === "word" && !isWordBoundary(haystack, start, end)) return false;
-            return !isExcluded(haystack, start, end, spec.exclude);
+            return !isExcluded(haystack, start, end, excludes);
           }),
       );
 
   // Ein Selbstbegriff, der in einem längeren steckt ("soy" in "soya"), zählt nicht
   // eigens: sein Folgewort wäre der Wortrest "a", und "soya-free" bliebe `soy`.
-  const allSelfs = occurrences(true);
+  const allSelfs = occurrences(true, spec.exclude);
   const selfs = allSelfs.filter(
     (v) =>
       !allSelfs.some(
@@ -239,7 +248,12 @@ function scanSegment(
   if (!revoked && selfs.some((v) => negated(v) && atWordStart(v)) && selfs.every(negated))
     return null;
 
-  const hits = occurrences(null).filter((v) => !negated(v));
+  // Nur hier zählen die Trennzeichen: Beim Abräumen oben nähme ein zusätzlich sichtbarer
+  // Selbstbegriff Treffer weg, "rice, milk-free butter" verlöre die Butter.
+  const excludes = spec.exclude.filter(
+    (ex) => !ex.includes(" ") || phrases.some((phrase) => phrase.includes(ex)),
+  );
+  const hits = occurrences(null, excludes).filter((v) => !negated(v));
   if (hits.length === 0) return null;
   return hits.every((v) => v.weak) ? "weak" : "strong";
 }
@@ -278,10 +292,11 @@ export function scanLevels(text: string, scope: Scope): ReadonlyMap<AllergenKey,
   const rest = segments(text.replace(TRACE_RE, ` ${TRACE_MARK} `));
   // Nur mit Hinweis weicht `rest` vom ganzen Text ab.
   const whole = hints.length > 0 ? segments(text) : [];
+  const phrases = phrasesOf(text);
   const out = new Map<AllergenKey, ScanLevel>();
 
   for (const spec of FOLDED_SPECS) {
-    const scan = (part: string) => scanSegment(part, spec, revoked, scope);
+    const scan = (part: string) => scanSegment(part, spec, phrases, revoked, scope);
     let strengths = rest.map(scan);
     const hinted = hints.some((part) => scan(part) !== null);
     // Rückfall auf den ganzen Text, siehe oben.
@@ -352,10 +367,11 @@ export function scanText(text: string): AllergenKey[] {
  */
 export function scanLactose(text: string): boolean {
   const revoked = isRevoked(text);
+  const phrases = phrasesOf(text);
   return segments(text).some(
     (part) =>
-      scanSegment(part, FOLDED_MILK_SPEC, revoked, "ingredient") !== null &&
-      scanSegment(part, FOLDED_LACTOSE_SPEC, revoked, "ingredient") !== null,
+      scanSegment(part, FOLDED_MILK_SPEC, phrases, revoked, "ingredient") !== null &&
+      scanSegment(part, FOLDED_LACTOSE_SPEC, phrases, revoked, "ingredient") !== null,
   );
 }
 
