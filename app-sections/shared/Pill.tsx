@@ -2,7 +2,18 @@ import { View } from "react-native";
 
 import { Text } from "@/design-system/ui";
 
-export type PillTone = "mint" | "orange" | "warn" | "success" | "danger" | "ink" | "neutral";
+export type PillTone =
+  | "mint"
+  | "orange"
+  | "warn"
+  | "success"
+  | "danger"
+  | "ink"
+  | "neutral"
+  | "allergenContains"
+  | "allergenMaybe"
+  | "allergenTraces"
+  | "allergenCheck";
 
 interface PillProps {
   label: string;
@@ -18,6 +29,10 @@ const bg: Record<PillTone, string> = {
   warn: "bg-warning-soft",
   success: "bg-success-soft",
   danger: "bg-danger-soft",
+  allergenContains: "bg-allergen-contains-soft",
+  allergenMaybe: "bg-allergen-maybe-soft",
+  allergenTraces: "bg-allergen-traces-soft",
+  allergenCheck: "bg-allergen-check-soft",
   ink: "bg-bg-raised",
   neutral: "bg-card",
 };
@@ -28,6 +43,10 @@ const textTone: Record<PillTone, Parameters<typeof Text>[0]["tone"]> = {
   warn: "accentStrong",
   success: "success",
   danger: "danger",
+  allergenContains: "allergenContains",
+  allergenMaybe: "allergenMaybe",
+  allergenTraces: "allergenTraces",
+  allergenCheck: "allergenCheck",
   ink: "ink",
   neutral: "ink",
 };

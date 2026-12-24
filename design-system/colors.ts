@@ -75,6 +75,27 @@ export const palette = {
     700: "#B91C1C",
   },
 
+  // Allergen-Warnstufen: je Stufe Ton und Fläche, hell und dunkel. Eigene Töne,
+  // weil vier Stufen auseinanderzuhalten sind und jede auf ihrer Fläche 4,5:1 braucht.
+  allergen: {
+    contains: "#B91C1C",
+    containsSoft: "#FEE2E2",
+    containsDark: "#FCA5A5",
+    containsSoftDark: "#482F36",
+    maybe: "#9A3412",
+    maybeSoft: "#FFEDD5",
+    maybeDark: "#FDBA74",
+    maybeSoftDark: "#4E392D",
+    traces: "#5B21B6",
+    tracesSoft: "#EDE9FE",
+    tracesDark: "#C4B5FD",
+    tracesSoftDark: "#3C3662",
+    check: "#713F12",
+    checkSoft: "#FEF9C3",
+    checkDark: "#FDE68A",
+    checkSoftDark: "#45442E",
+  },
+
   // Family/child avatar palette (HSL-balanced, accessible against white text)
   avatar: {
     sky: "#7DD3FC", // Ben

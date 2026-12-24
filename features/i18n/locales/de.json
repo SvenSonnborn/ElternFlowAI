@@ -435,6 +435,7 @@
       "allergyTitle": "Allergie-Hinweis",
       "allergyUnsafeBody": "„{{recipe}}“ enthält {{list}}. Trotzdem einplanen?",
       "allergyCautionBody": "„{{recipe}}“ enthält möglicherweise {{list}}. Trotzdem einplanen?",
+      "allergyBody": "„{{recipe}}“\n{{levels}}\nTrotzdem einplanen?",
       "allergyUnknownBody": "Die Allergien eurer Familie konnten nicht geprüft werden. Trotzdem einplanen?",
       "allergyConfirm": "Trotzdem hinzufügen"
     },
@@ -480,8 +481,16 @@
     "allergen": {
       "contains": "enthält {{list}}",
       "maybe": "möglicherweise {{list}}",
-      "unverified": "nicht geprüft",
-      "more": "+{{n}}"
+      "traces": "Spuren möglich: {{list}}",
+      "check": "Rezeptur prüfen: {{list}}",
+      "unverified": "Allergene unbekannt",
+      "more": "+{{n}}",
+      "title": {
+        "contains": "Enthalten: {{list}}",
+        "maybe": "Möglicherweise enthalten: {{list}}",
+        "traces": "Spuren möglich: {{list}}",
+        "check": "Rezeptur prüfen: {{list}}"
+      }
     },
     "schedule": {
       "cta": "Zum Essensplan hinzufügen",
@@ -499,7 +508,8 @@
       "rowMenu": "Aktionen für {{day}}",
       "unsafeRecipe": "{{title}} — enthält {{list}}",
       "cautionRecipe": "{{title}} — enthält möglicherweise {{list}}",
-      "unverifiedRecipe": "{{title}} — Allergene nicht geprüft"
+      "recipeWithLevels": "{{title}} — {{levels}}",
+      "unverifiedRecipe": "{{title}} — Allergene unbekannt"
     }
   },
   "hw": {
@@ -685,7 +695,11 @@
       "unsafeBody": "Das Rezept deklariert ein Allergen, das in eurer Familie vorkommt.",
       "caution": "Enthält möglicherweise {{list}}",
       "cautionBody": "Gefunden in: {{evidence}}",
-      "unverified": "Allergene nicht geprüft",
+      "containsBody": "Im Rezept angegeben",
+      "maybeBody": "Gefunden in: {{evidence}}",
+      "tracesBody": "{{evidence}}",
+      "checkBody": "Oft enthalten in: {{evidence}}",
+      "unverified": "Allergene unbekannt",
       "unverifiedBody": "Für dieses Rezept liegt keine geprüfte Angabe vor — schau die Zutaten bitte selbst durch."
     },
     "loadError": "Das Rezept konnte nicht geladen werden.",

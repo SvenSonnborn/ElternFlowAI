@@ -47,6 +47,15 @@ function themeToCssVars(theme: Theme): Record<string, string> {
     "--danger": theme.danger,
     "--danger-soft": theme.dangerSoft,
 
+    "--allergen-contains": theme.allergenContains,
+    "--allergen-contains-soft": theme.allergenContainsSoft,
+    "--allergen-maybe": theme.allergenMaybe,
+    "--allergen-maybe-soft": theme.allergenMaybeSoft,
+    "--allergen-traces": theme.allergenTraces,
+    "--allergen-traces-soft": theme.allergenTracesSoft,
+    "--allergen-check": theme.allergenCheck,
+    "--allergen-check-soft": theme.allergenCheckSoft,
+
     "--line": theme.line,
     "--line-strong": theme.lineStrong,
     "--fab-from": theme.fabFrom,

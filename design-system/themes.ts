@@ -34,6 +34,18 @@ type Theme = {
   danger: string;
   dangerSoft: string;
 
+  // Allergen-Warnstufen (Ton für den Titel, Soft als Fläche). Das Orange ist hier
+  // Warnfarbe, freigegeben von Sven, nicht die Farbe für KI und Sprache. Die dunklen
+  // Flächen sind deckend, weil die Pille auf dem Mint-Verlauf des Dashboards liegt.
+  allergenContains: string;
+  allergenContainsSoft: string;
+  allergenMaybe: string;
+  allergenMaybeSoft: string;
+  allergenTraces: string;
+  allergenTracesSoft: string;
+  allergenCheck: string;
+  allergenCheckSoft: string;
+
   // Hairlines
   line: string;
   lineStrong: string;
@@ -70,6 +82,15 @@ export const lightTheme: Theme = {
   danger: palette.danger[500],
   dangerSoft: palette.danger[100],
 
+  allergenContains: palette.allergen.contains,
+  allergenContainsSoft: palette.allergen.containsSoft,
+  allergenMaybe: palette.allergen.maybe,
+  allergenMaybeSoft: palette.allergen.maybeSoft,
+  allergenTraces: palette.allergen.traces,
+  allergenTracesSoft: palette.allergen.tracesSoft,
+  allergenCheck: palette.allergen.check,
+  allergenCheckSoft: palette.allergen.checkSoft,
+
   line: "rgba(44, 62, 80, 0.08)",
   lineStrong: "rgba(44, 62, 80, 0.14)",
 
@@ -103,6 +124,15 @@ export const darkTheme: Theme = {
   warningSoft: "rgba(245,158,11,0.18)",
   danger: palette.danger[500],
   dangerSoft: "rgba(239,68,68,0.18)",
+
+  allergenContains: palette.allergen.containsDark,
+  allergenContainsSoft: palette.allergen.containsSoftDark,
+  allergenMaybe: palette.allergen.maybeDark,
+  allergenMaybeSoft: palette.allergen.maybeSoftDark,
+  allergenTraces: palette.allergen.tracesDark,
+  allergenTracesSoft: palette.allergen.tracesSoftDark,
+  allergenCheck: palette.allergen.checkDark,
+  allergenCheckSoft: palette.allergen.checkSoftDark,
 
   line: "rgba(255,255,255,0.07)",
   lineStrong: "rgba(255,255,255,0.13)",

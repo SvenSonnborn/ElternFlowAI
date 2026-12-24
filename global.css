@@ -35,6 +35,15 @@
   --danger: #ef4444;
   --danger-soft: #fee2e2;
 
+  --allergen-contains: #b91c1c;
+  --allergen-contains-soft: #fee2e2;
+  --allergen-maybe: #9a3412;
+  --allergen-maybe-soft: #ffedd5;
+  --allergen-traces: #5b21b6;
+  --allergen-traces-soft: #ede9fe;
+  --allergen-check: #713f12;
+  --allergen-check-soft: #fef9c3;
+
   --line: rgba(44, 62, 80, 0.08);
   --line-strong: rgba(44, 62, 80, 0.14);
   --fab-from: #ffb94b;
@@ -68,6 +77,15 @@
   --warning-soft: rgba(245, 158, 11, 0.18);
   --danger: #ef4444;
   --danger-soft: rgba(239, 68, 68, 0.18);
+
+  --allergen-contains: #fca5a5;
+  --allergen-contains-soft: #482f36;
+  --allergen-maybe: #fdba74;
+  --allergen-maybe-soft: #4e392d;
+  --allergen-traces: #c4b5fd;
+  --allergen-traces-soft: #3c3662;
+  --allergen-check: #fde68a;
+  --allergen-check-soft: #45442e;
 
   --line: rgba(255, 255, 255, 0.07);
   --line-strong: rgba(255, 255, 255, 0.13);
