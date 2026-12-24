@@ -1,11 +1,19 @@
-import type { Ingredient } from "../types";
+import type { Ingredient, LocalizedText } from "../types";
 import type { AllergenKey } from "./keys";
 
 import { fold } from "./fold";
+import { isStronger, type AllergenLevel } from "./level";
 import { FOLDED_LACTOSE_SPEC, FOLDED_MILK_SPEC, FOLDED_SPECS, type FoldedSpec } from "./terms";
+
+/** Die Stufen, die eine Begriffsliste vergeben kann; `contains` braucht eine Deklaration. */
+export type ScanLevel = Exclude<AllergenLevel, "contains">;
+
+/** Zutatentext oder Gerichtsname; nur Letzterer liest zusätzlich `FoldedSpec.dish`. */
+type Scope = "ingredient" | "dish";
 
 export interface TermMatch {
   readonly key: AllergenKey;
+  readonly level: ScanLevel;
   /** Die auslösende Zutat im Original — für a11y-Text und Fehlersuche. */
   readonly evidence: string;
 }
@@ -193,14 +201,23 @@ function isRevoked(text: string): boolean {
     .some((word) => REVOKING_WORD_RE.test(word));
 }
 
-/** Trifft der Key in diesem Teilstück? Regel und `revoked`: siehe `scanText`. */
-function scanSegment(haystack: string, spec: FoldedSpec, revoked: boolean): boolean {
+/**
+ * Wie stark trifft der Key in diesem Teilstück? `strong`, sobald ein unverneintes
+ * Vorkommen nicht schwach ist (`Term.weak`). Regel und `revoked`: siehe `scanText`.
+ */
+function scanSegment(
+  haystack: string,
+  spec: FoldedSpec,
+  revoked: boolean,
+  scope: Scope,
+): "strong" | "weak" | null {
+  const terms = scope === "dish" ? [...spec.terms, ...spec.dish] : spec.terms;
   const occurrences = (self: boolean | null) =>
-    spec.terms
+    terms
       .filter((term) => self === null || term.self === self)
       .flatMap((term) =>
         indicesOf(haystack, term.text)
-          .map((start) => ({ start, end: start + term.text.length }))
+          .map((start) => ({ start, end: start + term.text.length, weak: term.weak }))
           .filter(({ start, end }) => {
             if (term.mode === "word" && !isWordBoundary(haystack, start, end)) return false;
             return !isExcluded(haystack, start, end, spec.exclude);
@@ -220,9 +237,44 @@ function scanSegment(haystack: string, spec: FoldedSpec, revoked: boolean): bool
     isNegated(haystack, v.start, v.end, spec.key, revoked);
   const atWordStart = (v: { start: number }) => v.start === 0 || haystack[v.start - 1] === " ";
   if (!revoked && selfs.some((v) => negated(v) && atWordStart(v)) && selfs.every(negated))
-    return false;
+    return null;
 
-  return occurrences(null).some((v) => !negated(v));
+  const hits = occurrences(null).filter((v) => !negated(v));
+  if (hits.length === 0) return null;
+  return hits.every((v) => v.weak) ? "weak" : "strong";
+}
+
+// Reicht bis "enthalten", sonst bis zur Klammer, zum Satzende oder vor "Zutaten". Am Rohtext, weil
+// `segments` an "und" trennt und "Spuren von Nüssen und Soja" das Soja verlöre.
+const TRACE_REST = String.raw`(?:(?!\b(?:zutaten|ingredients)\b)[^().;!?\n])*`;
+const TRACE_RE = new RegExp(
+  String.raw`\b(?:kann\b[^().;!?\n]*?\benthalten\b|(?:(?:kann\s+)?spuren\s+von|may\s+contain|traces\s+of)\b${TRACE_REST})`,
+  "gi",
+);
+
+/**
+ * Die Keys eines Texts mit ihrer Stufe, in der Reihenfolge von `FOLDED_SPECS`.
+ *
+ * Ein Fund in einem Spurenhinweis (`TRACE_RE`) ist `traces`, auch wenn der
+ * Begriff schwach ist. Im übrigen Text ist ein starker Fund `maybe`, ein nur
+ * schwacher `check`. Pro Key gewinnt die höhere Stufe. Die Sperre durch "nicht"
+ * usw. gilt über beide Teile hinweg, deshalb liest `isRevoked` den ganzen Text.
+ * Die Regeln für Treffer und Verneinung stehen an `scanText`.
+ */
+export function scanLevels(text: string, scope: Scope): ReadonlyMap<AllergenKey, ScanLevel> {
+  const revoked = isRevoked(text);
+  const hints = (text.match(TRACE_RE) ?? []).flatMap(segments);
+  const rest = segments(text.replace(TRACE_RE, " "));
+  const out = new Map<AllergenKey, ScanLevel>();
+
+  for (const spec of FOLDED_SPECS) {
+    const strengths = rest.map((part) => scanSegment(part, spec, revoked, scope));
+    if (strengths.includes("strong")) out.set(spec.key, "maybe");
+    else if (hints.some((part) => scanSegment(part, spec, revoked, scope) !== null))
+      out.set(spec.key, "traces");
+    else if (strengths.includes("weak")) out.set(spec.key, "check");
+  }
+  return out;
 }
 
 /**
@@ -269,11 +321,7 @@ function scanSegment(haystack: string, spec: FoldedSpec, revoked: boolean): bool
  * sichere Richtung (False Positive).
  */
 export function scanText(text: string): AllergenKey[] {
-  const parts = segments(text);
-  const revoked = isRevoked(text);
-  return FOLDED_SPECS.filter((spec) => parts.some((part) => scanSegment(part, spec, revoked))).map(
-    (spec) => spec.key,
-  );
+  return [...scanLevels(text, "ingredient").keys()];
 }
 
 /**
@@ -289,9 +337,32 @@ export function scanLactose(text: string): boolean {
   const revoked = isRevoked(text);
   return segments(text).some(
     (part) =>
-      scanSegment(part, FOLDED_MILK_SPEC, revoked) &&
-      scanSegment(part, FOLDED_LACTOSE_SPEC, revoked),
+      scanSegment(part, FOLDED_MILK_SPEC, revoked, "ingredient") !== null &&
+      scanSegment(part, FOLDED_LACTOSE_SPEC, revoked, "ingredient") !== null,
   );
+}
+
+/**
+ * Ein Eintrag pro Key mit der höchsten Stufe über alle Texte. Bei Gleichstand
+ * bleibt der erste, deshalb kommt Deutsch vor Englisch.
+ */
+function strongestMatches(texts: readonly (string | undefined)[], scope: Scope): TermMatch[] {
+  const best = new Map<AllergenKey, TermMatch>();
+
+  for (const text of texts) {
+    const evidence = text?.trim();
+    if (!evidence) continue;
+
+    for (const [key, level] of scanLevels(evidence, scope)) {
+      const seen = best.get(key);
+      // `evidence` ist die Variante, die den Treffer AUSGELÖST hat — nicht
+      // pauschal die deutsche. Sonst zeigte die Fehlersuche auf eine Zutat, die
+      // gar nichts ausgelöst hat.
+      if (!seen || isStronger(level, seen.level)) best.set(key, { key, level, evidence });
+    }
+  }
+
+  return [...best.values()];
 }
 
 /**
@@ -300,25 +371,13 @@ export function scanLactose(text: string): boolean {
  * zurück — der Klassifizierer muss das auch tun.
  */
 export function scanIngredients(ingredients: readonly Ingredient[]): TermMatch[] {
-  const seen = new Set<AllergenKey>();
-  const out: TermMatch[] = [];
+  return strongestMatches(
+    ingredients.flatMap(({ name }) => [name.de, name.en]),
+    "ingredient",
+  );
+}
 
-  for (const ingredient of ingredients) {
-    for (const variant of [ingredient.name.de, ingredient.name.en]) {
-      const evidence = variant?.trim();
-      if (!evidence) continue;
-
-      for (const key of scanText(evidence)) {
-        if (seen.has(key)) continue;
-        seen.add(key);
-        // Die Variante, die den Treffer AUSGELÖST hat — nicht pauschal die
-        // deutsche. Trifft nur der englische Name, benennt ein deutscher
-        // `evidence`-Wert eine Zutat, die gar nichts ausgelöst hat, und die
-        // Fehlersuche zeigt auf die falsche Stelle.
-        out.push({ key, evidence });
-      }
-    }
-  }
-
-  return out;
+/** Wie `scanIngredients`, aber für den Gerichtsnamen samt `AllergenSpec.dish`. */
+export function scanTitle(title: LocalizedText): TermMatch[] {
+  return strongestMatches([title.de, title.en], "dish");
 }

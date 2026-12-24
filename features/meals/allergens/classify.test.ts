@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import type { Ingredient } from "../types";
 import type { AllergenKey } from "./keys";
 
-import { scanIngredients, scanText } from "./classify";
+import { scanIngredients, scanLevels, scanText, scanTitle } from "./classify";
 import { ALLERGEN_KEYS } from "./keys";
 import { ALLERGEN_SPECS, FOLDED_SPECS, keysForDeclaredCode } from "./terms";
 
@@ -544,6 +544,7 @@ describe("scanText — Selbstbezeichnungen", () => {
   test("räumt nur eine Sprache ab, bleibt die andere", () =>
     expect(scanIngredients([ing("glutenfreie Nudeln", "pasta")])).toContainEqual({
       key: "gluten",
+      level: "maybe",
       evidence: "pasta",
     }));
 });
@@ -583,6 +584,67 @@ describe("scanIngredients", () => {
   test("liefert für eine leere Liste nichts", () => {
     expect(scanIngredients([])).toEqual([]);
   });
+});
+
+// `Record<string, string>`: die gemischten `test.each`-Tabellen tragen keine engeren Typen.
+const levels = (
+  text: string,
+  scope: "ingredient" | "dish" = "ingredient",
+): Record<string, string> => Object.fromEntries(scanLevels(text, scope));
+
+describe("scanLevels: Zutaten", () => {
+  test.each([
+    ["Currypulver", { mustard: "check" }],
+    ["Currypulver, Senfkörner", { mustard: "maybe" }],
+    ["Studentenfutter", { peanuts: "maybe", nuts: "maybe" }],
+    ["Putenschnitzel", {}],
+    ["Zucchini-Spiralen", {}],
+    ["Zimt-Schnecken", {}],
+    ["Laktalbumin", { milk: "maybe" }],
+    ["Pre-Nahrung", { milk: "maybe" }],
+    ["Eiersoße", { eggs: "maybe" }],
+    ["Ebly", { gluten: "maybe" }],
+  ])("%s", (text, expected) => expect(levels(text)).toEqual(expected));
+});
+
+describe("scanLevels: Spuren", () => {
+  test.each([
+    ["Kichererbsen (kann Spuren von Soja und Nüssen enthalten)", { soy: "traces", nuts: "traces" }],
+    ["Milch (kann Spuren von Nüssen enthalten), Butter", { milk: "maybe", nuts: "traces" }],
+    ["may contain traces of nuts and soy", { nuts: "traces", soy: "traces" }],
+    ["glutenfreie Nudeln (kann Spuren von Weizen enthalten)", { gluten: "traces" }],
+    [
+      "Tofu, kann Spuren von Sesam enthalten und Erdnüsse",
+      { soy: "maybe", sesame: "traces", peanuts: "maybe" },
+    ],
+    ["Reis. Spuren von Senf. Butter", { mustard: "traces", milk: "maybe" }],
+    ["kann Spuren von Soja enthalten, Zutaten: Erdnüsse", { soy: "traces", peanuts: "maybe" }],
+    ["Spuren von Soja, Zutaten: Erdnüsse", { soy: "traces", peanuts: "maybe" }],
+  ])("%s", (text, expected) => expect(levels(text)).toEqual(expected));
+});
+
+describe("scanLevels: Gerichtsname", () => {
+  test.each([
+    ["Putenschnitzel", { gluten: "check", eggs: "check" }],
+    ["Spaghetti Bolognese", { gluten: "maybe", celery: "check" }],
+    ["Kartoffelpüree", { milk: "maybe" }],
+    ["Glutenfreie Pizza", { milk: "maybe" }],
+    ["Vegane Lasagne", { gluten: "maybe" }],
+    ["Obstsalat", {}],
+  ])("%s", (text, expected) => expect(levels(text, "dish")).toEqual(expected));
+});
+
+test("scanIngredients nennt pro Key die höchste Stufe und deren Zutat", () => {
+  expect(scanIngredients([ing("Currypulver"), ing("Senf")])).toEqual([
+    { key: "mustard", level: "maybe", evidence: "Senf" },
+  ]);
+});
+
+test("scanTitle prüft beide Sprachen und verträgt ein leeres de", () => {
+  expect(scanTitle({ de: "", en: "Mashed potatoes with butter" })).toEqual([
+    { key: "milk", level: "maybe", evidence: "Mashed potatoes with butter" },
+  ]);
+  expect(scanTitle({ de: "" })).toEqual([]);
 });
 
 describe("ALLERGEN_SPECS — Vollständigkeit", () => {

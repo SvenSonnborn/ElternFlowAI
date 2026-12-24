@@ -77,7 +77,7 @@ export function judgeRecipe(
 
   const ingredientHits = scanIngredients(recipe.ingredients)
     .filter((match) => relevant.has(match.key))
-    .map((match): AllergenHit => ({ ...match, source: "ingredient" }));
+    .map(({ key, evidence }): AllergenHit => ({ key, evidence, source: "ingredient" }));
   if (ingredientHits.length > 0) return { status: "caution", hits: ingredientHits };
 
   // Die Heuristik kann Anwesenheit belegen, nie Abwesenheit. `safe` braucht
