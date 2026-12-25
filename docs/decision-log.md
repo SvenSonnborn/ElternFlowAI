@@ -2647,3 +2647,32 @@ Ein verneinter Selbstbegriff räumt sein Allergen im ganzen Teilstück ab. Nach 
 - **Es kommen nur Warnungen dazu, keine fällt weg.** Einzige Verschiebung: Steht „ohne“ mitten in einem Spurenhinweis, kann aus „möglicherweise“ ein „Spuren möglich“ werden, das ebenso warnt. „Brot ohne Glutenzusatz“ meldet Gluten, denn kein Zusatz heißt nicht, dass nichts enthalten ist.
 - **Fehlalarme in der sicheren Richtung:** „noodles without gluten 500 g“ meldet Gluten, weil ein weiteres Wort folgt.
 - **Der Schrägstrich bleibt eine Lücke:** „Käse ohne Milch/Fruchtzucker“ räumt die Milch ab, weil „ohne Milch/Ei“ genauso aussieht und dort beides fehlt. Ebenso „Tofu ohne Soja Sauce“ mit Leerzeichen: Im Deutschen beendet es das Wort.
+
+## ADR-081 — Copy-Deck dauerhaft offen, ein Test hält es mit den Katalogen gleich (2026-12-25)
+
+### Status
+
+Accepted. Setzt `feat/copy-deck` um. Spec: [2026-12-25-copy-deck-design.md](./superpowers/specs/2026-12-25-copy-deck-design.md). Hebt die Sperre von `docs/COPY.md` auf, die [ADR-076](#adr-076--auth-mails-reset-per-code-zum-eintippen-bestätigung-per-pkce-link-2026-12-23) zuletzt bestätigt hat, und löst Decision 8 von [ADR-065](#adr-065--live-sync-für-essensplan-und-aufgaben-eigene-mutationen-halten-das-nachladen-zurück-2026-12-01) ab.
+
+### Context
+
+`docs/COPY.md` sollte die Quelle aller Texte sein, war aber gesperrt. Jedes Feature schrieb seine Texte deshalb nur in die Kataloge und vermerkte die Lücke in `docs/TODO.md`; am Ende fehlte mehr als die Hälfte. Seit dem 2026-12-23 machen Sven und Claude das Design zusammen, die Sperre schützte also niemandes Arbeit mehr.
+
+### Decisions
+
+1. **`docs/COPY.md` ist dauerhaft frei, Deck und Kataloge ändern sich im selben Commit.** Sven hat das am 2026-12-25 entschieden. Tokens, `patterns/*.md` und die übrigen Handoff-Dateien bleiben gesperrt.
+2. **Der Abgleich ist ein Test, keine Erzeugung.** [catalogs.test.ts](../features/i18n/catalogs.test.ts) liest die Tabellen des Decks und meldet fehlende, unbekannte und abweichende Einträge. `sample.*` bleibt nach [ADR-020](#adr-020--sample-daten-lesen-ihre-copy-aus-sample-und-bekommen-translate-injiziert-statt-das-globale-t-zu-greifen-2026-08-25) draußen.
+3. **Der Hinweis nach einem abgelaufenen Einladungslink rät vom Gründen ab, wenn es schon eine Familie gibt.** Schritt 2 schaltet dann auf „Familie gründen“ um, und ein Konto gehört zu genau einer Familie: Wer dort aus Versehen gründet, kann mit diesem Konto nicht mehr beitreten.
+4. **„E-Mail bestätigt“ hängt an einem Merker im Session-Store (`emailConfirmed`), nicht an einem Route-Parameter.** Beim Kaltstart leitet auch `AuthGate` auf den Login um; käme es nach dem Link-Handler, ginge ein Parameter verloren. Bestätigt ist die Adresse in jedem Fall, in dem der Link einen Code trägt, auch wenn das Gerät ihn nicht einlösen kann.
+5. **Essen und Aufgaben zeigen `<SyncNotice />` wie Kalender und Dashboard.** Beide laden live nach, also können beide veralten.
+
+### Verworfen
+
+- **Einmalig nachtragen und wieder sperren:** Die Lücke wüchse mit dem nächsten Feature neu.
+- **Das Deck aus den Katalogen erzeugen:** Damit wäre der Katalog die Quelle und das Deck nur eine Kopie.
+
+### Consequences
+
+- **Jede Textänderung braucht drei Dateien.** Wer eine vergisst, sieht es in `bun test`.
+- **Das Deck enthält auch Texte ohne Aufrufer**, etwa für den Sprachassistenten. Sie beschreiben geplante Screens; der Test verlangt sie dann ebenso in den Katalogen.
+- **Der Bestätigungs-Hinweis überlebt keinen Neustart.** Er liegt nur im Speicher, und die Fehlermeldung beim Anmelden verdrängt ihn.

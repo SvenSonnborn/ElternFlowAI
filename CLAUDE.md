@@ -89,14 +89,16 @@ Prüfen heißt hier: ein Befehl aus [Commands](#commands) mit Exit-Code, nicht A
 
 1. **The handoff bundle is source of truth.** These files are owned by the designer and are off-limits to edit unless explicitly asked:
    - `design-system/{colors,typography,spacing,themes,components,index}.ts`
-   - `docs/HANDOFF.md`, `docs/COPY.md`, `docs/ICONS.md`, `docs/README.md`
+   - `docs/HANDOFF.md`, `docs/ICONS.md`, `docs/README.md`
    - `patterns/*.md`
+
+   `docs/COPY.md` is part of the bundle but open for edits since [ADR-081](docs/decision-log.md) — see rule 3.
 
    The implementing engineer (Claude) writes React, wires routes, and consumes the tokens — never re-invents them. If a screen pattern conflicts with implementation reality, raise it in conversation; do not silently diverge.
 
 2. **Build screens from `patterns/<screen>.md`.** Every screen in `app-sections/` corresponds to a pattern doc. Read it first. Anatomy, variants, states, accessibility, and voice entry points are spec'd there.
 
-3. **All UI strings live in i18n catalogs.** Use the keys in `docs/COPY.md` — `nav.*`, `dash.*`, `voice.*`, `auth.*`, `onb.*`, `cal.*`, `meals.*`, `hw.*`, `child.*`, `set.*`, `sync.*`. German in `de.json` is the canonical copy; English mirrors.
+3. **All UI strings live in i18n catalogs, and every one of them in `docs/COPY.md`.** A new or changed text goes into `de.json`, `en.json` and the deck in the same commit; [catalogs.test.ts](features/i18n/catalogs.test.ts) fails on any difference. German is the canonical copy; English mirrors it in British spelling.
 
    `sample.*` is the one exception: QA fixture copy, deliberately absent from `docs/COPY.md`. Fixtures read it through an injected `Translate` ([features/shared/translate.ts](features/shared/translate.ts)), never through i18next's module-level `t` — that returns an empty string until `i18n.init()` has run ([ADR-020](docs/decision-log.md)).
 
