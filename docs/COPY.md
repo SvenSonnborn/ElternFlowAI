@@ -42,6 +42,8 @@ Conventions
 | `form.discard.body` | Deine Änderungen gehen verloren. | Your changes will be lost. |
 | `form.discard.confirm` | Verwerfen | Discard |
 | `form.discard.cancel` | Weiter bearbeiten | Keep editing |
+| `notFound.title` | Diese Seite gibt es nicht. | This page doesn't exist. |
+| `notFound.home` | Zur Startseite | Back to home |
 
 ## Sync (cross-screen)
 

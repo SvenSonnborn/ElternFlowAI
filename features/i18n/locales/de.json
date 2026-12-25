@@ -40,6 +40,10 @@
       "cancel": "Weiter bearbeiten"
     }
   },
+  "notFound": {
+    "title": "Diese Seite gibt es nicht.",
+    "home": "Zur Startseite"
+  },
   "auth": {
     "signIn": "Anmelden",
     "signUp": "Konto erstellen",
