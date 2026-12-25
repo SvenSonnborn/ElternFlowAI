@@ -58,6 +58,11 @@ const FORWARD_FREE_RE =
 // Merkwort für "frei von", siehe `markFreeOf`.
 const FREE_OF_MARK = "freivon";
 
+interface Span {
+  readonly start: number;
+  readonly end: number;
+}
+
 function indicesOf(haystack: string, needle: string): number[] {
   const out: number[] = [];
   let idx = haystack.indexOf(needle);
@@ -86,12 +91,15 @@ function isExcluded(
   );
 }
 
+const DASH = String.raw`\-\u00ad\u2010-\u2015\u2212`;
+const SEPARATOR_RE = new RegExp(String.raw`[,;:.()\n]|\s[${DASH}]\s`);
+
 /**
- * Der Rohtext an seinen Trennzeichen zerlegt. `fold` verliert sie, "Reis, Mehl"
- * sähe danach aus wie "Reis-Mehl" und fiele unter dessen Ausschluss.
+ * Der Rohtext an seinen Trennzeichen zerlegt, auch am Gedankenstrich. `fold` verliert
+ * sie, "Reis, Mehl" sähe danach aus wie "Reis-Mehl" und fiele unter dessen Ausschluss.
  */
 function phrasesOf(text: string): string[] {
-  return text.split(/[,;:.()\n]/).map(fold);
+  return text.split(SEPARATOR_RE).map(fold);
 }
 
 function wordBefore(haystack: string, start: number): string {
@@ -125,36 +133,59 @@ function isNegated(
   return NEGATION_SUFFIX_RE.test(attached.split(" ", 1)[0] ?? "");
 }
 
-// Endungen, mit denen ein Selbstbegriff noch das ganze Allergen meint: "Milchprodukte".
-// Fehlt hier eine, warnt die App einmal zu viel.
+// Endungen, mit denen ein Selbstbegriff noch das ganze Allergen meint: "Milchprodukte",
+// mit Fugen-n "Lupinenprodukte". Fehlt hier eine, warnt die App einmal zu viel.
 const WHOLE_WORDS =
-  "(?:produkt|erzeugnis|bestandteil|anteil|zutat|eiweiss|protein|haltig|tier|product|ingredient)";
+  "(?:produkt|erzeugnis|bestandteil|inhaltsstoff|anteil|zutat|getreide|eiweiss|protein|haltig|tier|product|ingredient|containing)";
 const INFLECTION = "(?:e|n|en|er|es|em|s|se|sen)?";
-const WHOLE_REST_RE = new RegExp(`^${WHOLE_WORDS}?${INFLECTION}$`);
+const WHOLE_REST_RE = new RegExp(`^(?:n?${WHOLE_WORDS})?${INFLECTION}$`);
 const WHOLE_END_RE = new RegExp(`${WHOLE_WORDS}${INFLECTION}$`);
+
+/** Der Rest des Worts ab `end` und die Wörter danach bis zum nächsten Trennzeichen im Rohtext. */
+function wordsAfter(
+  haystack: string,
+  { start, end }: Span,
+  phrases: readonly string[],
+): { rest: string; next: string[] } {
+  const [rest = "", ...following] = haystack.slice(end).split(" ");
+  const next: string[] = [];
+  let claim = ` ${haystack.slice(start, end)}${rest} `;
+  for (const word of following) {
+    claim += `${word} `;
+    if (!phrases.some((phrase) => ` ${phrase} `.includes(claim))) break;
+    next.push(word);
+  }
+  return { rest, next };
+}
 
 /**
  * Meint ein verneinter Selbstbegriff das ganze Allergen? Nach "ohne" nur, wenn das
  * Wort dort endet oder auf `WHOLE_REST_RE` passt: "ohne Milchzucker" sagt nichts
- * über den Käse daneben. Englisch schreibt getrennt, dort zählt auch das nächste
- * Wort ("without milk sugar"), sofern kein Trennzeichen dazwischen steht. "-frei"
+ * über den Käse daneben. Nach "-haltig" entscheidet das nächste Wort ("glutenhaltige
+ * Soße"), im Englischen jedes bis zum Trennzeichen ("without milk sugar"). "-frei"
  * und "vegan" haben eigene Regeln (`isNegated`).
  */
-function meansWhole(
-  haystack: string,
-  start: number,
-  end: number,
-  phrases: readonly string[],
-): boolean {
-  const prefix = wordBefore(haystack, start);
+function meansWhole(haystack: string, span: Span, phrases: readonly string[]): boolean {
+  const prefix = wordBefore(haystack, span.start);
   if (prefix === PART_OF_MARK) return false;
   if (!NEGATION_PREFIXES.includes(prefix)) return true;
 
-  const [rest = "", next = ""] = haystack.slice(end).split(" ", 2);
-  if (!WHOLE_REST_RE.test(rest)) return false;
-  if (prefix !== "without" || WHOLE_REST_RE.test(next)) return true;
-  const claim = ` without ${haystack.slice(start, end)}${rest} ${next} `;
-  return !phrases.some((phrase) => ` ${phrase} `.includes(claim));
+  const { rest, next } = wordsAfter(haystack, span, phrases);
+  const deciding = prefix === "without" ? next : /^n?haltig/.test(rest) ? next.slice(0, 1) : [];
+  return [rest, ...deciding].every((word) => WHOLE_REST_RE.test(word));
+}
+
+/**
+ * Was "ohne" mit einem Selbstbegriff nennt: das ganze Wort, getrennt geschrieben auch
+ * das nächste. Ein zweiter Begriff darin ist mit verneint, sonst meldete "Reis ohne
+ * Milchschokolade" wegen `schoko` Milch. `null`, wenn kein "ohne" davorsteht.
+ */
+function namedSpan(haystack: string, span: Span, phrases: readonly string[]): Span | null {
+  const prefix = wordBefore(haystack, span.start);
+  if (!NEGATION_PREFIXES.includes(prefix)) return null;
+  const { rest, next } = wordsAfter(haystack, span, phrases);
+  const second = prefix === "ohne" ? undefined : next[0];
+  return { start: span.start, end: span.end + rest.length + (second ? second.length + 1 : 0) };
 }
 
 // Wahl- und Bezugswörter trennen wie "oder": was nach "mit", "in", "wahlweise"
@@ -194,7 +225,6 @@ const SEGMENT_WORDS = new Set([
 // soy" aus. Endet das Teilstück auf einen Strich ("Milch- und Fruchtzucker") oder
 // folgt ein Schrägstrich ("Milch/Fruchtzucker"), ist Milchzucker gemeint und das
 // Eiweiß bleibt: kein Merkwort.
-const DASH = String.raw`\-\u00ad\u2010-\u2015\u2212`;
 const SEGMENT_END = String.raw`\s(?:${[...SEGMENT_WORDS].join("|")})\s`;
 const FREE_OF_RE = new RegExp(
   String.raw`(^|[\s(,;:/&+])(?:frei\s+von|free\s+(?:of|from))\s+` +
@@ -214,7 +244,8 @@ function markFreeOf(text: string): string {
 }
 
 const PART_OF_RE = new RegExp(
-  String.raw`(^|[\s(,;:/&+])(?:ohne|without)(\s+[^\s,;:.()/&+${DASH}]+[${DASH}])`,
+  String.raw`(^|[^a-zäöüß\d])(?:ohne|without)` +
+    String.raw`(\s+[^\s,;:.()/&+${DASH}]+(?:[${DASH}]|\s+[${DASH}](?=\s+(?:und|oder|and|or)\s)))`,
   "gi",
 );
 const DASH_END_RE = new RegExp(`[${DASH}]$`);
@@ -306,19 +337,22 @@ function scanSegment(
         (w) => w.start <= v.start && v.end <= w.end && w.end - w.start > v.end - v.start,
       ),
   );
-  const negated = (v: { start: number; end: number }) =>
-    isNegated(haystack, v.start, v.end, spec.key, revoked);
-  const atWordStart = (v: { start: number }) => v.start === 0 || haystack[v.start - 1] === " ";
-  const clears = (v: { start: number; end: number }) =>
-    negated(v) && atWordStart(v) && meansWhole(haystack, v.start, v.end, phrases);
-  if (!revoked && selfs.some(clears) && selfs.every(negated)) return null;
+  const negated = (v: Span) => isNegated(haystack, v.start, v.end, spec.key, revoked);
+  const atWordStart = (v: Span) => v.start === 0 || haystack[v.start - 1] === " ";
+  // Hier zählt auch der kürzere Selbstbegriff: In "Sesamerzeugnisse" steckt "sesame".
+  const clears = (v: Span) => negated(v) && atWordStart(v) && meansWhole(haystack, v, phrases);
+  if (!revoked && allSelfs.some(clears) && selfs.every(negated)) return null;
 
   // Nur hier zählen die Trennzeichen: Beim Abräumen oben nähme ein zusätzlich sichtbarer
   // Selbstbegriff Treffer weg, "rice, milk-free butter" verlöre die Butter.
   const excludes = spec.exclude.filter(
     (ex) => !ex.includes(" ") || phrases.some((phrase) => phrase.includes(ex)),
   );
-  const hits = occurrences(null, excludes).filter((v) => !negated(v));
+  const named = revoked
+    ? []
+    : selfs.filter(atWordStart).flatMap((v) => namedSpan(haystack, v, phrases) ?? []);
+  const isNamed = (v: Span) => named.some((n) => n.start <= v.start && v.end <= n.end);
+  const hits = occurrences(null, excludes).filter((v) => !negated(v) && !isNamed(v));
   if (hits.length === 0) return null;
   return hits.every((v) => v.weak) ? "weak" : "strong";
 }
@@ -345,7 +379,7 @@ export const TRACE_MARK = "spurenmarke";
  * Ein Fund in einem Spurenhinweis (`TRACE_RE`, endet vor einer neuen Angabe) ist `traces`, auch wenn der
  * Begriff schwach ist. Im übrigen Text ist ein starker Fund `maybe`, ein nur
  * schwacher `check`. Pro Key gewinnt die höhere Stufe. Findet keiner von beiden
- * den Key, der unzerschnittene Text aber schon, bleibt er: Was ohne die Trennung
+ * den Key oder nur schwach, zählt auch der unzerschnittene Text: Was ohne die Trennung
  * traf, muss weiter treffen ("Nudeln (Spuren von Soja und Nüssen), glutenfrei"
  * zerfiel dort an "und" und behielt Gluten). Die Sperre durch "nicht"
  * usw. gilt über beide Teile hinweg, deshalb liest `isRevoked` den ganzen Text.
@@ -365,7 +399,7 @@ export function scanLevels(text: string, scope: Scope): ReadonlyMap<AllergenKey,
     let strengths = rest.map(scan);
     const hinted = hints.some((part) => scan(part) !== null);
     // Rückfall auf den ganzen Text, siehe oben.
-    if (!hinted && strengths.every((v) => v === null)) strengths = whole.map(scan);
+    if (!hinted && !strengths.includes("strong")) strengths = [...strengths, ...whole.map(scan)];
 
     if (strengths.includes("strong")) out.set(spec.key, "maybe");
     else if (hinted) out.set(spec.key, "traces");

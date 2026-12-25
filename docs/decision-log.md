@@ -2631,10 +2631,10 @@ Ein verneinter Selbstbegriff räumt sein Allergen im ganzen Teilstück ab. Nach 
 
 ### Decisions
 
-1. **„ohne X“ räumt nur ab, wenn X das ganze Allergen meint.** Das Genannte selbst bleibt immer verneint, andere Funde daneben zählen weiter. Das Ganze meint X als eigenes Wort, gebeugt oder mit einer Endung aus einer kurzen Liste wie „-produkte“, „-bestandteile“ oder „-haltig“ (`meansWhole` in [classify.ts](../features/meals/allergens/classify.ts)).
+1. **„ohne X“ räumt nur ab, wenn X das ganze Allergen meint.** Das Genannte selbst bleibt verneint, auch wenn ein zweiter Begriff darin steckt („Reis ohne Milchschokolade“), andere Funde daneben zählen weiter. Das Ganze meint X als eigenes Wort, gebeugt oder mit einer Endung aus einer kurzen Liste wie „-produkte“ oder „-bestandteile“. Bei „-haltig“ entscheidet das Wort danach: „glutenhaltige Zutaten“ ja, „glutenhaltige Soße“ nein (`meansWhole` in [classify.ts](../features/meals/allergens/classify.ts)).
 2. **Aufgezählt ist, was das Ganze meint, nicht, was nur ein Teil ist.** Fehlt ein Wort in der Liste, warnt die App einmal zu viel; andersherum übersähe sie ein Allergen.
 3. **Der Bindestrich wird am Rohtext erkannt**, weil `fold()` ihn entfernt. „ohne Milch- und Fruchtzucker“ meint den Zucker, „ohne Milch- und Eiprodukte“ die ganze Milch: Es entscheidet das Wort, das den Strich ergänzt.
-4. **Im Englischen zählt das nächste Wort mit**, weil es Zusammensetzungen getrennt schreibt („without milk sugar“). Ein Trennzeichen beendet die Angabe.
+4. **Im Englischen zählen die folgenden Wörter mit**, weil es Zusammensetzungen getrennt schreibt („without milk sugar“). Ein Trennzeichen beendet die Angabe, auch ein Gedankenstrich mit Leerzeichen. Der trennt damit auch bei den Ausschlüssen aus [ADR-079](#adr-079--allergen-warnstufen-ein-fund-pro-allergen-2026-12-24), Decision 9: „Reis - Mehl“ ist kein Reismehl.
 5. **Für den Laktose-Hinweis ist Milchzucker eine Selbstbezeichnung**, nur in der abgeleiteten Liste (`FOLDED_LACTOSE_SPEC`). „Käse ohne Milchzucker“ meldet Milch, aber keinen Laktose-Hinweis; dasselbe gilt für „frei von Milchzucker“.
 
 ### Verworfen
@@ -2644,6 +2644,6 @@ Ein verneinter Selbstbegriff räumt sein Allergen im ganzen Teilstück ab. Nach 
 
 ### Consequences
 
-- **Es kommen nur Warnungen dazu, keine fällt weg.** „Brot ohne Glutenzusatz“ meldet Gluten, denn kein Zusatz heißt nicht, dass nichts enthalten ist.
+- **Es kommen nur Warnungen dazu, keine fällt weg.** Einzige Verschiebung: Steht „ohne“ mitten in einem Spurenhinweis, kann aus „möglicherweise“ ein „Spuren möglich“ werden, das ebenso warnt. „Brot ohne Glutenzusatz“ meldet Gluten, denn kein Zusatz heißt nicht, dass nichts enthalten ist.
 - **Fehlalarme in der sicheren Richtung:** „noodles without gluten 500 g“ meldet Gluten, weil ein weiteres Wort folgt.
-- **Der Schrägstrich bleibt eine Lücke:** „Käse ohne Milch/Fruchtzucker“ räumt die Milch ab, weil „ohne Milch/Ei“ genauso aussieht und dort beides fehlt.
+- **Der Schrägstrich bleibt eine Lücke:** „Käse ohne Milch/Fruchtzucker“ räumt die Milch ab, weil „ohne Milch/Ei“ genauso aussieht und dort beides fehlt. Ebenso „Tofu ohne Soja Sauce“ mit Leerzeichen: Im Deutschen beendet es das Wort.
