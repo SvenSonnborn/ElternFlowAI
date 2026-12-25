@@ -584,13 +584,19 @@ describe("scanText — „ohne“ vor längeren Wörtern", () => {
     ["butter cookies without milk powder", "milk"],
     ["tofu without soy sauce", "soy"],
     ["cheese without milk-sugar", "milk"],
+    ["KÄSE OHNE MILCH-ZUCKER", "milk"],
+    ["Käse ohne Milch - und Fruchtzucker", "milk"],
+    ["Käse „ohne Milch-Zucker“", "milk"],
+    ["Käse [ohne Milch-Zucker]", "milk"],
+    ["Mayonnaise ohne Eigelb", "eggs"],
+    // Bei "-haltig" entscheidet das Wort danach, im Englischen jedes bis zum Trennzeichen.
+    ["Nudeln ohne glutenhaltige Soße", "gluten"],
+    ["noodles without gluten-containing sauce", "gluten"],
+    ["tofu without soy protein isolate", "soy"],
   ];
   // Hier meint das Wort nach „ohne“ das ganze Allergen.
   const CLEARED: [string, AllergenKey][] = [
     ["Käse ohne Milch", "milk"],
-    ["Käse ohne Milchprodukte", "milk"],
-    ["Käse ohne Milchbestandteile", "milk"],
-    ["Käse ohne Milcheiweiß", "milk"],
     ["Käse ohne Milch, ohne Milchzucker", "milk"],
     ["Nudeln ohne glutenhaltige Zutaten", "gluten"],
     ["NUDELN OHNE GLUTEN", "gluten"],
@@ -608,14 +614,56 @@ describe("scanText — „ohne“ vor längeren Wörtern", () => {
     ["Käse ohne Milch - Bio", "milk"],
     ["Käse ohne Milch gebacken", "milk"],
     ["cheese without milk", "milk"],
-    ["cheese without milk products", "milk"],
     ["satay without peanuts", "peanuts"],
     ["noodles without gluten, organic", "gluten"],
     ["noodles without gluten (organic)", "gluten"],
     ["cheese without milk or eggs", "milk"],
+    ["Muffins ohne Eier", "eggs"],
+    ["Mandelkuchen ohne Nuss", "nuts"],
+    ["Mayonnaise ohne Senf", "mustard"],
+    ["Tahini ohne Sesam", "sesame"],
+    ["Tahini ohne Sesamerzeugnisse", "sesame"],
+    ["Wein ohne Sulfite", "sulphites"],
+    ["Eiweißbrot ohne Lupinen", "lupin"],
+    ["Eiweißbrot ohne Lupinenprodukte", "lupin"],
+    ["Nudeln ohne glutenhaltiges Getreide", "gluten"],
+    ["muffins without eggs - vegan", "eggs"],
+    ["noodles without gluten-containing ingredients", "gluten"],
+    // Das Genannte selbst ist verneint, auch wenn ein zweiter Begriff darin steckt.
+    ["Reis ohne Milchschokolade", "milk"],
+    ["Reis ohne Milch-Schokolade", "milk"],
+    ["dark chocolate without soy lecithin", "soy"],
+    ["rice without egg yolk", "eggs"],
   ];
   test.each(KEPT)("%s meldet %s", (text, key) => expect(scanText(text)).toContain(key));
   test.each(CLEARED)("%s meldet kein %s", (text, key) => expect(scanText(text)).not.toContain(key));
+
+  test.each([
+    "Käse ohne Milchprodukte",
+    "Käse ohne Milcherzeugnisse",
+    "Käse ohne Milchbestandteile",
+    "Käse ohne Milchanteil",
+    "Käse ohne Milchzutaten",
+    "Käse ohne Milchinhaltsstoffe",
+    "Käse ohne Milcheiweiß",
+    "Käse ohne Milchprotein",
+    "Käse ohne milchhaltige Zutaten",
+    "cheese without milk products",
+    "cheese without milk ingredients",
+    "cheese without milk protein",
+  ])("%s meint die ganze Milch", (text) => expect(scanText(text)).not.toContain("milk"));
+
+  // „nicht“ hebt das Abräumen auf, auch für das Genannte.
+  test("mit „nicht“ im Text bleibt das Genannte ein Treffer", () =>
+    expect(scanText("Reis ohne Milchschokolade, nicht gesalzen")).toContain("milk"));
+
+  test("ein schwacher Fund neben „ohne“ senkt die Stufe nicht", () =>
+    expect(
+      scanLevels(
+        "Curry ohne Senfkörner und Mayonnaise (kann Spuren von Soja und Nüssen enthalten), senffrei",
+        "ingredient",
+      ).get("mustard"),
+    ).toBe("maybe"));
 
   test("das Merkwort trifft keinen Begriff", () => {
     expect(scanText(PART_OF_MARK)).toEqual([]);
@@ -773,6 +821,7 @@ describe("ein Ausschluss gilt nicht über ein Trennzeichen hinweg", () => {
     ["Reis, Mehl", "gluten"],
     ["Kokos (Mehl)", "gluten"],
     ["Reis\nMehl", "gluten"],
+    ["Reis - Mehl", "gluten"],
     ["rice, milk", "milk"],
     ["Spuren von Reis, Mehl", "gluten"],
     // Das jetzt sichtbare "milk" darf die Butter nicht abräumen.
