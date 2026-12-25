@@ -251,14 +251,8 @@
       }
     },
     "empty": {
-      "title": "Deine Familie wartet",
-      "sub": "Lege Profile für deine Kinder an oder lade deinen Partner ein. Eltern Flow plant dann automatisch Termine, Essen und Aufgaben.",
       "addChild": "Kind hinzufügen",
-      "invite": "Partner einladen",
-      "welcome": {
-        "title": "Willkommen!",
-        "sub": "Lass uns deine Familie einrichten"
-      }
+      "invite": "Partner einladen"
     },
     "resume": {
       "title": "Einrichtung fortsetzen",

@@ -251,14 +251,8 @@
       }
     },
     "empty": {
-      "title": "Your family awaits",
-      "sub": "Add child profiles or invite your partner. Eltern Flow then plans events, meals and tasks automatically.",
       "addChild": "Add child",
-      "invite": "Invite partner",
-      "welcome": {
-        "title": "Welcome!",
-        "sub": "Let's set up your family"
-      }
+      "invite": "Invite partner"
     },
     "resume": {
       "title": "Finish setting up",
