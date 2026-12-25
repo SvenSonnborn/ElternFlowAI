@@ -96,6 +96,8 @@ async function gruenden() {
 }
 
 const LINK_ABGELAUFEN = "Der Link ist abgelaufen oder wurde bereits verwendet.";
+const NEUER_LINK =
+  "Bitte deinen Partner um einen neuen Link. Gründe hier nur dann eine Familie, wenn ihr noch keine habt.";
 
 // Beitritt mit gemerktem Token "T", den der Server mit `code` ablehnt.
 async function abgelaufen(code = "22023") {
@@ -359,6 +361,7 @@ describe("Step2FamilyAndName", () => {
     await waitFor(() => expect(usePendingInviteStore.getState().token).toBeNull());
 
     expect(screen.getByText(LINK_ABGELAUFEN)).toBeOnTheScreen();
+    expect(screen.getByText(NEUER_LINK)).toBeOnTheScreen();
     expect(screen.getByLabelText("Familienname")).toBeTruthy();
     expect(screen.getByLabelText("Dein Name")).toHaveDisplayValue("Anna Becker");
     expect(screen.getByRole("radio", { name: "Blau" })).toBeChecked();
@@ -372,6 +375,7 @@ describe("Step2FamilyAndName", () => {
 
     expect(screen.getByRole("button", { name: "Familie beitreten" })).toBeTruthy();
     expect(screen.queryByText(LINK_ABGELAUFEN)).toBeNull();
+    expect(screen.queryByText(NEUER_LINK)).toBeNull();
     expect(screen.queryByLabelText("Familienname")).toBeNull();
   });
 
@@ -395,6 +399,7 @@ describe("Step2FamilyAndName", () => {
     await abgelaufen("42501");
 
     expect(await screen.findByText("Bitte erneut anmelden.")).toBeOnTheScreen();
+    expect(screen.queryByText(NEUER_LINK)).toBeNull();
     expect(usePendingInviteStore.getState().token).toBe("T");
     expect(screen.getByRole("button", { name: "Familie beitreten" })).toBeTruthy();
   });

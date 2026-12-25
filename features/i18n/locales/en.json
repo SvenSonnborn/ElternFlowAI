@@ -143,7 +143,8 @@
       "privacy": {
         "title": "Your data is yours",
         "sub": "Encrypted, stored in the EU. No ads."
-      }
+      },
+      "linkExpiredHint": "Ask your partner for a new link. Only create a family here if you don't have one yet."
     },
     "s3": {
       "title": "Invite your partner",
