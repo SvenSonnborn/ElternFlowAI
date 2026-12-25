@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 
 import de from "./locales/de.json";
 import en from "./locales/en.json";
@@ -26,6 +27,17 @@ function placeholders(value: string): string[] {
 
 const deFlat = flatten(de);
 const enFlat = flatten(en);
+
+const deck = readFileSync(new URL("../../docs/COPY.md", import.meta.url), "utf8");
+
+/** Every `` | `key` | DE | EN | `` table row; a key listed twice yields two rows. */
+const deckRows = [...deck.matchAll(/^\|\s*`([^`]+)`\s*\|([^|\n]*)\|([^|\n]*)\|\s*$/gm)].map(
+  ([, key, deCell, enCell]) => ({
+    key: key!,
+    de: deCell!.trim().replaceAll("<br>", "\n"),
+    en: enCell!.trim().replaceAll("<br>", "\n"),
+  }),
+);
 
 describe("i18n catalogs", () => {
   test("German and English carry exactly the same keys", () => {
@@ -67,5 +79,21 @@ describe("i18n catalogs", () => {
     const enSample = Object.keys(enFlat).filter((key) => key.startsWith("sample."));
     expect(deSample.length).toBeGreaterThan(0);
     expect(enSample).toEqual(deSample);
+  });
+
+  // `sample.*` is QA fixture copy and deliberately absent from the deck (ADR-020).
+  test("the copy deck carries every catalog key with the same text", () => {
+    const inDeck = new Set(deckRows.map((row) => row.key));
+    expect({
+      missingInDeck: Object.keys(deFlat).filter(
+        (key) => !key.startsWith("sample.") && !inDeck.has(key),
+      ),
+      missingInCatalog: [...inDeck].filter((key) => deFlat[key] === undefined),
+      differing: deckRows.filter(
+        (row) =>
+          deFlat[row.key] !== undefined &&
+          (row.de !== deFlat[row.key] || row.en !== enFlat[row.key]),
+      ),
+    }).toEqual({ missingInDeck: [], missingInCatalog: [], differing: [] });
   });
 });

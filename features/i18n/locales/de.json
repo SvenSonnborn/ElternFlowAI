@@ -17,9 +17,6 @@
     "done": "Fertig",
     "seeAll": "Alle ansehen",
     "cancel": "Abbrechen",
-    "on": "An",
-    "off": "Aus",
-    "manage": "Verwalten",
     "retry": "Erneut versuchen",
     "close": "Schließen",
     "undo": "Rückgängig",
@@ -291,7 +288,6 @@
       "agenda": "Agenda"
     },
     "sub": "Familien-Kalender",
-    "today": "Heute",
     "empty": "Keine Termine an diesem Tag",
     "error": {
       "notAuthenticated": "Bitte erneut anmelden.",
@@ -330,14 +326,12 @@
     },
     "detail": {
       "title": "Termin",
-      "location": "Ort",
       "reminder24h": "Erinnerung 24 Std. vorher",
       "reminder1h": "Erinnerung 1 Std. vorher",
       "reminderError": "Erinnerung konnte nicht gespeichert werden",
       "notes": "Notizen",
       "edit": "Bearbeiten",
       "delete": "Löschen",
-      "editSoon": "Bald verfügbar",
       "close": "Schließen"
     },
     "edit": {
@@ -355,7 +349,6 @@
         "titleRequired": "Titel darf nicht leer sein",
         "invalidTimeRange": "Endzeit muss nach Startzeit liegen",
         "invalidDateRange": "Enddatum darf nicht vor dem Startdatum liegen",
-        "network": "Speichern fehlgeschlagen",
         "saveFailed": "Änderung konnte nicht gespeichert werden"
       }
     },
@@ -524,8 +517,6 @@
     "doneToday": "Erledigt heute",
     "doneRecent": "Zuletzt erledigt",
     "doneRate": "Quote",
-    "openCount_one": "{{count}} offen",
-    "openCount_other": "{{count}} offen",
     "due": "Fällig: {{when}}",
     "addVoice": "Aufgabe per Sprache",
     "add": "Neue Aufgabe",
@@ -644,7 +635,6 @@
     "editSub": "Kind-Profil · {{age}} Jahre",
     "newTitle": "Neues Kind",
     "newSub": "Profil anlegen",
-    "avatarHint": "Tippe auf Stift zum Ändern",
     "addOther": "Andere",
     "colorOption": "Farbe wählen",
     "saved": "Profil gespeichert",
