@@ -64,11 +64,16 @@ reviews:
         HANDOFF-BUNDLE (designer-owned, off-limits). Pattern-Docs sind Source of
         Truth für Screens. Änderungen hier nur auf ausdrückliche Anforderung —
         sonst flaggen.
-    - path: "docs/{HANDOFF,COPY,ICONS,README}.md"
+    - path: "docs/{HANDOFF,ICONS,README}.md"
       instructions: >-
         HANDOFF-BUNDLE (designer-owned, off-limits). Nur auf ausdrückliche
-        Anforderung ändern. docs/COPY.md ist die i18n-Copy-Quelle — Abweichungen
-        zwischen Code-Strings und COPY.md melden.
+        Anforderung ändern.
+    - path: "docs/COPY.md"
+      instructions: >-
+        Copy-Deck, seit ADR-081 für Änderungen frei. Neue und geänderte Texte
+        stehen im selben Commit hier und in features/i18n/locales/{de,en}.json;
+        catalogs.test.ts prüft das. Achte auf Du statt Sie, einen warmen, ruhigen
+        Ton und britisches Englisch.
 
     # --- ROUTING: app/ sind thin re-exports ---
     - path: "app/**/*.{ts,tsx}"

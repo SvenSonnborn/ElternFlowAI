@@ -223,7 +223,8 @@ kein Feature, allein `dispatch.ts` bildet Änderungen auf Query-Keys ab.
 `useFamilyEvents`, der drei Aufrufer hat —, sammelt eingehende Änderungen 300 ms
 und invalidiert dann gebündelt. Nach einem Verbindungsverlust lädt es den
 Zustand nach (verpasste Broadcasts kommen nicht nach); hält der Verlust über
-zehn Sekunden an, zeigen Kalender und Dashboard `<SyncNotice />`.
+zehn Sekunden an, zeigen Dashboard, Kalender, Essen und Aufgaben
+`<SyncNotice />`.
 
 Die Zuordnung Tabelle → Query-Key liegt je Feature in einem Mapper
 (`features/{calendar,meals,tasks}/realtimeKeys.ts`); Essen und Aufgaben

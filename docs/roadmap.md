@@ -14,12 +14,12 @@ entscheiden oder besorgen müssen, um sie zu entblocken.
 
 ## Legende
 
-| Marker           | Bedeutung                                                                                                                                                                |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 🎨               | Braucht eine Designer-Entscheidung oder einen Copy-Key. Das Handoff-Bundle ist off-limits (CLAUDE.md Non-negotiable 1) — der Code-Teil kann trotzdem vorbereitet werden. |
-| 🔒               | Extern blockiert: Anbieter, Domain, Konto oder Geld.                                                                                                                     |
-| **Vorher nötig** | Was entschieden oder bereitgestellt sein muss, bevor der Schritt beginnt. Fehlt die Zeile, kann er sofort losgehen.                                                      |
-| **S / M / L**    | Aufwand: S = ein Commit, M = eine Iteration mit Testlauf, L = eigene Iteration mit Spec, Migration oder Zwei-Client-Durchgang.                                           |
+| Marker           | Bedeutung                                                                                                                                                                       |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 🎨               | Braucht eine Design-Entscheidung. Tokens und Pattern-Docs sind off-limits (CLAUDE.md Non-negotiable 1), das Copy-Deck ist frei. Der Code-Teil kann trotzdem vorbereitet werden. |
+| 🔒               | Extern blockiert: Anbieter, Domain, Konto oder Geld.                                                                                                                            |
+| **Vorher nötig** | Was entschieden oder bereitgestellt sein muss, bevor der Schritt beginnt. Fehlt die Zeile, kann er sofort losgehen.                                                             |
+| **S / M / L**    | Aufwand: S = ein Commit, M = eine Iteration mit Testlauf, L = eigene Iteration mit Spec, Migration oder Zwei-Client-Durchgang.                                                  |
 
 ---
 
@@ -27,7 +27,6 @@ entscheiden oder besorgen müssen, um sie zu entblocken.
 
 | Schritt                                                                               | Aufwand | Vorher nötig                                            |
 | ------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------- |
-| [14. Copy-Deck nachtragen](#14-copy-deck-nachtragen) 🎨                               | M       | Freigabe für `docs/COPY.md`                             |
 | [15. Pattern-Docs nachziehen](#15-pattern-docs-nachziehen) 🎨                         | M       | Freigabe für `patterns/`, zwei Richtungsfragen          |
 | [16. Kalender-Design](#16-kalender-design) 🎨                                         | M–L     | gemeinsamer Durchgang                                   |
 | [17. Dashboard-Design](#17-dashboard-design) 🎨                                       | M       | gemeinsamer Durchgang                                   |
@@ -54,46 +53,8 @@ entscheiden oder besorgen müssen, um sie zu entblocken.
 🎨 Hier hängt alles am Handoff-Bundle.
 
 **Entschieden am 2026-12-23:** Diese Phase machen Sven und Claude zusammen, einheitlich mit der aktuellen
-App. `docs/COPY.md` und `patterns/*.md` bleiben gesperrt, bis Sven einen Schritt dafür freigibt.
-
-### 14. Copy-Deck nachtragen
-
-**M** · Reine Nachträge: Die Keys sind gebaut und in beiden Katalogen übersetzt, nur das Deck kennt
-sie nicht. Drei Ausnahmen: Die 404-Seite hat noch keine Keys. Die Hinweise nach einem abgelaufenen
-Einladungslink und einem spät geöffneten Bestätigungs-Link brauchen neue Copy im Deck; danach
-kommen sie in beide Kataloge, und Schritt 2 des Onboardings bzw. der Login zeigt sie an.
-
-- [Calendar](./TODO.md#calendar-v1--siehe-adr-008)
-  - Neue Kalender-Keys fehlen in `docs/COPY.md`
-- [Auth / Onboarding](./TODO.md#auth--onboarding)
-  - Neue `dash.resume.*`-Keys fehlen in `docs/COPY.md`
-  - Neue `auth.invite.*`-Keys fehlen in `docs/COPY.md`
-  - Nach einem abgelaufenen Einladungslink fehlt ein Hinweis, was zu tun ist
-  - Ein spät geöffneter Bestätigungs-Link führt ohne Hinweis zum Login
-- [Familie](./TODO.md#familie--child-profile-live-daten-v1)
-  - Neue `familie.*`-Invite-Keys fehlen in `docs/COPY.md`
-  - Neuer `color.*`-Namespace fehlt in `docs/COPY.md`
-  - Neue `parent.*`-Keys fehlen in `docs/COPY.md`
-- [Einstellungen](./TODO.md#einstellungen-phase-1)
-  - `set.footer` fehlt in `docs/COPY.md`
-- [Aufgaben](./TODO.md#aufgaben--tasks-daten-layer-v1)
-  - Neue Aufgaben-Keys fehlen in `docs/COPY.md`
-  - `hw.error.*` fehlen in `docs/COPY.md`
-  - Neue Formular-Keys fehlen in `docs/COPY.md`
-  - `form.discard.*` fehlt in `docs/COPY.md`
-  - Neue Filter-Keys fehlen in `docs/COPY.md`
-  - `dash.greeting.evening` fehlt in `docs/COPY.md` und `patterns/dashboard.md` (der Pattern-Teil in
-    Schritt 15)
-- [Essen](./TODO.md#essen--meal-planner-daten-layer-v1)
-  - Neue i18n-Keys fehlen in `docs/COPY.md`
-- [Undo-Delete](./TODO.md#undo-delete-siehe-adr-026)
-  - Die neuen Undo-Copy-Keys fehlen in `docs/COPY.md`
-- [Realtime](./TODO.md#realtime-siehe-adr-030)
-  - Der Debug-Screen steht nicht in `docs/COPY.md`
-  - 🎨 Essen und Aufgaben laden live nach, zeigen aber keinen `<SyncNotice />`
-- [Weitere](./TODO.md#weitere-out-of-scope-items)
-  - Die EN-Fassung der Sample-Copy ist von uns, nicht vom Designer
-  - Die 404-Seite braucht Keys in beiden Katalogen und im Deck
+App. `patterns/*.md` bleiben gesperrt, bis Sven einen Schritt dafür freigibt. `docs/COPY.md` ist seit
+2026-12-25 dauerhaft frei ([ADR-081](./decision-log.md)).
 
 ### 15. Pattern-Docs nachziehen
 
@@ -105,6 +66,7 @@ eigener Screen?
 
 - [Calendar](./TODO.md#calendar-v1--siehe-adr-008)
   - Kalender-Legende zeigt eine Kategorie ohne Datenbasis
+  - `patterns/calendar.md` kennt das Feld „Endet nach … Terminen“ und den Spannen-Balken nicht
 - [Auth / Onboarding](./TODO.md#auth--onboarding)
   - `patterns/dashboard-empty.md` beschreibt einen Screen, den keine Route mountet
   - `patterns/reset-password.md` beschreibt noch den Reset-Link
@@ -114,7 +76,7 @@ eigener Screen?
   - `patterns/homework.md` beschreibt einen V1/V2-Umschalter, den es nicht gibt
   - `patterns/homework.md` kennt kein Anlege-Formular
   - `patterns/homework.md` kennt keine Filterleiste und nennt drei Sektionen statt fünf
-  - `dash.greeting.evening` fehlt in `docs/COPY.md` und `patterns/dashboard.md` (Pattern-Teil)
+  - `dash.greeting.evening` fehlt in `patterns/dashboard.md`
 - [Essen](./TODO.md#essen--meal-planner-daten-layer-v1)
   - Das Handoff-Bundle führt Laktose als Allergie
   - Designer-Abstimmung Essen-Tab: Zeilen-Menü und Wochen-Blättern
@@ -168,6 +130,7 @@ Datenschutz-Seite liefert kein Designer.
 
 - [Familie](./TODO.md#familie--child-profile-live-daten-v1)
   - Das Kürzel der Eltern passt nicht in jeden Avatar
+  - Zwei Zähltexte kennen keine Einzahl
   - „+ Andere“-Custom-Allergen
 - [Essen](./TODO.md#essen--meal-planner-daten-layer-v1)
   - Kein Freitext-Allergen (zusammen mit „+ Andere“)
@@ -224,6 +187,7 @@ Portionen und Notizen.
   - Portionen und Notizen pro Eintrag fehlen
   - Kein Favorisieren von Rezepten
   - Fußzeilen-Buttons sind unverdrahtet
+  - Die Karte „Einkaufsliste“ im Essen-Tab zeigt jeder Familie „23 Zutaten“
 
 ---
 
@@ -394,6 +358,7 @@ Datenpunkt zu raten; die rechte Spalte nennt das Signal.
 | **Erledigte Tasks sind nur 7 Tage weit sichtbar** ([Aufgaben](./TODO.md#aufgaben--tasks-daten-layer-v1))                                                        | ein Verlauf-/Archiv-Screen entsteht (braucht eigene paginierte Query)                                                                                                                                     |
 | **`useCreateTask` ist nicht optimistisch** ([Aufgaben](./TODO.md#aufgaben--tasks-daten-layer-v1))                                                               | ein Screen die Latenz beim Anlegen spürbar macht                                                                                                                                                          |
 | **Ein verlorenes Broadcast ist stumm** ([Realtime](./TODO.md#realtime-siehe-adr-030))                                                                           | es serverseitige Beobachtbarkeit gibt (Alert auf die `WARNING`-Logzeile) oder einen Client-Heartbeat                                                                                                      |
+| **Der Debug-Screen steht nicht in `docs/COPY.md`** ([Realtime](./TODO.md#realtime-siehe-adr-030))                                                               | sein `__DEV__`-Guard fällt und der Screen ausgeliefert wird                                                                                                                                               |
 | **`expo-sdk-sync.yml` führt Paketcode im Job mit Schreib-Token aus** ([Renovate](./TODO.md#renovate--dependencies-siehe-adr-013))                               | der nächste Expo-SDK-Sprung ansteht — dann läuft der Sync mit `--minimum-release-age 0`                                                                                                                   |
 | **Auf Android verwerfen Wischen und Scrim-Tipp Formular-Sheets ohne Rückfrage** ([Weitere](./TODO.md#weitere-out-of-scope-items))                               | der Stack von expo-router `preventNativeDismiss` unter Android unterstützt                                                                                                                                |
 
