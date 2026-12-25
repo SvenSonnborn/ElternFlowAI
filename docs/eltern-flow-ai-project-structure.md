@@ -144,6 +144,7 @@ supabase/                Schema + lokale Supabase (ADR-044; Ablauf in SETUP.md)
 patterns/                Per-screen design docs (HANDOFF — required reading per screen)
 ├─ dashboard.md · dashboard-empty.md · login.md · onboarding.md
 ├─ meals.md · calendar.md · homework.md · child-profile.md · settings-voice.md
+├─ parent-profile.md · reset-password.md · toast.md
 
 docs/
 ├─ HANDOFF.md            Developer handoff overview (read first when onboarding)
