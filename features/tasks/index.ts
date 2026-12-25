@@ -61,13 +61,11 @@ export {
   useTask,
   useTaskFilter,
   useTaskTypes,
-  useTasksByChild,
   useTasksSections,
   useTasksStats,
 } from "./queries";
-export { computeTaskStats, groupTasksByChild, groupTasksByDue } from "./stats";
+export { computeTaskStats, groupTasksByDue } from "./stats";
 export type {
-  TaskGroup,
   TaskInsert,
   TaskRow,
   TaskSections,

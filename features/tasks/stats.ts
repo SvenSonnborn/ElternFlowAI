@@ -1,6 +1,6 @@
 import { endOfDay, endOfWeek, isSameDay, parseISO, startOfDay, startOfWeek } from "date-fns";
 
-import type { TaskGroup, TaskSections, TaskStats, TaskWithType } from "./types";
+import type { TaskSections, TaskStats, TaskWithType } from "./types";
 
 /**
  * `due_date` ist ein `YYYY-MM-DD`-String und `due_time` ein `HH:MM:SS` — für
@@ -41,28 +41,6 @@ function byCompletedAtDesc(a: TaskWithType, b: TaskWithType): number {
   // der Query abhängen. Aufsteigend, also entgegen der Sortierrichtung: die
   // Richtung ist hier beliebig, nur die Stabilität zählt.
   return a.id.localeCompare(b.id);
-}
-
-export function groupTasksByChild(tasks: TaskWithType[]): TaskGroup[] {
-  // Sorting first makes the Map's insertion order the "earliest due date
-  // first" order the caller sees.
-  const buckets = new Map<string | null, TaskWithType[]>();
-  for (const task of [...tasks].sort(byDueAsc)) {
-    const bucket = buckets.get(task.child_id);
-    if (bucket) bucket.push(task);
-    else buckets.set(task.child_id, [task]);
-  }
-
-  const groups: TaskGroup[] = [];
-  for (const [childId, bucket] of buckets) {
-    const open = bucket.filter((t) => !t.is_done).sort(byDueAsc);
-    const done = bucket.filter((t) => t.is_done).sort(byCompletedAtDesc);
-    groups.push({ childId, tasks: [...open, ...done], openCount: open.length });
-  }
-
-  // Parent errands and chores sort to the end. Array.sort is stable, so the
-  // child groups keep their due-date order.
-  return groups.sort((a, b) => Number(a.childId === null) - Number(b.childId === null));
 }
 
 /**
@@ -118,7 +96,7 @@ export function computeTaskStats(tasks: TaskWithType[], now: Date): TaskStats {
  *
  * Überfälliges bekommt seit der Filter-Iteration eine eigene Sektion, statt in
  * `today` zu verschwinden — eine drei Tage überfällige Aufgabe sah sonst aus
- * wie eine, die heute Abend fällig ist. Die Kachel „Heute fällig" zählt
+ * wie eine, die heute Abend fällig ist. Die Kachel „Fällig“ zählt
  * weiterhin beides zusammen (siehe `computeTaskStats`).
  */
 export function groupTasksByDue(tasks: TaskWithType[], now: Date): TaskSections {
