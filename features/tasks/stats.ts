@@ -73,8 +73,8 @@ export function computeTaskStats(tasks: TaskWithType[], now: Date): TaskStats {
     // `due_date` is a Postgres `date`: parseISO reads it as local midnight,
     // new Date() would read it as UTC midnight and shift the day.
     const dueAt = parseISO(task.due_date);
-    // Overdue folds into "today" — patterns/homework.md derives urgency as
-    // `today` if `due <= end of today`.
+    // Overdue folds into "today" — the tile says "Fällig", not "Heute fällig",
+    // for that reason (patterns/homework.md).
     if (dueAt <= todayEnd) dueToday += 1;
     if (dueAt <= weekEnd) thisWeek += 1;
   }
