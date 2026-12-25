@@ -39,7 +39,7 @@ The colours come from `palette.event`, mapped to event types in `features/calend
 - Each row: left vertical accent bar in the type colour (flush to the edge where a span continues), time column ("Ganztägig", a time, or "ab" / "bis" / "durchgehend" for spans), below it the duration or "Tag 2/3" (no duration for all-day events), title, avatar with name and type, type icon.
 - Tapping a row opens the event. A row that is still being saved does not open.
 - Empty day: "Keine Termine an diesem Tag".
-- Below the list: a "Termin per Sprache" button. **Not built yet** — it does nothing until the voice assistant exists. In months with six weeks the Mic FAB covers it (open item).
+- Below the list: a "Termin per Sprache" button. **Not built yet** — it does nothing until the voice assistant exists. On phone-sized screens the Mic FAB covers its right end until the user scrolls (open item).
 
 **States**
 
