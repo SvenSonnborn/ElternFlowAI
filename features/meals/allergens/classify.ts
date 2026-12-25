@@ -391,6 +391,11 @@ export function scanLevels(text: string, scope: Scope): ReadonlyMap<AllergenKey,
  * Zu (2): jede Stelle zählt, auch mitten im Wort — "Vollmilch, milchfrei" bleibt
  * `milk`, weil `milch` in "vollmilch" unverneint steht.
  *
+ * Nach "ohne" und "without" räumt ein Selbstbegriff nur ab, wenn er das ganze
+ * Allergen meint (`meansWhole`, ADR-080): "Käse ohne Milch" und "Käse ohne
+ * Milchprodukte" ja, "Käse ohne Milchzucker" nein. Bekannte Lücke: "Käse ohne
+ * Milch/Fruchtzucker" räumt ab, weil "ohne Milch/Ei" genauso aussieht.
+ *
  * "frei von", "free of" und "free from" verneinen den Begriff direkt dahinter,
  * aber nur, wenn er das Teilstück beendet: sonst räumte "Sahne, frei von
  * Milchzucker" die ganze `milk` ab (Preis: "frei von Gluten, Bio" meldet
