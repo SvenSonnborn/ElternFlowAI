@@ -9,6 +9,7 @@ import {
   scanLevels,
   scanText,
   scanTitle,
+  PART_OF_MARK,
   TRACE_MARK,
 } from "./classify";
 import { ALLERGEN_KEYS } from "./keys";
@@ -573,6 +574,16 @@ describe("scanText — „ohne“ vor längeren Wörtern", () => {
     // Kein Zusatz heißt nicht, dass nichts enthalten ist.
     ["Brot ohne Glutenzusatz", "gluten"],
     ["Wein ohne Sulfitzusatz", "sulphites"],
+    // Der Bindestrich setzt das Wort fort: gemeint ist jeweils der Zucker.
+    ["Käse ohne Milch-Zucker", "milk"],
+    ["Käse ohne Milch- und Fruchtzucker", "milk"],
+    ["Käse ohne Milch-, Frucht- und Rohrzucker", "milk"],
+    ["Käse ohne Milch-Ersatzprodukte", "milk"],
+    // Englisch schreibt getrennt.
+    ["cheese without milk sugar", "milk"],
+    ["butter cookies without milk powder", "milk"],
+    ["tofu without soy sauce", "soy"],
+    ["cheese without milk-sugar", "milk"],
   ];
   // Hier meint das Wort nach „ohne“ das ganze Allergen.
   const CLEARED: [string, AllergenKey][] = [
@@ -590,9 +601,26 @@ describe("scanText — „ohne“ vor längeren Wörtern", () => {
     // Ohne zweiten Fund daneben bleibt es still: Das Genannte selbst ist verneint.
     ["Reis ohne Fischsauce", "fish"],
     ["Reis ohne Sojasauce", "soy"],
+    ["Käse ohne Milch-Produkte", "milk"],
+    ["Käse ohne Milch- und Eiprodukte", "milk"],
+    ["Tofu ohne Soja-, Milch- und Eiprodukte", "soy"],
+    ["Käse ohne Milch/Ei", "milk"],
+    ["Käse ohne Milch - Bio", "milk"],
+    ["Käse ohne Milch gebacken", "milk"],
+    ["cheese without milk", "milk"],
+    ["cheese without milk products", "milk"],
+    ["satay without peanuts", "peanuts"],
+    ["noodles without gluten, organic", "gluten"],
+    ["noodles without gluten (organic)", "gluten"],
+    ["cheese without milk or eggs", "milk"],
   ];
   test.each(KEPT)("%s meldet %s", (text, key) => expect(scanText(text)).toContain(key));
   test.each(CLEARED)("%s meldet kein %s", (text, key) => expect(scanText(text)).not.toContain(key));
+
+  test("das Merkwort trifft keinen Begriff", () => {
+    expect(scanText(PART_OF_MARK)).toEqual([]);
+    expect(scanTitle({ de: PART_OF_MARK })).toEqual([]);
+  });
 
   test("ein Spurenhinweis daneben behält seine eigene Stufe", () =>
     expect(

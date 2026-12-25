@@ -26,8 +26,11 @@ export interface TermMatch {
 // deutschen Beugungen ("glutenfreie", "-freier", "-freies").
 const NEGATION_SUFFIX_RE = /^(frei|free|los|ersatz|alternative)(e|es|er|en|em)?$/;
 
+/** Merkwort für ein "ohne", das nur einen Teil meint, siehe `markPartOf`. Darf keinen Begriff treffen. */
+export const PART_OF_MARK = "ohneteil";
+
 // Als vorangehendes Wort: "ohne Ei", "vegane Sahne".
-const NEGATION_PREFIXES = ["ohne", "without"];
+const NEGATION_PREFIXES = ["ohne", "without", PART_OF_MARK];
 
 // "vegan"/"pflanzlich" schließen nur Tierisches aus: "vegane Nudeln" enthalten weiter Gluten.
 const PLANT_PREFIXES = [
@@ -122,20 +125,36 @@ function isNegated(
   return NEGATION_SUFFIX_RE.test(attached.split(" ", 1)[0] ?? "");
 }
 
-// Der Rest des Worts nach einem Selbstbegriff, mit dem es noch das ganze Allergen
-// meint: nur gebeugt ("Fische") oder eine dieser Endungen ("Milchprodukte"). Fehlt
-// hier eine, warnt die App einmal zu viel.
-const WHOLE_REST_RE =
-  /^(produkt|erzeugnis|bestandteil|anteil|zutat|eiweiss|protein|haltig|tier|product|ingredient)?(e|n|en|er|es|em|s|se|sen)?$/;
+// Endungen, mit denen ein Selbstbegriff noch das ganze Allergen meint: "Milchprodukte".
+// Fehlt hier eine, warnt die App einmal zu viel.
+const WHOLE_WORDS =
+  "(?:produkt|erzeugnis|bestandteil|anteil|zutat|eiweiss|protein|haltig|tier|product|ingredient)";
+const INFLECTION = "(?:e|n|en|er|es|em|s|se|sen)?";
+const WHOLE_REST_RE = new RegExp(`^${WHOLE_WORDS}?${INFLECTION}$`);
+const WHOLE_END_RE = new RegExp(`${WHOLE_WORDS}${INFLECTION}$`);
 
 /**
  * Meint ein verneinter Selbstbegriff das ganze Allergen? Nach "ohne" nur, wenn das
  * Wort dort endet oder auf `WHOLE_REST_RE` passt: "ohne Milchzucker" sagt nichts
- * über den Käse daneben. "-frei" und "vegan" haben eigene Regeln (`isNegated`).
+ * über den Käse daneben. Englisch schreibt getrennt, dort zählt auch das nächste
+ * Wort ("without milk sugar"), sofern kein Trennzeichen dazwischen steht. "-frei"
+ * und "vegan" haben eigene Regeln (`isNegated`).
  */
-function meansWhole(haystack: string, start: number, end: number): boolean {
-  if (!NEGATION_PREFIXES.includes(wordBefore(haystack, start))) return true;
-  return WHOLE_REST_RE.test(haystack.slice(end).split(" ", 1)[0] ?? "");
+function meansWhole(
+  haystack: string,
+  start: number,
+  end: number,
+  phrases: readonly string[],
+): boolean {
+  const prefix = wordBefore(haystack, start);
+  if (prefix === PART_OF_MARK) return false;
+  if (!NEGATION_PREFIXES.includes(prefix)) return true;
+
+  const [rest = "", next = ""] = haystack.slice(end).split(" ", 2);
+  if (!WHOLE_REST_RE.test(rest)) return false;
+  if (prefix !== "without" || WHOLE_REST_RE.test(next)) return true;
+  const claim = ` without ${haystack.slice(start, end)}${rest} ${next} `;
+  return !phrases.some((phrase) => ` ${phrase} `.includes(claim));
 }
 
 // Wahl- und Bezugswörter trennen wie "oder": was nach "mit", "in", "wahlweise"
@@ -194,6 +213,31 @@ function markFreeOf(text: string): string {
   );
 }
 
+const PART_OF_RE = new RegExp(
+  String.raw`(^|[\s(,;:/&+])(?:ohne|without)(\s+[^\s,;:.()/&+${DASH}]+[${DASH}])`,
+  "gi",
+);
+const DASH_END_RE = new RegExp(`[${DASH}]$`);
+
+/**
+ * Markiert "ohne Milch-Zucker" und "ohne Milch- und Fruchtzucker" am Rohtext, weil
+ * `fold` den Strich verliert. Das Wort hinter dem Strich entscheidet; fehlt es dort,
+ * das erste danach, das weder Bindewort ist noch selbst auf einen Strich endet. "ohne
+ * Milch- und Eiprodukte" meint die ganze Milch und bleibt stehen.
+ */
+function markPartOf(text: string): string {
+  return text.replace(PART_OF_RE, (match, lead: string, stem: string, offset: number) => {
+    const words = text.slice(offset + match.length).split(/[\s,/&+]+/);
+    const joined = fold(words[0] ?? "");
+    const last = words.find(
+      (word) => fold(word) && !SEGMENT_WORDS.has(fold(word)) && !DASH_END_RE.test(word),
+    );
+    if (last === undefined) return match;
+    const whole = joined ? WHOLE_REST_RE.test(joined) : WHOLE_END_RE.test(fold(last));
+    return whole ? match : `${lead}${PART_OF_MARK}${stem}`;
+  });
+}
+
 /**
  * Zerlegt den Text an `/`, `&` und `+` (vor `fold()`, das diese Zeichen zu
  * Leerzeichen macht) und danach an den ganzen Wörtern aus `SEGMENT_WORDS`
@@ -202,7 +246,7 @@ function markFreeOf(text: string): string {
  */
 function segments(text: string): string[] {
   const out: string[] = [];
-  for (const part of markFreeOf(text).split(/[/&+]/)) {
+  for (const part of markPartOf(markFreeOf(text)).split(/[/&+]/)) {
     let current: string[] = [];
     for (const word of fold(part).split(" ")) {
       if (SEGMENT_WORDS.has(word)) {
@@ -266,7 +310,7 @@ function scanSegment(
     isNegated(haystack, v.start, v.end, spec.key, revoked);
   const atWordStart = (v: { start: number }) => v.start === 0 || haystack[v.start - 1] === " ";
   const clears = (v: { start: number; end: number }) =>
-    negated(v) && atWordStart(v) && meansWhole(haystack, v.start, v.end);
+    negated(v) && atWordStart(v) && meansWhole(haystack, v.start, v.end, phrases);
   if (!revoked && selfs.some(clears) && selfs.every(negated)) return null;
 
   // Nur hier zählen die Trennzeichen: Beim Abräumen oben nähme ein zusätzlich sichtbarer
