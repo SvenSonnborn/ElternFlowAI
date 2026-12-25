@@ -1,8 +1,10 @@
-import { screen } from "@testing-library/react-native";
+import { screen, within } from "@testing-library/react-native";
+import { subDays } from "date-fns";
 
 import { useSessionStore } from "@/features/auth";
 import { useRealtimeStatusStore } from "@/features/realtime";
-import { renderScreen } from "@/testing/renderScreen";
+import { taskKeys, type TaskWithType } from "@/features/tasks";
+import { createTestQueryClient, renderScreen } from "@/testing/renderScreen";
 
 import { AufgabenScreen } from "./AufgabenScreen";
 
@@ -27,5 +29,49 @@ describe("AufgabenScreen: Verbindungshinweis", () => {
     useRealtimeStatusStore.setState({ degraded });
     await renderScreen(<AufgabenScreen />);
     expect(screen.queryAllByText("Keine Verbindung")).toHaveLength(anzahl);
+  });
+});
+
+describe("AufgabenScreen: Stat-Kacheln", () => {
+  beforeEach(() => {
+    // Fr 30.10.2026 mittags.
+    jest.useFakeTimers({ now: new Date(2026, 9, 30, 12), advanceTimers: true });
+    useSessionStore.setState({ session: null });
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  const task = (id: string, due_date: string): TaskWithType => ({
+    id,
+    family_id: "fam-1",
+    type_id: "type-1",
+    child_id: null,
+    title: id,
+    description: null,
+    subject: null,
+    due_date,
+    due_time: null,
+    is_done: false,
+    completed_at: null,
+    completed_by: null,
+    created_by: null,
+    created_at: "2026-10-01T08:00:00.000Z",
+    updated_at: "2026-10-01T08:00:00.000Z",
+    task_types: null,
+  });
+
+  it("zählt Überfälliges und heute Fälliges unter „Fällig“", async () => {
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(taskKeys.family(subDays(new Date(2026, 9, 30), 7).toISOString()), [
+      task("überfällig", "2026-10-28"),
+      task("heute", "2026-10-30"),
+    ]);
+    await renderScreen(<AufgabenScreen />, { queryClient });
+
+    const tile = screen.getByText("Fällig").parent!;
+    expect(within(tile).getByText("2")).toBeTruthy();
+    // Darunter bleiben Sektionstitel und Pille „Heute fällig“.
+    expect(screen.getAllByText("Heute fällig")).toHaveLength(2);
   });
 });
