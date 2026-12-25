@@ -30,14 +30,15 @@ const enFlat = flatten(en);
 
 const deck = readFileSync(new URL("../../docs/COPY.md", import.meta.url), "utf8");
 
+const DECK_ROW = /^\|\s*`([^`]+)`\s*\|([^|\n]*)\|([^|\n]*)\|\s*$/;
+const TABLE_SEPARATOR = /^\|[\s:|-]+\|\s*$/;
+
 /** Every `` | `key` | DE | EN | `` table row; a key listed twice yields two rows. */
-const deckRows = [...deck.matchAll(/^\|\s*`([^`]+)`\s*\|([^|\n]*)\|([^|\n]*)\|\s*$/gm)].map(
-  ([, key, deCell, enCell]) => ({
-    key: key!,
-    de: deCell!.trim().replaceAll("<br>", "\n"),
-    en: enCell!.trim().replaceAll("<br>", "\n"),
-  }),
-);
+const deckRows = [...deck.matchAll(new RegExp(DECK_ROW, "gm"))].map(([, key, deCell, enCell]) => ({
+  key: key!,
+  de: deCell!.trim().replaceAll("<br>", "\n"),
+  en: enCell!.trim().replaceAll("<br>", "\n"),
+}));
 
 describe("i18n catalogs", () => {
   test("German and English carry exactly the same keys", () => {
@@ -79,6 +80,22 @@ describe("i18n catalogs", () => {
     const enSample = Object.keys(enFlat).filter((key) => key.startsWith("sample."));
     expect(deSample.length).toBeGreaterThan(0);
     expect(enSample).toEqual(deSample);
+  });
+
+  // A row `DECK_ROW` cannot read would otherwise drop out of the comparison unnoticed.
+  test("every table line of the copy deck is a readable row outside `sample.*`", () => {
+    const lines = deck.split("\n");
+    const unreadable = lines.filter(
+      (line, i) =>
+        line.trimStart().startsWith("|") &&
+        !TABLE_SEPARATOR.test(line) &&
+        !TABLE_SEPARATOR.test(lines[i + 1] ?? "") &&
+        !DECK_ROW.test(line),
+    );
+    expect({
+      unreadable,
+      sample: deckRows.map((row) => row.key).filter((key) => key.startsWith("sample.")),
+    }).toEqual({ unreadable: [], sample: [] });
   });
 
   // `sample.*` is QA fixture copy and deliberately absent from the deck (ADR-020).
