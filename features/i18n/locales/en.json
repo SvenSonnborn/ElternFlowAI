@@ -40,6 +40,10 @@
       "cancel": "Keep editing"
     }
   },
+  "notFound": {
+    "title": "This page doesn't exist.",
+    "home": "Back to home"
+  },
   "auth": {
     "signIn": "Sign in",
     "signUp": "Create account",
