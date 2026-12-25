@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import { supabase } from "@/features/supabase";
 
 import { hydratePendingInvite, stashPendingInvite } from "./pendingInvite";
+import { useSessionStore } from "./session";
 
 export type ParsedDeepLink =
   { kind: "auth-confirm"; code: string } | { kind: "invite"; token: string };
@@ -108,6 +109,7 @@ export function initDeepLinkHandler(): () => void {
         // Minuten oder auf einem anderen Gerät geht es nur noch mit dem Passwort.
         if (error) {
           console.warn("[deepLinkHandler] exchangeCodeForSession failed", error);
+          useSessionStore.setState({ emailConfirmed: true });
           router.replace("/(auth)/login");
         }
         return;

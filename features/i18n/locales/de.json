@@ -112,7 +112,8 @@
       "otherAccountTitle": "Dieses Konto gehört bereits zu einer Familie.",
       "otherAccountBody": "Ein Konto gehört zu genau einer Familie. Für diese Einladung brauchst du ein weiteres Konto mit eigener E-Mail-Adresse – dieses Konto wird dafür auf diesem Gerät abgemeldet.",
       "otherAccountConfirm": "Mit anderem Konto fortfahren"
-    }
+    },
+    "emailConfirmed": "Deine E-Mail ist bestätigt. Melde dich jetzt an."
   },
   "onb": {
     "stepCounter": "Schritt {{n}} von {{total}}",

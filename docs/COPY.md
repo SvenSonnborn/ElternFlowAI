@@ -97,6 +97,7 @@ and the `hw.*` form labels.
 | `auth.newHere`     | Neu hier?                                               | New here?                             |
 | `auth.signOut` | Abmelden | Sign out |
 | `auth.soon` | Bald verfügbar | Coming soon |
+| `auth.emailConfirmed` | Deine E-Mail ist bestätigt. Melde dich jetzt an. | Your email is confirmed. Please sign in. |
 | `auth.register.title` | Konto erstellen | Create your account |
 | `auth.register.sub` | Mit dieser E-Mail teilst du später Kalender und Listen mit deinem Partner. | You'll use this email to share calendar and lists with your partner. |
 | `auth.register.terms` | Ich stimme den AGB und der Datenschutzerklärung zu. | I agree to the terms and privacy policy. |

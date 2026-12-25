@@ -7,12 +7,13 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Field, useScreenLock } from "@/app-sections/shared";
 import { touchTarget } from "@/design-system";
 import { Button, Text } from "@/design-system/ui";
-import { mapAuthError, useSignIn } from "@/features/auth";
+import { mapAuthError, useSessionStore, useSignIn } from "@/features/auth";
 
 export function LoginScreen() {
   const { t } = useTranslation();
   const signIn = useSignIn();
   const lock = useScreenLock();
+  const emailConfirmed = useSessionStore((s) => s.emailConfirmed);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
@@ -56,6 +57,15 @@ export function LoginScreen() {
             </Text>
             <Text variant="body" tone="danger">
               {t(errorKey)}
+            </Text>
+          </View>
+        ) : emailConfirmed ? (
+          <View
+            className="mb-4 rounded-xl border border-primary bg-primary-soft p-3"
+            accessibilityRole="alert"
+          >
+            <Text variant="body" tone="primaryStrong">
+              {t("auth.emailConfirmed")}
             </Text>
           </View>
         ) : null}

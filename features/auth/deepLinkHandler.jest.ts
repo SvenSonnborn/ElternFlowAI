@@ -3,6 +3,7 @@ import * as Linking from "expo-linking";
 import { router } from "expo-router";
 
 import { initDeepLinkHandler } from "./deepLinkHandler";
+import { useSessionStore } from "./session";
 
 const mockExchange = jest.fn<Promise<{ error: Error | null }>, [string]>();
 let mockSession: object | null = null;
@@ -23,6 +24,7 @@ describe("initDeepLinkHandler: Codes aus der Mail", () => {
 
   beforeEach(() => {
     mockSession = null;
+    useSessionStore.setState({ emailConfirmed: false });
     mockExchange.mockReset().mockResolvedValue({ error: null });
     jest.mocked(router.replace).mockReset();
     jest.spyOn(console, "warn").mockImplementation(() => {});
@@ -38,12 +40,18 @@ describe("initDeepLinkHandler: Codes aus der Mail", () => {
     deliver({ url: "elternflow://auth/confirm?code=c1" });
     await waitFor(() => expect(mockExchange).toHaveBeenCalledWith("c1"));
     expect(router.replace).not.toHaveBeenCalled();
+    expect(useSessionStore.getState().emailConfirmed).toBe(false);
   });
 
   it("Code nicht einlösbar (nach 5 Minuten, anderes Gerät): zum Login", async () => {
     mockExchange.mockResolvedValue({ error: new Error("flow state has expired") });
+    let merkerBeimUmleiten: boolean | undefined;
+    jest.mocked(router.replace).mockImplementation(() => {
+      merkerBeimUmleiten = useSessionStore.getState().emailConfirmed;
+    });
     deliver({ url: "elternflow://auth/confirm?code=spaet" });
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/(auth)/login"));
+    expect(merkerBeimUmleiten).toBe(true);
   });
 
   it("Bestätigung, während jemand angemeldet ist: das Konto bleibt", async () => {
@@ -51,5 +59,6 @@ describe("initDeepLinkHandler: Codes aus der Mail", () => {
     deliver({ url: "elternflow://auth/confirm?code=c2" });
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(mockExchange).not.toHaveBeenCalled();
+    expect(useSessionStore.getState().emailConfirmed).toBe(false);
   });
 });
