@@ -17,9 +17,6 @@
     "done": "Done",
     "seeAll": "See all",
     "cancel": "Cancel",
-    "on": "On",
-    "off": "Off",
-    "manage": "Manage",
     "retry": "Try again",
     "close": "Close",
     "undo": "Undo",
@@ -135,7 +132,7 @@
         "placeholder": "Anna"
       },
       "color": {
-        "label": "Your color"
+        "label": "Your colour"
       },
       "submit": "Next",
       "submitInvite": "Join family",
@@ -162,7 +159,7 @@
     },
     "s4": {
       "title": "Tell us about your child",
-      "sub": "You can add more kids later — or ask the AI with your voice.",
+      "sub": "You can add more kids later — or use your voice.",
       "nameField": "Name",
       "namePlaceholder": "Ben",
       "birthdayField": "Birthday",
@@ -260,7 +257,7 @@
     "resume": {
       "title": "Finish setting up",
       "invite": "Invite your partner — then you share the calendar, tasks and meal plan.",
-      "child": "Add the first child profile — events, tasks and allergies all hang off it."
+      "child": "Add the first child profile — events, tasks and allergies build on it."
     },
     "tomorrow": {
       "empty": "Nothing to prep for tomorrow.",
@@ -291,7 +288,6 @@
       "agenda": "Agenda"
     },
     "sub": "Family calendar",
-    "today": "Today",
     "empty": "No events on this day",
     "error": {
       "notAuthenticated": "Please sign in again.",
@@ -330,14 +326,12 @@
     },
     "detail": {
       "title": "Event",
-      "location": "Location",
       "reminder24h": "Remind 24 hr before",
       "reminder1h": "Remind 1 hr before",
       "reminderError": "Could not save the reminder",
       "notes": "Notes",
       "edit": "Edit",
       "delete": "Delete",
-      "editSoon": "Coming soon",
       "close": "Close"
     },
     "edit": {
@@ -355,7 +349,6 @@
         "titleRequired": "Title cannot be empty",
         "invalidTimeRange": "End time must be after start time",
         "invalidDateRange": "End date cannot be before the start date",
-        "network": "Save failed",
         "saveFailed": "Couldn't save changes"
       }
     },
@@ -524,8 +517,6 @@
     "doneToday": "Done today",
     "doneRecent": "Recently done",
     "doneRate": "Done rate",
-    "openCount_one": "{{count}} open",
-    "openCount_other": "{{count}} open",
     "due": "Due: {{when}}",
     "addVoice": "Add by voice",
     "add": "New task",
@@ -644,7 +635,6 @@
     "editSub": "Child profile · age {{age}}",
     "newTitle": "New child",
     "newSub": "Create profile",
-    "avatarHint": "Tap pencil to change",
     "addOther": "Other",
     "colorOption": "Choose colour",
     "saved": "Profile saved",

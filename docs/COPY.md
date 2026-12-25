@@ -7,6 +7,9 @@ Conventions
 - All strings live in i18n catalogs (`de.json`, `en.json`) keyed by `screen.element`.
 - Date format: DE `Mi, 14. Mai`, EN `Wed, May 14`.
 - Time: 24h DE, 24h EN as well (modern family-app convention).
+- Placeholders are written `{{name}}`, exactly as in the catalogs.
+- A line break inside a text is written `<br>`.
+- The deck and both catalogs change in the same commit; `features/i18n/catalogs.test.ts` checks it. `sample.*` is exempt.
 
 ## Global
 
@@ -25,6 +28,20 @@ Conventions
 | `action.done`   | Fertig       | Done        |
 | `action.seeAll` | Alle ansehen | See all     |
 | `action.cancel` | Abbrechen    | Cancel      |
+| `action.retry` | Erneut versuchen | Try again |
+| `action.close` | Schließen | Close |
+| `action.undo` | Rückgängig | Undo |
+| `action.a11y.toastAction` | Aktion verfügbar: {{label}} | Action available: {{label}} |
+| `color.mint` | Mint | Mint |
+| `color.orange` | Orange | Orange |
+| `color.violet` | Violett | Violet |
+| `color.pink` | Pink | Pink |
+| `color.blue` | Blau | Blue |
+| `color.ochre` | Ocker | Ochre |
+| `form.discard.title` | Änderungen verwerfen? | Discard changes? |
+| `form.discard.body` | Deine Änderungen gehen verloren. | Your changes will be lost. |
+| `form.discard.confirm` | Verwerfen | Discard |
+| `form.discard.cancel` | Weiter bearbeiten | Keep editing |
 
 ## Sync (cross-screen)
 
@@ -113,18 +130,20 @@ and the `hw.*` form labels.
 | `auth.error.notAuthenticated` | Bitte erneut anmelden. | Please sign in again. |
 | `auth.error.network` | Verbindung fehlgeschlagen. Bitte später erneut versuchen. | Connection failed. Please try again later. |
 | `auth.error.generic` | Etwas ist schiefgelaufen. Bitte später erneut versuchen. | Something went wrong. Please try again later. |
+| `auth.invite.otherAccountTitle` | Dieses Konto gehört bereits zu einer Familie. | This account already belongs to a family. |
+| `auth.invite.otherAccountBody` | Ein Konto gehört zu genau einer Familie. Für diese Einladung brauchst du ein weiteres Konto mit eigener E-Mail-Adresse – dieses Konto wird dafür auf diesem Gerät abgemeldet. | An account belongs to exactly one family. This invitation needs another account with its own email address – this account will be signed out on this device for that. |
+| `auth.invite.otherAccountConfirm` | Mit anderem Konto fortfahren | Continue with another account |
 
 ## Onboarding (5 steps)
 
 | Key                    | DE                                                                                 | EN                                                                   |
 | ---------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `onb.stepCounter`      | Schritt {n} von {total}                                                            | Step {n} of {total}                                                  |
+| `onb.stepCounter` | Schritt {{n}} von {{total}} | Step {{n}} of {{total}} |
 | `onb.s1.title`         | Erstelle dein Konto                                                                | Create your account                                                  |
 | `onb.s1.sub`           | Mit dieser E-Mail teilst du später Kalender und Listen mit deinem Partner.         | You'll use this email to share calendar and lists with your partner. |
 | `onb.s1.terms`         | Ich stimme den AGB und der Datenschutzerklärung zu.                                | I agree to the terms and privacy policy.                             |
 | `onb.s2.title`         | Wie heißt deine Familie?                                                           | What's your family called?                                           |
 | `onb.s2.sub`           | Du siehst diesen Namen oben auf dem Dashboard.                                     | You'll see this name at the top of your dashboard.                   |
-| `onb.s2.field`         | Familienname                                                                       | Family name                                                          |
 | `onb.s2.privacy.title` | Eure Daten gehören euch                                                            | Your data is yours                                                   |
 | `onb.s2.privacy.sub`   | Verschlüsselt in der EU gespeichert. Keine Werbung.                                | Encrypted, stored in the EU. No ads.                                 |
 | `onb.s3.title`         | Lade deinen Partner ein                                                            | Invite your partner                                                  |
@@ -144,7 +163,7 @@ and the `hw.*` form labels.
 | `onb.s2.familyPlaceholder` | Familie Becker | The Becker family |
 | `onb.s2.parentName.label` | Dein Name | Your name |
 | `onb.s2.parentName.placeholder` | Anna | Anna |
-| `onb.s2.color.label` | Deine Farbe | Your color |
+| `onb.s2.color.label` | Deine Farbe | Your colour |
 | `onb.s2.submit` | Weiter | Next |
 | `onb.s2.submitInvite` | Familie beitreten | Join family |
 | `onb.s3.partnerField` | E-Mail des Partners | Partner's email |
@@ -156,16 +175,27 @@ and the `hw.*` form labels.
 | `onb.s3.shared.meals` | Essensplan | Meal plan |
 | `onb.s3.shared.children` | Kinderprofile | Child profiles |
 | `onb.s4.nameField` | Name | Name |
+| `onb.s4.namePlaceholder` | Ben | Ben |
 | `onb.s4.birthdayField` | Geburtstag | Birthday |
+| `onb.s4.birthdayPlaceholder` | TT.MM.JJJJ | DD.MM.YYYY |
 | `onb.s4.schoolField` | Schule / Kita | School / daycare |
+| `onb.s4.schoolPlaceholder` | Grundschule am Park | Riverside Primary |
 | `onb.s4.allergiesLabel` | Allergien & Unverträglichkeiten | Allergies & intolerances |
 | `onb.s4.avatarFallback` | ? | ? |
 | `onb.s4.allergies.peanuts` | Erdnüsse | Peanuts |
 | `onb.s4.allergies.milk` | Milch | Milk |
 | `onb.s4.allergies.eggs` | Eier | Eggs |
+| `onb.s4.allergies.fish` | Fisch | Fish |
 | `onb.s4.allergies.gluten` | Gluten | Gluten |
+| `onb.s4.allergies.crustaceans` | Krebstiere | Crustaceans |
 | `onb.s4.allergies.soy` | Soja | Soy |
 | `onb.s4.allergies.nuts` | Nüsse | Nuts |
+| `onb.s4.allergies.celery` | Sellerie | Celery |
+| `onb.s4.allergies.mustard` | Senf | Mustard |
+| `onb.s4.allergies.sesame` | Sesam | Sesame |
+| `onb.s4.allergies.sulphites` | Sulfite | Sulphites |
+| `onb.s4.allergies.lupin` | Lupinen | Lupin |
+| `onb.s4.allergies.molluscs` | Weichtiere | Molluscs |
 | `onb.s4.save` | Weiter | Next |
 | `onb.s4.skip` | Überspringen | Skip |
 | `onb.s5.secondary` | Weiteres Kind anlegen | Add another child |
@@ -183,28 +213,40 @@ and the `hw.*` form labels.
 
 | Key                        | DE                                                                                                                             | EN                                                                                                       |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
-| `dash.greeting.morning`    | Guten Morgen, {name}                                                                                                           | Good morning, {name}                                                                                     |
-| `dash.greeting.day`        | Schönen Tag, {name}                                                                                                            | Have a great day, {name}                                                                                 |
+| `dash.greeting.morning` | Guten Morgen, {{name}} | Good morning, {{name}} |
+| `dash.greeting.day` | Schönen Tag, {{name}} | Have a great day, {{name}} |
+| `dash.greeting.evening` | Guten Abend, {{name}} | Good evening, {{name}} |
 | `dash.section.today`       | Heute                                                                                                                          | Today                                                                                                    |
 | `dash.section.tomorrow`    | Morgen vorbereiten                                                                                                             | Prep for tomorrow                                                                                        |
 | `dash.meal.question`       | Was essen wir heute?                                                                                                           | What are we eating today?                                                                                |
 | `dash.meal.openRecipe`     | Rezept öffnen                                                                                                                  | Open recipe                                                                                              |
+| `dash.meal.swap` | Stattdessen kochen | Cook this instead |
+| `dash.meal.swapped` | Getauscht: {{recipe}} | Swapped: {{recipe}} |
 | `dash.meal.toShopping`     | Zur Einkaufsliste                                                                                                              | Add to shopping list                                                                                     |
 | `dash.meal.empty.title`    | Noch nichts geplant                                                                                                            | Nothing planned yet                                                                                      |
 | `dash.meal.empty.sub`      | Für diese Mahlzeit steht noch nichts im Wochenplan.                                                                            | Nothing in this week's plan for this meal yet.                                                           |
 | `dash.meal.empty.cta`      | Essen planen                                                                                                                   | Plan meals                                                                                               |
 | `dash.tomorrow.empty`      | Für morgen ist nichts vorzubereiten.                                                                                           | Nothing to prep for tomorrow.                                                                            |
-| `dash.tomorrow.more`       | +{count} weitere                                                                                                               | +{count} more                                                                                            |
-| `dash.a11y.openChild`      | Profil von {name} öffnen                                                                                                       | Open {name}'s profile                                                                                    |
-| `dash.a11y.openFamily`     | {name} · Familie öffnen                                                                                                        | Open the family view for {name}                                                                          |
-| `dash.a11y.moreMembers`    | {count} weitere Familienmitglieder anzeigen                                                                                    | Show {count} more family members                                                                         |
-| `dash.a11y.prepTask`       | Aufgabe öffnen: {title}                                                                                                        | Open task: {title}                                                                                       |
-| `dash.a11y.prepEvent`      | Termin öffnen: {title}                                                                                                         | Open event: {title}                                                                                      |
-| `dash.a11y.prepMore`       | {count} weitere Vorbereitungen anzeigen                                                                                        | Show {count} more items to prepare                                                                       |
+| `dash.tomorrow.more` | +{{count}} weitere | +{{count}} more |
+| `dash.a11y.openChild` | Profil von {{name}} öffnen | Open {{name}}'s profile |
+| `dash.a11y.openFamily` | {{name}} · Familie öffnen | Open the family view for {{name}} |
+| `dash.a11y.moreMembers` | {{count}} weitere Familienmitglieder anzeigen | Show {{count}} more family members |
+| `dash.a11y.prepTask` | Aufgabe öffnen: {{title}} | Open task: {{title}} |
+| `dash.a11y.prepEvent` | Termin öffnen: {{title}} | Open event: {{title}} |
+| `dash.a11y.prepMore` | {{count}} weitere Vorbereitungen anzeigen | Show {{count}} more items to prepare |
+| `dash.a11y.swapMeal` | Stattdessen {{recipe}} kochen | Cook {{recipe}} instead |
 | `dash.empty.title`         | Deine Familie wartet                                                                                                           | Your family awaits                                                                                       |
 | `dash.empty.sub`           | Lege Profile für deine Kinder an oder lade deinen Partner ein. Eltern Flow plant dann automatisch Termine, Essen und Aufgaben. | Add child profiles or invite your partner. Eltern Flow then plans events, meals and tasks automatically. |
 | `dash.empty.addChild`      | Kind hinzufügen                                                                                                                | Add child                                                                                                |
 | `dash.empty.invite`        | Partner einladen                                                                                                               | Invite partner                                                                                           |
+| `dash.subtitle` | {{family}} · {{date}} | {{family}} · {{date}} |
+| `dash.today.empty` | Tagsüber alles ruhig — perfekt für einen Filmabend? | All quiet today — movie night, maybe? |
+| `dash.addPerson` | Person hinzufügen | Add person |
+| `dash.empty.welcome.title` | Willkommen! | Welcome! |
+| `dash.empty.welcome.sub` | Lass uns deine Familie einrichten | Let's set up your family |
+| `dash.resume.title` | Einrichtung fortsetzen | Finish setting up |
+| `dash.resume.invite` | Lade deinen Partner ein — dann teilt ihr Kalender, Aufgaben und Essensplan. | Invite your partner — then you share the calendar, tasks and meal plan. |
+| `dash.resume.child` | Lege das erste Kinderprofil an — Termine, Aufgaben und Allergien hängen daran. | Add the first child profile — events, tasks and allergies build on it. |
 
 ## Voice assistant
 
@@ -213,10 +255,10 @@ and the `hw.*` form labels.
 | `voice.fab.label`            | Sprachassistent                                            | Voice assistant                                   |
 | `voice.overlay.eyebrow`      | Sprachassistent                                            | Voice assistant                                   |
 | `voice.overlay.listening`    | Höre zu                                                    | Listening                                         |
-| `voice.overlay.prompt`       | „Sprich mit Eltern Flow…"                                  | "Talk to Eltern Flow…"                            |
-| `voice.overlay.exampleEvent` | „Trag bitte für Ben morgen um 16 Uhr Fußballtraining ein." | "Add football practice for Ben tomorrow at 4 pm." |
+| `voice.overlay.prompt` | „Sprich mit Eltern Flow…“ | "Talk to Eltern Flow…" |
+| `voice.overlay.exampleEvent` | „Trag bitte für Ben morgen um 16 Uhr Fußballtraining ein.“ | "Add football practice for Ben tomorrow at 4 pm." |
 | `voice.chip.event`           | Termin anlegen                                             | Add event                                         |
-| `voice.chip.task`            | Aufgabe für {name}                                         | Task for {name}                                   |
+| `voice.chip.task` | Aufgabe für {{name}} | Task for {{name}} |
 | `voice.chip.meal`            | Was kochen wir?                                            | What's for dinner?                                |
 | `voice.chip.shopping`        | Einkauf hinzufügen                                         | Add to shopping                                   |
 
@@ -224,14 +266,87 @@ and the `hw.*` form labels.
 
 | Key                 | DE                 | EN                 |
 | ------------------- | ------------------ | ------------------ |
-| `cal.title.month`   | {monthName} {year} | {monthName} {year} |
+| `cal.title.month` | {{monthName}} {{year}} | {{monthName}} {{year}} |
 | `cal.title.week`    | Diese Woche        | This week          |
 | `cal.title.agenda`  | Agenda             | Agenda             |
 | `cal.add.voice`     | Termin per Sprache | Add by voice       |
+| `cal.add.new` | Termin hinzufügen | Add event |
+| `cal.add.requiresAuth` | Melde dich an, um Termine hinzuzufügen. | Sign in to add events. |
 | `cal.legend.arzt`   | Arzt               | Doctor             |
 | `cal.legend.schule` | Schule             | School             |
 | `cal.legend.sport`  | Sport              | Sport              |
 | `cal.legend.ha`     | HA                 | Tasks              |
+| `cal.legend.family` | Familie | Family |
+| `cal.legend.meal` | Essen | Meal |
+| `cal.sub` | Familien-Kalender | Family calendar |
+| `cal.empty` | Keine Termine an diesem Tag | No events on this day |
+| `cal.error.notAuthenticated` | Bitte erneut anmelden. | Please sign in again. |
+| `cal.error.eventGone` | Der Termin existiert nicht mehr. | This event no longer exists. |
+| `cal.error.conflict` | Jemand anderes hat den Termin geändert. | Someone else changed this event. |
+| `cal.error.network` | Verbindung fehlgeschlagen. Bitte später erneut versuchen. | Connection failed. Please try again later. |
+| `cal.error.generic` | Etwas ist schiefgelaufen. Bitte später erneut versuchen. | Something went wrong. Please try again later. |
+| `cal.duration.hourShort` | Std. | hr |
+| `cal.duration.minuteShort` | Min. | min |
+| `cal.span.allDay` | Ganztägig | All day |
+| `cal.span.from` | ab {{time}} | from {{time}} |
+| `cal.span.until` | bis {{time}} | until {{time}} |
+| `cal.span.through` | durchgehend | ongoing |
+| `cal.span.dayOf` | Tag {{index}}/{{total}} | Day {{index}}/{{total}} |
+| `cal.a11y.event` | {{title}}, {{time}} | {{title}}, {{time}} |
+| `cal.a11y.eventSpan` | {{title}}, {{day}}, {{time}} | {{title}}, {{day}}, {{time}} |
+| `cal.detail.title` | Termin | Event |
+| `cal.detail.reminder24h` | Erinnerung 24 Std. vorher | Remind 24 hr before |
+| `cal.detail.reminder1h` | Erinnerung 1 Std. vorher | Remind 1 hr before |
+| `cal.detail.reminderError` | Erinnerung konnte nicht gespeichert werden | Could not save the reminder |
+| `cal.detail.notes` | Notizen | Notes |
+| `cal.detail.edit` | Bearbeiten | Edit |
+| `cal.detail.delete` | Löschen | Delete |
+| `cal.detail.close` | Schließen | Close |
+| `cal.edit.title` | Termin bearbeiten | Edit event |
+| `cal.edit.fieldTitle` | Titel | Title |
+| `cal.edit.fieldStartDate` | Von (Datum) | From (date) |
+| `cal.edit.fieldEndDate` | Bis (Datum) | To (date) |
+| `cal.edit.fieldStart` | Von | From |
+| `cal.edit.fieldEnd` | Bis | To |
+| `cal.edit.fieldLocation` | Ort | Location |
+| `cal.edit.fieldNotes` | Notizen | Notes |
+| `cal.edit.save` | Speichern | Save |
+| `cal.edit.recurrenceAppliesToAll` | Änderungen an der Wiederholung gelten für alle Termine der Serie. | Changes to the repeat apply to every event in the series. |
+| `cal.edit.error.titleRequired` | Titel darf nicht leer sein | Title cannot be empty |
+| `cal.edit.error.invalidTimeRange` | Endzeit muss nach Startzeit liegen | End time must be after start time |
+| `cal.edit.error.invalidDateRange` | Enddatum darf nicht vor dem Startdatum liegen | End date cannot be before the start date |
+| `cal.edit.error.saveFailed` | Änderung konnte nicht gespeichert werden | Couldn't save changes |
+| `cal.delete.confirmTitle` | Termin löschen? | Delete event? |
+| `cal.delete.confirmBody` | Du kannst das direkt danach rückgängig machen. | You can undo this right afterwards. |
+| `cal.delete.confirmOk` | Löschen | Delete |
+| `cal.delete.error` | Löschen fehlgeschlagen | Delete failed |
+| `cal.delete.undoTitle` | Termin gelöscht | Event deleted |
+| `cal.delete.undoScopeForward` | ab {{date}} | from {{date}} |
+| `cal.delete.undoScopeAll` | ganze Serie | entire series |
+| `cal.scope.title` | Welche Termine? | Which events? |
+| `cal.scope.this` | Nur diesen | Only this one |
+| `cal.scope.forward` | Diesen und alle folgenden | This and all following |
+| `cal.scope.all` | Alle Termine | All events |
+| `cal.create.title` | Termin hinzufügen | Add event |
+| `cal.create.fieldType` | Typ | Type |
+| `cal.create.fieldMember` | Familienmitglied | Family member |
+| `cal.create.fieldAllDay` | Ganztägig | All day |
+| `cal.create.fieldRecurrence` | Wiederholung | Repeat |
+| `cal.create.fieldRecurrenceCount` | Endet nach … Terminen | Ends after … events |
+| `cal.create.recurrenceCountUnlimited` | Unbegrenzt | Unlimited |
+| `cal.create.noMember` | Niemand | Nobody |
+| `cal.create.save` | Hinzufügen | Add |
+| `cal.create.conflict_one` | Kollision mit {{title}} · {{from}}–{{to}} | Conflicts with {{title}} · {{from}}–{{to}} |
+| `cal.create.conflict_other` | {{count}} Kollisionen — {{title}} · {{from}}–{{to}} u.a. | {{count}} conflicts — {{title}} · {{from}}–{{to}} and more |
+| `cal.create.error.typeRequired` | Bitte einen Typ wählen | Pick a type |
+| `cal.create.error.invalidCount` | Bitte eine Zahl ab 1 eingeben oder leer lassen | Enter a number of 1 or more, or leave it empty |
+| `cal.create.error.noFamily` | Familie noch nicht eingerichtet | Family not set up yet |
+| `cal.create.error.saveFailed` | Termin konnte nicht angelegt werden | Couldn't create event |
+| `cal.recur.none` | Keine | None |
+| `cal.recur.daily` | Täglich | Daily |
+| `cal.recur.weekdays` | Werktags | Weekdays |
+| `cal.recur.weekly` | Wöchentlich | Weekly |
+| `cal.recur.monthly` | Monatlich | Monthly |
 
 ## Meals
 
@@ -239,19 +354,102 @@ and the `hw.*` form labels.
 | ---------------------------- | ---------------------------------------- | -------------------------------- |
 | `meals.title`                | Essensplanung                            | Meal plan                        |
 | `meals.aiPlan`               | KI plant die Woche                       | Let AI plan the week             |
-| `meals.aiPlan.sub`           | In 5 Sek. auf eure Familie zugeschnitten | Tailored to your family in 5 sec |
+| `meals.aiPlanSub` | In 5 Sek. auf eure Familie zugeschnitten | Tailored to your family in 5 sec |
 | `meals.tabs.dinner`          | Abendessen                               | Dinner                           |
 | `meals.tabs.lunch`           | Mittag                                   | Lunch                            |
 | `meals.tabs.breakfast`       | Frühstück                                | Breakfast                        |
+| `meals.tabs.snack` | Snack | Snack |
 | `meals.shopping.title`       | Einkaufsliste                            | Shopping list                    |
-| `meals.shopping.sub`         | {n} Zutaten · automatisch aus Plan       | {n} ingredients · auto from plan |
+| `meals.shopping.sub` | {{n}} Zutaten · automatisch aus Plan | {{n}} ingredients · auto from plan |
 | `meals.suggest.why`          | Warum dieser Vorschlag                   | Why this pick                    |
 | `meals.suggest.other`        | Anderer Vorschlag                        | Other suggestion                 |
-| `meals.suggest.alternatives` | {n} Alternativen                         | {n} alternatives                 |
+| `meals.suggest.alternatives` | {{n}} Alternativen | {{n}} alternatives |
 | `meals.coach.title`          | Essens-Coach                             | Meal coach                       |
 | `meals.coach.note`           | KI auf Familie angepasst                 | AI tuned to your family          |
 | `meals.recipe.cta`           | Kochen starten                           | Start cooking                    |
 | `meals.recipe.note`          | Hinweis                                  | Note                             |
+| `meals.weekLabel` | Woche {{week}} · {{range}} | Week {{week}} · {{range}} |
+| `meals.error.generic` | Das hat leider nicht geklappt. Versuch es bitte noch einmal. | That didn't work. Please try again. |
+| `meals.error.notAuthenticated` | Du bist nicht angemeldet oder darfst das nicht ändern. | You're signed out or not allowed to change this. |
+| `meals.error.recipeGone` | Dieses Rezept gibt es nicht mehr. | This recipe no longer exists. |
+| `meals.error.changed` | Der Eintrag wurde inzwischen geändert. | The entry has been changed in the meantime. |
+| `meals.error.deleteFailed` | Eintrag konnte nicht entfernt werden | Entry could not be removed |
+| `meals.week.prev` | Vorherige Woche | Previous week |
+| `meals.week.next` | Nächste Woche | Next week |
+| `meals.week.current` | Diese Woche | This week |
+| `meals.row.change` | Anderes Rezept wählen | Choose a different recipe |
+| `meals.row.delete` | Löschen | Delete |
+| `meals.row.deleted` | Aus dem Plan entfernt | Removed from the plan |
+| `meals.slotPhrase.dinner` | das Abendessen | dinner |
+| `meals.slotPhrase.lunch` | das Mittagessen | lunch |
+| `meals.slotPhrase.breakfast` | das Frühstück | breakfast |
+| `meals.slotPhrase.snack` | den Snack | a snack |
+| `meals.planning.replaceTitle` | Schon etwas geplant | Already planned |
+| `meals.planning.replaceBody` | Am {{day}}, ist für {{slotPhrase}} schon „{{recipe}}“ eingetragen. Möchtest du das ersetzen? | On {{day}}, “{{recipe}}” is already planned for {{slotPhrase}}. Do you want to replace it? |
+| `meals.planning.replaceConfirm` | Ja, ersetzen | Yes, replace |
+| `meals.planning.replaceCancel` | Nein | No |
+| `meals.planning.allergyTitle` | Allergie-Hinweis | Allergy notice |
+| `meals.planning.allergyBody` | „{{recipe}}“<br>{{levels}}<br>Trotzdem einplanen? | “{{recipe}}”<br>{{levels}}<br>Plan it anyway? |
+| `meals.planning.allergyUnknownBody` | Die Allergien eurer Familie konnten nicht geprüft werden. Trotzdem einplanen? | We couldn't check your family's allergies. Plan it anyway? |
+| `meals.planning.allergyConfirm` | Trotzdem hinzufügen | Add anyway |
+| `meals.plan.emptyDay` | Noch nichts geplant | Nothing planned |
+| `meals.plan.loadError` | Der Wochenplan konnte nicht geladen werden. | The weekly plan could not be loaded. |
+| `meals.shoppingSub` | 23 Zutaten · automatisch aus Plan | 23 ingredients · auto from plan |
+| `meals.today` | heute | today |
+| `meals.duration` | {{n}} Min. | {{n}} min |
+| `meals.browse.title` | Rezepte durchsuchen | Browse recipes |
+| `meals.browse.search` | Suche | Search |
+| `meals.browse.searchPlaceholder` | Nudeln, Suppe, schnell … | Pasta, soup, quick … |
+| `meals.browse.empty` | Keine Rezepte gefunden. | No recipes found. |
+| `meals.browse.loadError` | Rezepte konnten nicht geladen werden. | Recipes could not be loaded. |
+| `meals.allergen.contains` | enthält {{list}} | contains {{list}} |
+| `meals.allergen.maybe` | möglicherweise {{list}} | may contain {{list}} |
+| `meals.allergen.traces` | Spuren möglich: {{list}} | possible traces: {{list}} |
+| `meals.allergen.check` | Rezeptur prüfen: {{list}} | check the recipe: {{list}} |
+| `meals.allergen.unverified` | Allergene unbekannt | allergens unknown |
+| `meals.allergen.more` | +{{n}} | +{{n}} |
+| `meals.allergen.title.contains` | Enthalten: {{list}} | Contains: {{list}} |
+| `meals.allergen.title.maybe` | Möglicherweise enthalten: {{list}} | May contain: {{list}} |
+| `meals.allergen.title.traces` | Spuren möglich: {{list}} | Possible traces: {{list}} |
+| `meals.allergen.title.check` | Rezeptur prüfen: {{list}} | Check the recipe: {{list}} |
+| `meals.schedule.cta` | Zum Essensplan hinzufügen | Add to meal plan |
+| `meals.schedule.title` | Einplanen | Schedule |
+| `meals.schedule.dateLabel` | Datum | Date |
+| `meals.schedule.slotLabel` | Mahlzeit | Meal |
+| `meals.schedule.submit` | Einplanen | Schedule |
+| `meals.schedule.done` | Eingeplant: {{slot}} am {{day}} | Scheduled: {{slot}} on {{day}} |
+| `meals.pick.title` | {{slot}} · {{day}} | {{slot}} · {{day}} |
+| `meals.a11y.planDay` | {{slot}} am {{day}} planen | Plan {{slot}} on {{day}} |
+| `meals.a11y.rowMenu` | Aktionen für {{day}} | Actions for {{day}} |
+| `meals.a11y.recipeWithLevels` | {{title}} — {{levels}} | {{title}} — {{levels}} |
+| `meals.a11y.unverifiedRecipe` | {{title}} — Allergene unbekannt | {{title}} — allergens unknown |
+
+## Recipe
+
+| Key | DE | EN |
+| --- | --- | --- |
+| `recipe.servings_one` | {{count}} Portion | {{count}} serving |
+| `recipe.servings_other` | {{count}} Portionen | {{count}} servings |
+| `recipe.tab.ingredients` | Zutaten | Ingredients |
+| `recipe.tab.steps` | Zubereitung | Steps |
+| `recipe.tab.nutrition` | Nährwerte | Nutrition |
+| `recipe.difficulty.easy` | einfach | easy |
+| `recipe.difficulty.medium` | mittel | medium |
+| `recipe.difficulty.hard` | aufwendig | advanced |
+| `recipe.empty.ingredients` | Für dieses Rezept sind keine Zutaten hinterlegt. | No ingredients on file for this recipe. |
+| `recipe.empty.steps` | Für dieses Rezept ist keine Zubereitung hinterlegt. | No steps on file for this recipe. |
+| `recipe.empty.nutrition` | Nährwerte haben wir für dieses Rezept noch nicht. | We don't have nutrition data for this recipe yet. |
+| `recipe.allergy.containsBody` | Im Rezept angegeben | Stated in the recipe |
+| `recipe.allergy.maybeBody` | Gefunden in: {{evidence}} | Found in: {{evidence}} |
+| `recipe.allergy.tracesBody` | {{evidence}} | {{evidence}} |
+| `recipe.allergy.checkBody` | Oft enthalten in: {{evidence}} | Often found in: {{evidence}} |
+| `recipe.allergy.unverified` | Allergene unbekannt | Allergens unknown |
+| `recipe.allergy.unverifiedBody` | Für dieses Rezept liegt keine geprüfte Angabe vor — schau die Zutaten bitte selbst durch. | There's no verified allergen info for this recipe — please check the ingredients yourself. |
+| `recipe.loadError` | Das Rezept konnte nicht geladen werden. | The recipe could not be loaded. |
+| `recipe.notFound` | Dieses Rezept gibt es nicht mehr. | This recipe no longer exists. |
+| `recipe.close` | Schließen | Close |
+| `recipe.shopping` | Einkauf | List |
+| `recipe.startCooking` | Kochen starten | Start cooking |
 
 ## Homework
 
@@ -263,7 +461,91 @@ and the `hw.*` form labels.
 | `hw.longTerm`  | Langfristig         | Long term    |
 | `hw.upcoming`  | Demnächst           | Upcoming     |
 | `hw.doneToday` | Erledigt heute      | Done today   |
-| `hw.add.voice` | Aufgabe per Sprache | Add by voice |
+| `hw.addVoice` | Aufgabe per Sprache | Add by voice |
+| `hw.sub` | {{weekday}} · {{open}} offen · {{done}} erledigt | {{weekday}} · {{open}} open · {{done}} done |
+| `hw.loadError` | Aufgaben konnten nicht geladen werden. | Tasks could not be loaded. |
+| `hw.empty.title` | Nichts zu tun | Nothing to do |
+| `hw.empty.sub` | Sobald Aufgaben anstehen, findest du sie hier. | Tasks will show up here once there are any. |
+| `hw.overdue` | Überfällig | Overdue |
+| `hw.doneRecent` | Zuletzt erledigt | Recently done |
+| `hw.doneRate` | Quote | Done rate |
+| `hw.due` | Fällig: {{when}} | Due: {{when}} |
+| `hw.add` | Neue Aufgabe | New task |
+| `hw.notFound` | Aufgabe nicht gefunden | Task not found |
+| `hw.create.title` | Aufgabe hinzufügen | Add task |
+| `hw.create.save` | Hinzufügen | Add |
+| `hw.create.saving` | Speichere… | Saving… |
+| `hw.create.error.saveFailed` | Aufgabe konnte nicht hinzugefügt werden | Couldn't add the task |
+| `hw.edit.title` | Aufgabe bearbeiten | Edit task |
+| `hw.edit.save` | Speichern | Save |
+| `hw.edit.saving` | Speichere… | Saving… |
+| `hw.edit.error.saveFailed` | Änderung konnte nicht gespeichert werden | Couldn't save your change |
+| `hw.form.fieldType` | Typ | Type |
+| `hw.form.fieldChild` | Kind | Child |
+| `hw.form.noChild` | Ohne Kind | No child |
+| `hw.form.fieldTitle` | Titel | Title |
+| `hw.form.fieldSubject` | Fach | Subject |
+| `hw.form.fieldDue` | Fällig am | Due date |
+| `hw.form.fieldDueTime` | Uhrzeit | Time |
+| `hw.form.clearTime` | Uhrzeit entfernen | Remove time |
+| `hw.form.fieldNotes` | Notizen | Notes |
+| `hw.delete.confirmTitle` | Aufgabe löschen? | Delete task? |
+| `hw.delete.confirmBody` | Du kannst das direkt danach rückgängig machen. | You can undo this right afterwards. |
+| `hw.delete.confirmOk` | Löschen | Delete |
+| `hw.delete.error` | Löschen fehlgeschlagen | Delete failed |
+| `hw.delete.undoTitle` | Aufgabe gelöscht | Task deleted |
+| `hw.type.hausaufgaben` | Hausaufgaben | Homework |
+| `hw.type.besorgung` | Besorgung | Errand |
+| `hw.type.elternAufgabe` | Eltern-Aufgabe | Parent task |
+| `hw.filter.all` | Alle | All |
+| `hw.filter.open` | Offen | Open |
+| `hw.filter.done` | Erledigt | Done |
+| `hw.filter.today` | Heute | Today |
+| `hw.filter.reset` | Filter zurücksetzen | Clear filters |
+| `hw.filter.empty.title` | Keine Treffer | No matches |
+| `hw.filter.empty.sub` | Für diese Filter gibt es gerade keine Aufgaben. | No tasks match these filters right now. |
+| `hw.filter.a11y.status` | Status filtern | Filter by status |
+| `hw.filter.a11y.due` | Fälligkeit filtern | Filter by due date |
+| `hw.filter.a11y.child` | Nach Kind filtern | Filter by child |
+| `hw.error.notAuthenticated` | Bitte erneut anmelden. | Please sign in again. |
+| `hw.error.staleReference` | Kind oder Aufgabentyp existiert nicht mehr. | That child or task type no longer exists. |
+| `hw.error.conflict` | Jemand anderes hat die Aufgabe geändert. | Someone else changed this task. |
+| `hw.error.network` | Verbindung fehlgeschlagen. Bitte später erneut versuchen. | Connection failed. Please try again later. |
+| `hw.error.generic` | Etwas ist schiefgelaufen. Bitte später erneut versuchen. | Something went wrong. Please try again later. |
+| `hw.error.titleRequired` | Bitte einen Titel eingeben | Please enter a title |
+| `hw.error.typeRequired` | Bitte einen Typ wählen | Please pick a type |
+| `hw.error.dateRequired` | Bitte ein Fälligkeitsdatum wählen | Please pick a due date |
+
+## Family
+
+| Key | DE | EN |
+| --- | --- | --- |
+| `familie.parents` | Eltern | Parents |
+| `familie.children` | Kinder | Children |
+| `familie.parentsCount` | {{n}} Eltern | {{n}} parents |
+| `familie.childrenCount_one` | {{count}} Kind | {{count}} child |
+| `familie.childrenCount_other` | {{count}} Kinder | {{count}} children |
+| `familie.addChild` | Kind hinzufügen | Add child |
+| `familie.invitePartner` | Partner einladen | Invite partner |
+| `familie.invitePending` | Einladung ausstehend | Invitation pending |
+| `familie.invitedPill` | Eingeladen | Invited |
+| `familie.inviteExpiringSoon` | Läuft bald ab | Expiring soon |
+| `familie.inviteExpiresIn_one` | Läuft in {{count}} Tag ab | Expires in {{count}} day |
+| `familie.inviteExpiresIn_other` | Läuft in {{count}} Tagen ab | Expires in {{count}} days |
+| `familie.inviteExpired` | Abgelaufen | Expired |
+| `familie.inviteReshare` | Erneut teilen | Share again |
+| `familie.inviteAnother` | Weitere Person einladen | Invite another person |
+| `familie.inviteRegenerate` | Neu generieren | Regenerate |
+| `familie.inviteRevoke` | Widerrufen | Revoke |
+| `familie.inviteRevokeTitle` | Einladung widerrufen? | Revoke invitation? |
+| `familie.inviteRevokeBody` | Der geteilte Link funktioniert danach nicht mehr. Du kannst jederzeit neu einladen. | The shared link will stop working. You can invite again any time. |
+| `familie.inviteRevokeConfirm` | Widerrufen | Revoke |
+| `familie.inviteRevokeError` | Einladung konnte nicht widerrufen werden. | Couldn't revoke the invitation. |
+| `familie.inviteRegenerateError` | Einladung konnte nicht neu erzeugt werden. | Couldn't regenerate the invitation. |
+| `familie.yearsOld_one` | {{count}} Jahr | {{count}} year |
+| `familie.yearsOld_other` | {{count}} Jahre | {{count}} years |
+| `familie.empty`            | Noch kein Kind angelegt. Leg das erste Profil an.                          | No child yet. Create the first profile.                  |
+| `familie.loadError`        | Familie konnte nicht geladen werden.                                       | Couldn't load the family.                                 |
 
 ## Child profile
 
@@ -290,8 +572,29 @@ and the `hw.*` form labels.
 | `child.delete`             | Kind löschen                                                               | Delete child                                              |
 | `child.deleteConfirmTitle` | Kind löschen?                                                              | Delete child?                                             |
 | `child.deleteConfirmMsg`   | Das Profil wird dauerhaft entfernt. Das lässt sich nicht rückgängig machen. | This profile will be permanently removed. This can't be undone. |
-| `familie.empty`            | Noch kein Kind angelegt. Leg das erste Profil an.                          | No child yet. Create the first profile.                  |
-| `familie.loadError`        | Familie konnte nicht geladen werden.                                       | Couldn't load the family.                                 |
+| `child.editTitle` | {{name}} bearbeiten | Edit {{name}} |
+| `child.editSub` | Kind-Profil · {{age}} Jahre | Child profile · age {{age}} |
+| `child.newTitle` | Neues Kind | New child |
+| `child.newSub` | Profil anlegen | Create profile |
+| `child.addOther` | Andere | Other |
+
+## Parent profile
+
+| Key | DE | EN |
+| --- | --- | --- |
+| `parent.editTitle` | {{name}} bearbeiten | Edit {{name}} |
+| `parent.editSub` | Dein Profil | Your profile |
+| `parent.viewSub` | Eltern-Profil | Parent profile |
+| `parent.name` | Name | Name |
+| `parent.namePlaceholder` | Anna | Anna |
+| `parent.short` | Kürzel | Initials |
+| `parent.shortHint` | Bis zu drei Zeichen für deinen Avatar. Lässt du das Feld leer, bilden wir es aus dem Namen. | Up to three characters for your avatar. Leave it empty and we derive it from the name. |
+| `parent.color` | Farbe | Colour |
+| `parent.colorOption` | Farbe wählen | Choose colour |
+| `parent.email` | E-Mail | Email |
+| `parent.emailHint` | Deine Anmelde-Adresse. Lässt sich hier noch nicht ändern. | Your sign-in address. Not editable here yet. |
+| `parent.notFound` | Profil nicht gefunden. | Profile not found. |
+| `parent.nameRequired` | Bitte gib einen Namen ein. | Please enter a name. |
 
 ## Settings
 
@@ -308,6 +611,7 @@ and the `hw.*` form labels.
 | `set.subscription`  | Eltern Flow Plus   | Eltern Flow Plus |
 | `set.help`          | Hilfe & Support    | Help & support   |
 | `set.logout`        | Abmelden           | Sign out         |
+| `set.footer` | Eltern Flow · v{{version}} · Made in Berlin | Eltern Flow · v{{version}} · Made in Berlin |
 
 ## Sample family (German plausibility)
 
