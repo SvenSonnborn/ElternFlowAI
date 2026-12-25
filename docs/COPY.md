@@ -456,6 +456,7 @@ and the `hw.*` form labels.
 | -------------- | ------------------- | ------------ |
 | `hw.title`     | Hausaufgaben        | Homework     |
 | `hw.dueToday`  | Heute fällig        | Due today    |
+| `hw.dueTile`   | Fällig              | Due          |
 | `hw.thisWeek`  | Diese Woche         | This week    |
 | `hw.longTerm`  | Langfristig         | Long term    |
 | `hw.upcoming`  | Demnächst           | Upcoming     |

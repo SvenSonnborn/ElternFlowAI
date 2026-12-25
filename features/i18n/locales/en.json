@@ -509,6 +509,7 @@
       "sub": "Tasks will show up here once there are any."
     },
     "dueToday": "Due today",
+    "dueTile": "Due",
     "thisWeek": "This week",
     "longTerm": "Long term",
     "overdue": "Overdue",
