@@ -556,6 +556,52 @@ describe("scanText — Selbstbezeichnungen", () => {
     }));
 });
 
+describe("scanText — „ohne“ vor längeren Wörtern", () => {
+  // „ohne Milchzucker“ verneint nur den Milchzucker, der Käse daneben bleibt Milch.
+  const KEPT: [string, AllergenKey][] = [
+    ["Käse ohne Milchzucker", "milk"],
+    ["Butterkekse ohne Milchpulver", "milk"],
+    ["Lachs ohne Fischgräten", "fish"],
+    ["Tofu ohne Sojasauce", "soy"],
+    ["Tahini ohne Sesamkörner", "sesame"],
+    ["Garnelen ohne Krebsfleisch", "crustaceans"],
+    ["Mandelkuchen ohne Nussstücke", "nuts"],
+    ["Studentenfutter ohne Erdnussstücke", "peanuts"],
+    ["Suppengrün ohne Selleriegrün", "celery"],
+    ["Mayonnaise ohne Senfkörner", "mustard"],
+    ["Eiweißbrot ohne Lupinenmehl", "lupin"],
+    // Kein Zusatz heißt nicht, dass nichts enthalten ist.
+    ["Brot ohne Glutenzusatz", "gluten"],
+    ["Wein ohne Sulfitzusatz", "sulphites"],
+  ];
+  // Hier meint das Wort nach „ohne“ das ganze Allergen.
+  const CLEARED: [string, AllergenKey][] = [
+    ["Käse ohne Milch", "milk"],
+    ["Käse ohne Milchprodukte", "milk"],
+    ["Käse ohne Milchbestandteile", "milk"],
+    ["Käse ohne Milcheiweiß", "milk"],
+    ["Käse ohne Milch, ohne Milchzucker", "milk"],
+    ["Nudeln ohne glutenhaltige Zutaten", "gluten"],
+    ["NUDELN OHNE GLUTEN", "gluten"],
+    ["Nudeln ohne Gluten, Bio", "gluten"],
+    ["Garnelen ohne Krebstiere", "crustaceans"],
+    ["Lachs ohne Fische", "fish"],
+    ["Lachs ohne Fischerzeugnisse", "fish"],
+    // Ohne zweiten Fund daneben bleibt es still: Das Genannte selbst ist verneint.
+    ["Reis ohne Fischsauce", "fish"],
+    ["Reis ohne Sojasauce", "soy"],
+  ];
+  test.each(KEPT)("%s meldet %s", (text, key) => expect(scanText(text)).toContain(key));
+  test.each(CLEARED)("%s meldet kein %s", (text, key) => expect(scanText(text)).not.toContain(key));
+
+  test("ein Spurenhinweis daneben behält seine eigene Stufe", () =>
+    expect(
+      Object.fromEntries(
+        scanLevels("Käse ohne Milchzucker (kann Spuren von Soja enthalten)", "ingredient"),
+      ),
+    ).toEqual({ milk: "maybe", soy: "traces" }));
+});
+
 describe("scanIngredients", () => {
   test("sammelt über die ganze Zutatenliste und dedupliziert", () => {
     const hits = scanIngredients([ing("Spaghetti"), ing("Eigelb"), ing("Pecorino")]);

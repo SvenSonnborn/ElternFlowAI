@@ -91,6 +91,11 @@ function phrasesOf(text: string): string[] {
   return text.split(/[,;:.()\n]/).map(fold);
 }
 
+function wordBefore(haystack: string, start: number): string {
+  const before = haystack.slice(0, start).trimEnd();
+  return before.slice(before.lastIndexOf(" ") + 1);
+}
+
 /**
  * Der Guard wirkt pro Vorkommen, nicht pro Key — das ist der Unterschied, an
  * dem "laktosefreie Milch" hängt: `laktose` wird negiert, `milch` bleibt
@@ -105,8 +110,7 @@ function isNegated(
   key: AllergenKey,
   revoked: boolean,
 ): boolean {
-  const before = haystack.slice(0, start).trimEnd();
-  const lastWord = before.slice(before.lastIndexOf(" ") + 1);
+  const lastWord = wordBefore(haystack, start);
   if (NEGATION_PREFIXES.includes(lastWord)) return true;
   if (ANIMAL_KEYS.has(key) && PLANT_PREFIXES.includes(lastWord)) return true;
   if (revoked) return false;
@@ -116,6 +120,22 @@ function isNegated(
   if (FORWARD_FREE_RE.test(after)) return false;
   const attached = after.startsWith(" ") ? after.slice(1) : after;
   return NEGATION_SUFFIX_RE.test(attached.split(" ", 1)[0] ?? "");
+}
+
+// Der Rest des Worts nach einem Selbstbegriff, mit dem es noch das ganze Allergen
+// meint: nur gebeugt ("Fische") oder eine dieser Endungen ("Milchprodukte"). Fehlt
+// hier eine, warnt die App einmal zu viel.
+const WHOLE_REST_RE =
+  /^(produkt|erzeugnis|bestandteil|anteil|zutat|eiweiss|protein|haltig|tier|product|ingredient)?(e|n|en|er|es|em|s|se|sen)?$/;
+
+/**
+ * Meint ein verneinter Selbstbegriff das ganze Allergen? Nach "ohne" nur, wenn das
+ * Wort dort endet oder auf `WHOLE_REST_RE` passt: "ohne Milchzucker" sagt nichts
+ * über den Käse daneben. "-frei" und "vegan" haben eigene Regeln (`isNegated`).
+ */
+function meansWhole(haystack: string, start: number, end: number): boolean {
+  if (!NEGATION_PREFIXES.includes(wordBefore(haystack, start))) return true;
+  return WHOLE_REST_RE.test(haystack.slice(end).split(" ", 1)[0] ?? "");
 }
 
 // Wahl- und Bezugswörter trennen wie "oder": was nach "mit", "in", "wahlweise"
@@ -245,8 +265,9 @@ function scanSegment(
   const negated = (v: { start: number; end: number }) =>
     isNegated(haystack, v.start, v.end, spec.key, revoked);
   const atWordStart = (v: { start: number }) => v.start === 0 || haystack[v.start - 1] === " ";
-  if (!revoked && selfs.some((v) => negated(v) && atWordStart(v)) && selfs.every(negated))
-    return null;
+  const clears = (v: { start: number; end: number }) =>
+    negated(v) && atWordStart(v) && meansWhole(haystack, v.start, v.end);
+  if (!revoked && selfs.some(clears) && selfs.every(negated)) return null;
 
   // Nur hier zählen die Trennzeichen: Beim Abräumen oben nähme ein zusätzlich sichtbarer
   // Selbstbegriff Treffer weg, "rice, milk-free butter" verlöre die Butter.
