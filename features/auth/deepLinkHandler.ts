@@ -109,6 +109,8 @@ export function initDeepLinkHandler(): () => void {
         // Minuten oder auf einem anderen Gerät geht es nur noch mit dem Passwort.
         if (error) {
           console.warn("[deepLinkHandler] exchangeCodeForSession failed", error);
+          // Währenddessen kann eine Anmeldung mit Passwort durchgegangen sein.
+          if (useSessionStore.getState().session) return;
           useSessionStore.setState({ emailConfirmed: true });
           router.replace("/(auth)/login");
         }

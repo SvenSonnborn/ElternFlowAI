@@ -27,6 +27,8 @@ export function LoginScreen() {
       // AuthGate routes based on parent presence.
     } catch {
       // error rendered via signIn.error → errorKey
+      // Beim nächsten Versuch ist `signIn.error` wieder null; der Hinweis spränge zurück.
+      useSessionStore.setState({ emailConfirmed: false });
       lock.unlock();
     }
   }
