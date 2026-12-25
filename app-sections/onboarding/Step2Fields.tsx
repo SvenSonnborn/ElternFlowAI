@@ -55,6 +55,12 @@ export function Step2Fields({
           <Text variant="body" tone="danger">
             {t(errorKey)}
           </Text>
+          {/* 22023 kommt hier nur von `accept_invitation`, der Key meint also die Einladung. */}
+          {errorKey === "auth.error.linkExpired" ? (
+            <Text variant="body" tone="danger">
+              {t("onb.s2.linkExpiredHint")}
+            </Text>
+          ) : null}
         </View>
       ) : null}
 

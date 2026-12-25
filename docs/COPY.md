@@ -168,6 +168,7 @@ and the `hw.*` form labels.
 | `onb.s2.color.label` | Deine Farbe | Your colour |
 | `onb.s2.submit` | Weiter | Next |
 | `onb.s2.submitInvite` | Familie beitreten | Join family |
+| `onb.s2.linkExpiredHint` | Bitte deinen Partner um einen neuen Link. Gründe hier nur dann eine Familie, wenn ihr noch keine habt. | Ask your partner for a new link. Only create a family here if you don't have one yet. |
 | `onb.s3.partnerField` | E-Mail des Partners | Partner's email |
 | `onb.s3.shareSubject` | Komm in unsere Eltern-Flow-Familie | Join our Eltern Flow family |
 | `onb.s3.shareMessage` | Tritt unserer Familie auf Eltern Flow bei | Join our family on Eltern Flow |
