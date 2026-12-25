@@ -103,7 +103,7 @@ export function AufgabenScreen() {
   const statTiles = [
     {
       n: String(stats.dueToday),
-      label: t("hw.dueToday"),
+      label: t("hw.dueTile"),
       bg: "bg-warning-soft",
       tone: theme.warning,
     },

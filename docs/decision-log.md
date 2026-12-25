@@ -789,7 +789,7 @@ Accepted. Löst die Consequence „Resume-nach-Abbruch-CTA auf Dashboard wurde b
 
 Nur Step 2 committet (ADR-005, Approach C): `rpc("create_family")` legt Familie und `parents`-Zeile an, Step 3 (Partner einladen) und Step 4 (erstes Kind) sind optionale INSERTs. Wer die App dazwischen schließt, hat damit alles, was [decideRoute](../features/auth/decideRoute.ts) prüft — `hasParent` ist wahr —, und landet beim nächsten Start auf `(tabs)`.
 
-`patterns/onboarding.md` und [patterns/dashboard-empty.md](../patterns/dashboard-empty.md) fangen diesen Fall auf dem Papier mit dem Willkommens-Screen ab. Im Code trägt das nicht: `app/(tabs)/index.tsx` rendert seit den Live-Daten immer `DashboardScreen`, [DashboardEmptyScreen](<../app-sections/(tabs)/dashboard/DashboardEmptyScreen.tsx>) ist von keiner Route gemountet, und seine beiden CTAs hatten nicht einmal einen `onPress`. Der abgebrochene User sah also drei Leer-Karten („Tagsüber alles ruhig", „Noch nichts geplant", „Für morgen ist nichts vorzubereiten") und nirgends einen Hinweis, dass die Einrichtung offen ist.
+`patterns/onboarding.md` und [patterns/dashboard-empty.md](../patterns/dashboard-empty.md) fangen diesen Fall auf dem Papier mit dem Willkommens-Screen ab. Im Code trägt das nicht: `app/(tabs)/index.tsx` rendert seit den Live-Daten immer `DashboardScreen`, `DashboardEmptyScreen` ist von keiner Route gemountet, und seine beiden CTAs hatten nicht einmal einen `onPress`. Der abgebrochene User sah also drei Leer-Karten („Tagsüber alles ruhig", „Noch nichts geplant", „Für morgen ist nichts vorzubereiten") und nirgends einen Hinweis, dass die Einrichtung offen ist.
 
 ### Decisions
 
@@ -2676,3 +2676,34 @@ Accepted. Setzt `feat/copy-deck` um. Spec: [2026-12-25-copy-deck-design.md](./su
 - **Jede Textänderung braucht drei Dateien.** Der Test meldet jeden Unterschied zwischen Deck und Katalogen, aber keine vergessene Übersetzung: Wer nur den deutschen Text in Deck und `de.json` ändert, lässt den englischen an beiden Stellen gleich veraltet.
 - **Das Deck enthält auch Texte ohne Aufrufer**, etwa für den Sprachassistenten. Sie beschreiben geplante Screens; der Test verlangt sie dann ebenso in den Katalogen.
 - **Der Bestätigungs-Hinweis überlebt keinen Neustart.** Er liegt nur im Speicher, und ein gescheiterter Anmeldeversuch löscht ihn.
+
+## ADR-082 — Pattern-Docs beschreiben die App, Geplantes ist markiert (2026-12-26)
+
+### Status
+
+Accepted. Setzt `docs/pattern-docs` um. Spec: [2026-12-25-pattern-docs-design.md](./superpowers/specs/2026-12-25-pattern-docs-design.md). Löst ab: Decision 8 von [ADR-023](#adr-023--onboarding-resume-ist-eine-karte-auf-dem-dashboard-kein-redirect-2026-08-28), aus [ADR-011](#adr-011--aufgaben-filter-client-seitig-überfällig-als-eigene-sektion-2026-08-12) die Beschriftung der Kachel in Decision 3 und die Consequence zu `useTasksByChild`, und Decision 2 von [ADR-017](#adr-017--vierter-slot-tab-im-essen-tab-bewusste-abweichung-von-patternsmealsmd-v1-2026-08-25).
+
+### Context
+
+Screens entstehen aus `patterns/<screen>.md`. Die Docs waren gesperrt, während die App weiterging: Freigegebene Abweichungen standen nur in `docs/TODO.md`, und Geplantes las sich wie Gebautes.
+
+### Decisions
+
+1. **Die Docs beschreiben den gebauten Stand, Geplantes trägt „Not built yet“.** Wo eine Entscheidung etwas Geplantes ersetzt hat, steht nur noch die Entscheidung.
+2. **Sven hat `patterns/*.md` für diesen einen Durchgang freigegeben.** Danach gilt die Sperre wieder; jeder weitere Schritt braucht eine eigene Freigabe.
+3. **Der Willkommens-Screen ist gelöscht.** Die Karte zum Fertigeinrichten deckt den Fall ab, `dashboard-empty.md` beschreibt jetzt sie. Der Dateiname bleibt, weil `docs/HANDOFF.md` ihn nennt.
+4. **Aufgaben gibt es nur nach Fälligkeit.** Der Kind-Filter ersetzt die Ansicht pro Kind; die ungenutzte Gruppierung ist gelöscht. `docs/HANDOFF.md` nennt die Ansicht noch; es gilt dieser ADR.
+5. **Die erste Stat-Kachel heißt „Fällig“ (EN „Due“).** Sie zählt Überfälliges mit, die Liste darunter trennt beides.
+6. **Die Kalender-Legende führt kein „HA“.** Aufgaben erscheinen nicht im Kalender.
+7. **Essen-Tab, Rezept und die 14 Allergie-Chips bleiben wie gebaut:** vier Tabs, Zeilen-Menü, Wochen-Pfeile, eine ungruppierte Chip-Reihe.
+8. **Laktose steht in allen Docs als Unverträglichkeit**, nach [ADR-014](#adr-014--allergen-filter-eu-14-vokabular-vierwertiges-urteil-regelwerk-als-geteiltes-ts-modul-2026-08-14) Decision 5.
+
+### Verworfen
+
+- **Nur die gemeldeten Stellen berichtigen:** Der Rest der Docs wäre ungeprüft geblieben, und niemand hätte ihm angesehen, was stimmt.
+- **Geplantes aus den Docs streichen:** Damit ginge das Design für Sprachassistent und KI-Planung verloren.
+
+### Consequences
+
+- **Wer einen Screen ändert, ändert sein Pattern-Doc nicht automatisch mit.** Solange die Sperre gilt, gehört die Abweichung nach `docs/TODO.md`, und die Docs laufen wieder auseinander.
+- **Kein Test hält Docs und App gleich**, anders als beim Copy-Deck.

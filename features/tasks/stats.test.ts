@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import type { TaskWithType } from "./types";
 
-import { computeTaskStats, groupTasksByChild, groupTasksByDue } from "./stats";
+import { computeTaskStats, groupTasksByDue } from "./stats";
 
 /**
  * Only the columns the derivations read carry meaning; the rest is filler so
@@ -29,85 +29,6 @@ function makeTask(overrides: Partial<TaskWithType> = {}): TaskWithType {
     ...overrides,
   };
 }
-
-describe("groupTasksByChild", () => {
-  test("groups by child_id, earliest due date first, no-child group last", () => {
-    const groups = groupTasksByChild([
-      makeTask({ id: "a", child_id: "child-1", due_date: "2026-07-30" }),
-      makeTask({ id: "b", child_id: "child-2", due_date: "2026-07-29" }),
-      makeTask({ id: "c", child_id: null, due_date: "2026-07-28" }),
-    ]);
-
-    expect(groups.map((g) => g.childId)).toEqual(["child-2", "child-1", null]);
-  });
-
-  test("sorts open tasks by due date before done tasks by completion, newest first", () => {
-    const groups = groupTasksByChild([
-      makeTask({
-        id: "done-old",
-        child_id: "child-1",
-        due_date: "2026-07-20",
-        is_done: true,
-        completed_at: "2026-07-20T12:00:00.000Z",
-      }),
-      makeTask({ id: "open-late", child_id: "child-1", due_date: "2026-08-05" }),
-      makeTask({
-        id: "done-new",
-        child_id: "child-1",
-        due_date: "2026-07-22",
-        is_done: true,
-        completed_at: "2026-07-22T12:00:00.000Z",
-      }),
-      makeTask({ id: "open-early", child_id: "child-1", due_date: "2026-07-29" }),
-    ]);
-
-    expect(groups).toHaveLength(1);
-    expect(groups[0]!.tasks.map((t) => t.id)).toEqual([
-      "open-early",
-      "open-late",
-      "done-new",
-      "done-old",
-    ]);
-  });
-
-  test("openCount counts only unfinished tasks", () => {
-    const groups = groupTasksByChild([
-      makeTask({ id: "a", child_id: "child-1" }),
-      makeTask({ id: "b", child_id: "child-1" }),
-      makeTask({
-        id: "c",
-        child_id: "child-1",
-        is_done: true,
-        completed_at: "2026-07-28T12:00:00.000Z",
-      }),
-    ]);
-
-    expect(groups[0]!.openCount).toBe(2);
-    expect(groups[0]!.tasks).toHaveLength(3);
-  });
-
-  test("returns an empty array for no tasks", () => {
-    expect(groupTasksByChild([])).toEqual([]);
-  });
-
-  test("does not mutate the input array", () => {
-    const tasks = [
-      makeTask({ id: "a", due_date: "2026-08-05" }),
-      makeTask({ id: "b", due_date: "2026-07-29" }),
-    ];
-    groupTasksByChild(tasks);
-    expect(tasks.map((t) => t.id)).toEqual(["a", "b"]);
-  });
-
-  test("inherits the due_time tiebreaker", () => {
-    const groups = groupTasksByChild([
-      makeTask({ id: "no-time", child_id: "child-1", due_date: "2026-07-29", due_time: null }),
-      makeTask({ id: "timed", child_id: "child-1", due_date: "2026-07-29", due_time: "09:00:00" }),
-    ]);
-
-    expect(groups[0]!.tasks.map((t) => t.id)).toEqual(["timed", "no-time"]);
-  });
-});
 
 /** Wednesday, 2026-07-29. ISO week: Mon 2026-07-27 … Sun 2026-08-02. */
 const NOW = new Date(2026, 6, 29, 10, 0, 0);

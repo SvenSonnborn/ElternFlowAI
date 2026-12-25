@@ -9,13 +9,13 @@ import { useIsSignedIn } from "@/features/auth/session";
 import { useToday } from "@/features/shared";
 import { supabase } from "@/features/supabase";
 
-import type { TaskGroup, TaskSections, TaskStats, TaskTypeRow, TaskWithType } from "./types";
+import type { TaskSections, TaskStats, TaskTypeRow, TaskWithType } from "./types";
 
 import { filterTasks, resolveChildFilter, type TaskFilter } from "./filter";
 import { useTaskFilterStore } from "./filterStore";
 import { taskKeys } from "./keys";
 import { usePendingTaskIds, withoutPendingTaskDeletes } from "./pendingDeletes";
-import { computeTaskStats, groupTasksByChild, groupTasksByDue } from "./stats";
+import { computeTaskStats, groupTasksByDue } from "./stats";
 
 export { taskKeys } from "./keys";
 
@@ -135,11 +135,6 @@ export function useTask(taskId: string): UseTaskResult {
   const { data, isLoading, error, refetch } = useFamilyTasks();
   const task = useMemo(() => data.find((row) => row.id === taskId), [data, taskId]);
   return { data: task, isLoading, error, refetch };
-}
-
-export function useTasksByChild(): TaskGroup[] {
-  const { data } = useFamilyTasks();
-  return useMemo(() => groupTasksByChild(data), [data]);
 }
 
 export function useTasksSections(): TaskSections {

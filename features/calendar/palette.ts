@@ -49,11 +49,9 @@ export function eventIconFor(slug: string, dbIcon: string): IconName {
 }
 
 // Map non-canonical slugs to their cal.legend.* equivalent for label lookup.
-// (DB seeds `training` for sport-style events; `hausaufgaben` is task-side,
-// listed defensively in case it ever surfaces in event_types.)
+// (DB seeds `training` for sport-style events.)
 const SLUG_LABEL_ALIAS: Record<string, string> = {
   training: "sport",
-  hausaufgaben: "ha",
 };
 
 /**

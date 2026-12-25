@@ -1,6 +1,6 @@
 import { endOfDay, endOfWeek, isSameDay, parseISO, startOfDay, startOfWeek } from "date-fns";
 
-import type { TaskGroup, TaskSections, TaskStats, TaskWithType } from "./types";
+import type { TaskSections, TaskStats, TaskWithType } from "./types";
 
 /**
  * `due_date` ist ein `YYYY-MM-DD`-String und `due_time` ein `HH:MM:SS` — für
@@ -43,28 +43,6 @@ function byCompletedAtDesc(a: TaskWithType, b: TaskWithType): number {
   return a.id.localeCompare(b.id);
 }
 
-export function groupTasksByChild(tasks: TaskWithType[]): TaskGroup[] {
-  // Sorting first makes the Map's insertion order the "earliest due date
-  // first" order the caller sees.
-  const buckets = new Map<string | null, TaskWithType[]>();
-  for (const task of [...tasks].sort(byDueAsc)) {
-    const bucket = buckets.get(task.child_id);
-    if (bucket) bucket.push(task);
-    else buckets.set(task.child_id, [task]);
-  }
-
-  const groups: TaskGroup[] = [];
-  for (const [childId, bucket] of buckets) {
-    const open = bucket.filter((t) => !t.is_done).sort(byDueAsc);
-    const done = bucket.filter((t) => t.is_done).sort(byCompletedAtDesc);
-    groups.push({ childId, tasks: [...open, ...done], openCount: open.length });
-  }
-
-  // Parent errands and chores sort to the end. Array.sort is stable, so the
-  // child groups keep their due-date order.
-  return groups.sort((a, b) => Number(a.childId === null) - Number(b.childId === null));
-}
-
 /**
  * All counters read `now` at day granularity only — the caller may pass any
  * time of day. `now` is a parameter so the tests stay deterministic.
@@ -95,8 +73,8 @@ export function computeTaskStats(tasks: TaskWithType[], now: Date): TaskStats {
     // `due_date` is a Postgres `date`: parseISO reads it as local midnight,
     // new Date() would read it as UTC midnight and shift the day.
     const dueAt = parseISO(task.due_date);
-    // Overdue folds into "today" — patterns/homework.md derives urgency as
-    // `today` if `due <= end of today`.
+    // Overdue folds into "today" — the tile says "Fällig", not "Heute fällig",
+    // for that reason (patterns/homework.md).
     if (dueAt <= todayEnd) dueToday += 1;
     if (dueAt <= weekEnd) thisWeek += 1;
   }
@@ -118,7 +96,7 @@ export function computeTaskStats(tasks: TaskWithType[], now: Date): TaskStats {
  *
  * Überfälliges bekommt seit der Filter-Iteration eine eigene Sektion, statt in
  * `today` zu verschwinden — eine drei Tage überfällige Aufgabe sah sonst aus
- * wie eine, die heute Abend fällig ist. Die Kachel „Heute fällig" zählt
+ * wie eine, die heute Abend fällig ist. Die Kachel „Fällig“ zählt
  * weiterhin beides zusammen (siehe `computeTaskStats`).
  */
 export function groupTasksByDue(tasks: TaskWithType[], now: Date): TaskSections {

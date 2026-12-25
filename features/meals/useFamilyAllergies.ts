@@ -7,8 +7,8 @@ import { familyAllergyKind, mergeAllergies, type FamilyAllergyState } from "./al
 /**
  * Die Allergien der ganzen Familie — Kinder **und** Eltern.
  *
- * `patterns/meals.md` sagt "any family member", und `parents.allergies`
- * existiert im Schema. Kein eigener `useCurrentFamily`: `useCurrentParent`
+ * `patterns/meals.md` prüft gegen alle Familienmitglieder, und
+ * `parents.allergies` existiert im Schema. Kein eigener `useCurrentFamily`: `useCurrentParent`
  * liefert die `family_id` bereits, ein zusätzlicher Hook hätte keinen zweiten
  * Aufrufer.
  *

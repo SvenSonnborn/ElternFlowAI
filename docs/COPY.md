@@ -239,15 +239,11 @@ and the `hw.*` form labels.
 | `dash.a11y.prepEvent` | Termin öffnen: {{title}} | Open event: {{title}} |
 | `dash.a11y.prepMore` | {{count}} weitere Vorbereitungen anzeigen | Show {{count}} more items to prepare |
 | `dash.a11y.swapMeal` | Stattdessen {{recipe}} kochen | Cook {{recipe}} instead |
-| `dash.empty.title`         | Deine Familie wartet                                                                                                           | Your family awaits                                                                                       |
-| `dash.empty.sub`           | Lege Profile für deine Kinder an oder lade deinen Partner ein. Eltern Flow plant dann automatisch Termine, Essen und Aufgaben. | Add child profiles or invite your partner. Eltern Flow then plans events, meals and tasks automatically. |
 | `dash.empty.addChild`      | Kind hinzufügen                                                                                                                | Add child                                                                                                |
 | `dash.empty.invite`        | Partner einladen                                                                                                               | Invite partner                                                                                           |
 | `dash.subtitle` | {{family}} · {{date}} | {{family}} · {{date}} |
 | `dash.today.empty` | Tagsüber alles ruhig — perfekt für einen Filmabend? | All quiet today — movie night, maybe? |
 | `dash.addPerson` | Person hinzufügen | Add person |
-| `dash.empty.welcome.title` | Willkommen! | Welcome! |
-| `dash.empty.welcome.sub` | Lass uns deine Familie einrichten | Let's set up your family |
 | `dash.resume.title` | Einrichtung fortsetzen | Finish setting up |
 | `dash.resume.invite` | Lade deinen Partner ein — dann teilt ihr Kalender, Aufgaben und Essensplan. | Invite your partner — then you share the calendar, tasks and meal plan. |
 | `dash.resume.child` | Lege das erste Kinderprofil an — Termine, Aufgaben und Allergien hängen daran. | Add the first child profile — events, tasks and allergies build on it. |
@@ -279,7 +275,6 @@ and the `hw.*` form labels.
 | `cal.legend.arzt`   | Arzt               | Doctor             |
 | `cal.legend.schule` | Schule             | School             |
 | `cal.legend.sport`  | Sport              | Sport              |
-| `cal.legend.ha`     | HA                 | Tasks              |
 | `cal.legend.family` | Familie | Family |
 | `cal.legend.meal` | Essen | Meal |
 | `cal.sub` | Familien-Kalender | Family calendar |
@@ -461,6 +456,7 @@ and the `hw.*` form labels.
 | -------------- | ------------------- | ------------ |
 | `hw.title`     | Hausaufgaben        | Homework     |
 | `hw.dueToday`  | Heute fällig        | Due today    |
+| `hw.dueTile`   | Fällig              | Due          |
 | `hw.thisWeek`  | Diese Woche         | This week    |
 | `hw.longTerm`  | Langfristig         | Long term    |
 | `hw.upcoming`  | Demnächst           | Upcoming     |
@@ -623,7 +619,7 @@ The mock data below is what's used in the screens. Designers and engineers can u
 
 - **Familie Becker** — Anna (Admin) · Tobias
 - **Ben**, 8 — Grundschule am Park, 2. Klasse — Allergie: Erdnüsse — mag: Spaghetti, Pizza, Erdbeeren — mag nicht: Pilze, Spinat
-- **Mia**, 5 — Kita Sonnenblume, Vorschule — Allergie: Laktose — mag: Joghurt, Banane, Reis — mag nicht: Tomaten
+- **Mia**, 5 — Kita Sonnenblume, Vorschule — Unverträglichkeit: Laktose — mag: Joghurt, Banane, Reis — mag nicht: Tomaten
 - **Leo**, 12 — Goethe-Gymnasium, 7. Klasse — keine Allergien — mag: Burger, Sushi — mag nicht: Fisch, Brokkoli
 
 ## Sample event titles (German)

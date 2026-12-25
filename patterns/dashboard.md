@@ -1,68 +1,83 @@
 # Pattern · Dashboard (populated)
 
+Implemented by `app-sections/(tabs)/dashboard/DashboardScreen.tsx`.
+
 The most-used screen. Opens to a snapshot of "today" — what's coming up, what to eat, what to prep.
 
 ## Goal
 
 - Answer in one glance: **what's happening today, who's affected, what's for dinner, what to remember for tomorrow.**
-- Make the AI feel useful from second one. The meal hero is the proof.
+- Make the AI feel useful from second one. The meal hero is meant to be the proof. **Not built yet** (AI planner): today the hero shows what the family planned.
 
 ## Anatomy (top → bottom)
 
-1. **Top bar** — `dash.greeting.morning` (or `.day`), with family name + date subtitle. Gear icon top-right.
-2. **Family avatar row** _(V1)_ — quick switcher / overview. Tap to filter the dashboard by person. Trailing `+` chip adds a new member.
-3. **"Heute" section** — list of today's events.
-   - Each row: `[time]  [tone-tinted icon]  [title + who/tag]  [chev]`
-   - Tone is by event type: Schule=mint, Arzt=pink, Sport=orange, HA=violet.
-   - Tap row → event detail bottom-sheet.
-4. **AI meal hero** — see _Meals_. Always present on the populated dashboard.
-5. **"Morgen vorbereiten" section** — actionable items the AI extracted from tomorrow's events (pack swim kit, prep lunchbox, etc.).
-6. **Mic FAB** — bottom-right, above the tab bar.
-7. **Tab bar** — sticky.
+1. **Top bar** — greeting by device time: `dash.greeting.morning`, `.day` or `.evening`. Subtitle: family name and date. Gear icon top-right. (The greeting currently uses the parent's short code and the family name is still sample data — see `docs/TODO.md`.)
+2. **Keine Verbindung** — warning card, only while the live connection has been down for more than ten seconds.
+3. **Family avatar row** — overview and shortcuts. Parents first, then children; at most five, then a "+N" chip. Tapping a child opens the child profile, tapping a parent or "+N" opens the Familie tab, the dashed "+" adds a child. Filtering the dashboard by person is **Not built yet**.
+4. **Finish-setup card** — only while onboarding is unfinished, see [dashboard-empty.md](dashboard-empty.md).
+5. **"Heute" section** — today's events, with "Alle ansehen" to the calendar.
+   - Each row: `[time]  [tone-tinted icon]  [title + name · type]  [chev]`, multi-day events labelled as such.
+   - Tone is by event type, as in [calendar.md](calendar.md). Tasks do not appear here.
+   - Tap row → event detail sheet.
+6. **Meal section** — "Was essen wir heute?", with "Alle ansehen" to the Essen tab. See below.
+7. **"Morgen vorbereiten" section** — see below.
+8. **Mic FAB** — bottom-right, above the tab bar.
+9. **Tab bar** — sticky.
+
+### Meal hero
+
+Shows the week plan's entry for the current meal: breakfast, lunch or dinner by time of day, never the snack. It switches on its own.
+
+- Slot, title, duration, allergen badge, image or placeholder, "Rezept öffnen".
+- "Stattdessen kochen" appears only when the planned recipe has an allergen warning (contains, may contain or traces) and a safe alternative exists. The alternative is picked by rule, not by AI, and stays the same for that day and meal. Tapping it replaces the plan entry; a toast offers "Rückgängig". We warn and offer a way out instead of hiding what the family planned.
+- Nothing planned: "Noch nichts geplant" with "Essen planen", which opens the recipe picker for today and this meal.
+- While loading, or if loading or reloading fails, the section renders no card (open item).
+- In dark mode the "Rezept öffnen" button is currently white on white (open item).
+
+### Morgen vorbereiten
+
+Lists open tasks due tomorrow and tomorrow's events, with their own titles. Deriving actions from them (pack swim kit, prep lunchbox) is **Not built yet** (AI).
+
+- Entries without a time come first, then by time; an event comes before a task at the same time.
+- Three rows, then "+N weitere", which expands inside the card. It collapses again when the user switches tabs.
+- Tapping a task opens its edit sheet, tapping an event opens its detail.
+- Empty: "Für morgen ist nichts vorzubereiten."
 
 ## Variants
 
 ### V1 · Classic list
 
-Default. Today list + meal hero + tomorrow prep. Best for users with 3–5 events/day.
+The built screen. Today list + meal hero + tomorrow prep. Best for users with 3–5 events/day.
 
-### V2 · Hero stack
+### V2 · Hero stack — idea, **not built yet**
 
-AI meal moves to the TOP. Today rendered as compact chip-cards below. Use as the **default for new accounts** where the AI moment is the wow factor.
+AI meal moves to the TOP. Today rendered as compact chip-cards below. Meant as the **default for new accounts** where the AI moment is the wow factor.
 
-### V3 · Day timeline
+### V3 · Day timeline — idea, **not built yet**
 
 Vertical time-of-day timeline with stat cards above. Best for power users (many kids, many events). Highlights the _next_ event with a `Nächster` pill.
 
-A/B test V1 vs V2 in onboarding cohorts. Power-user setting flips to V3.
+The A/B test of V1 vs V2 and the power-user setting for V3 are **not built yet** either.
 
 ## States
 
 - **Populated** — at least 1 event today.
-- **No events today** — show meal hero + a "Tagsüber alles ruhig — perfekt für einen Filmabend?" card. Don't hide sections; replace content.
-- **AI unavailable** — meal hero falls back to a static "Wochenplan öffnen" card, no badge.
+- **No events today** — the "Heute" section shows a "Tagsüber alles ruhig — perfekt für einen Filmabend?" card. Don't hide sections; replace content.
+- **Not loaded** — "Heute" and "Morgen vorbereiten" stay blank until data has arrived, so the screen never claims a quiet day it does not know about. A failed reload keeps the last state. There is no error message (open item).
 
 ## Voice entry points
 
-- FAB is the primary entry — opens VoiceOverlay.
-- Long-press a date in the avatar row → "Was steht am … an?"
-- Tapping the meal hero's empty-state card → "Was kochen wir heute?" suggestion.
+- The Mic FAB is the primary entry. It opens a placeholder; the voice overlay is **Not built yet** (voice assistant).
+- Long-press a date in the avatar row → "Was steht am … an?" — **Not built yet** (voice assistant).
+- Tapping the meal hero's empty-state card → "Was kochen wir heute?" suggestion — **Not built yet** (AI planner).
 
-## Data dependencies
+## Data
 
-```ts
-type DashboardModel = {
-  user: { displayName: string; locale: "de" | "en" };
-  familyName: string;
-  today: { date: Date; events: Event[] };
-  tomorrowPrep: PrepItem[]; // derived from tomorrow's events + AI
-  mealPick: MealPick | null; // see meals.md
-};
-```
+The screen has no model of its own. It reads the same data as the tabs: family and members, events, tasks, the week's meal plan and the family's allergies. The live connection keeps events, tasks and the meal plan current. Family, members, allergies and open invitations only change when they are fetched again.
 
 ## Accessibility
 
-- Greeting uses an `<h1>`. Section headers are `<h2>` (visually styled as eyebrow).
-- Event rows announce `[time], [title], [child name]` to screen readers.
-- Mic FAB has `aria-label` from `voice.fab.label`.
-- Reduce motion: disable FAB ring pulse and meal hero gradient breathing.
+- Greeting and section titles are meant to be headings (`h1`, `h2`). **Not built yet**: they are plain text today.
+- Event rows announce time and title. Announcing the child's name too is **Not built yet**.
+- Mic FAB is labelled from `voice.fab.label`.
+- Reduce motion: the dashboard has no looping animation (no FAB pulse, no gradient breathing). If one is added, reduce motion must switch it off.

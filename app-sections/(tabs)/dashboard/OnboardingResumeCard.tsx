@@ -6,9 +6,7 @@ import { Button, Card, Text } from "@/design-system/ui";
 import { ONBOARDING_RESUME_HREF, type OnboardingResumeStep } from "@/features/auth";
 
 /**
- * Sub-Copy und Button-Label je offenem Schritt. Die Labels sind bewusst die
- * beiden Keys aus `dash.empty.*`: es sind dieselben zwei Aktionen wie im
- * Empty-State-Screen, und zwei Übersetzungen für denselben Satz driften.
+ * Sub-Copy und Button-Label je offenem Schritt.
  */
 const COPY = {
   3: { sub: "dash.resume.invite", cta: "dash.empty.invite" },

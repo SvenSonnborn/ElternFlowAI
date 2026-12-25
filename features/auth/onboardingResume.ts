@@ -58,7 +58,7 @@ export function onboardingResumeStep(input: OnboardingResumeInput): OnboardingRe
   return null;
 }
 
-/** Ziel-Route je offenem Schritt. Wird von Dashboard-CTA und Empty-State geteilt. */
+/** Ziel-Route je offenem Schritt. */
 export const ONBOARDING_RESUME_HREF = {
   3: "/(onboarding)/3",
   4: "/(onboarding)/4",

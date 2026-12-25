@@ -27,7 +27,6 @@ entscheiden oder besorgen müssen, um sie zu entblocken.
 
 | Schritt                                                                               | Aufwand | Vorher nötig                                            |
 | ------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------- |
-| [15. Pattern-Docs nachziehen](#15-pattern-docs-nachziehen) 🎨                         | M       | Freigabe für `patterns/`, zwei Richtungsfragen          |
 | [16. Kalender-Design](#16-kalender-design) 🎨                                         | M–L     | gemeinsamer Durchgang                                   |
 | [17. Dashboard-Design](#17-dashboard-design) 🎨                                       | M       | gemeinsamer Durchgang                                   |
 | [18. Familie, Einstellungen, Aufgaben](#18-familie-einstellungen-aufgaben) 🎨         | M       | gemeinsamer Durchgang, Zielscreens für Coming-soon-Rows |
@@ -55,33 +54,6 @@ entscheiden oder besorgen müssen, um sie zu entblocken.
 **Entschieden am 2026-12-23:** Diese Phase machen Sven und Claude zusammen, einheitlich mit der aktuellen
 App. `patterns/*.md` bleiben gesperrt, bis Sven einen Schritt dafür freigibt. `docs/COPY.md` ist seit
 2026-12-25 dauerhaft frei ([ADR-081](./decision-log.md)).
-
-### 15. Pattern-Docs nachziehen
-
-**M** · Die Abweichungen im Code sind freigegeben, die Docs müssen nachziehen.
-
-**Vorher nötig:** zwei Richtungsfragen. Soll die Kalender-Legende `ha` zeigen (dann braucht es einen
-`event_types`-Datensatz) oder fällt der Swatch weg? Und ist `dashboard-empty.md` eine Karte oder ein
-eigener Screen?
-
-- [Calendar](./TODO.md#calendar-v1--siehe-adr-008)
-  - Kalender-Legende zeigt eine Kategorie ohne Datenbasis
-  - `patterns/calendar.md` kennt das Feld „Endet nach … Terminen“ und den Spannen-Balken nicht
-- [Auth / Onboarding](./TODO.md#auth--onboarding)
-  - `patterns/dashboard-empty.md` beschreibt einen Screen, den keine Route mountet
-  - `patterns/reset-password.md` beschreibt noch den Reset-Link
-- [Familie](./TODO.md#familie--child-profile-live-daten-v1)
-  - Es gibt kein `patterns/parent-profile.md`
-- [Aufgaben](./TODO.md#aufgaben--tasks-daten-layer-v1)
-  - `patterns/homework.md` beschreibt einen V1/V2-Umschalter, den es nicht gibt
-  - `patterns/homework.md` kennt kein Anlege-Formular
-  - `patterns/homework.md` kennt keine Filterleiste und nennt drei Sektionen statt fünf
-  - `dash.greeting.evening` fehlt in `patterns/dashboard.md`
-- [Essen](./TODO.md#essen--meal-planner-daten-layer-v1)
-  - Das Handoff-Bundle führt Laktose als Allergie
-  - Designer-Abstimmung Essen-Tab: Zeilen-Menü und Wochen-Blättern
-  - Chip-Reihe in beiden Pattern-Docs veraltet
-  - `patterns/meals.md` beschreibt drei Slot-Tabs, der Screen rendert vier
 
 ### 16. Kalender-Design
 
@@ -131,6 +103,13 @@ Datenschutz-Seite liefert kein Designer.
 - [Auth / Onboarding](./TODO.md#auth--onboarding)
   - Ein abgelaufener Bestätigungs-Link bleibt stumm
   - Schritt 2 warnt nach einem Neustart nicht mehr vor dem Gründen
+  - Ein Passwort darf kürzer sein als die versprochenen acht Zeichen
+  - Die Fehlerbox im Login heißt immer „E-Mail oder Passwort falsch“
+  - Schritt 5 zeigt Allergien als Schlüssel
+  - „Falsche E-Mail? Zurück“ führt zum Login statt zum Formular
+  - Das E-Mail-Feld beim Zurücksetzen schreibt groß und korrigiert
+  - Wer das Teilen-Blatt auf iOS schließt, landet trotzdem in Schritt 4
+  - Zwei Texte im Onboarding passen nicht zum Screen
 - [Familie](./TODO.md#familie--child-profile-live-daten-v1)
   - Das Kürzel der Eltern passt nicht in jeden Avatar
   - Zwei Zähltexte kennen keine Einzahl
@@ -138,6 +117,7 @@ Datenschutz-Seite liefert kein Designer.
 - [Essen](./TODO.md#essen--meal-planner-daten-layer-v1)
   - Kein Freitext-Allergen (zusammen mit „+ Andere“)
   - Der Laktose-Hinweis hat keine Oberfläche
+  - Eltern können ihre Allergien nicht eintragen
 - [Einstellungen](./TODO.md#einstellungen-phase-1)
   - Logout-Confirm hat keinen Body-Text
   - Coming-soon-Rows ohne Ziel (ohne den Sprachassistenten, der folgt in Schritt 29)
@@ -146,6 +126,9 @@ Datenschutz-Seite liefert kein Designer.
   - Für „du gehörst nicht mehr zur Familie" fehlt ein eigener Text
 - [Weitere](./TODO.md#weitere-out-of-scope-items)
   - Mehrere Screens zeigen ihre Fehlerbox ohne Ansage
+  - Zwei Sprach-Knöpfe sehen bedienbar aus und tun nichts
+  - Scheitert nur das Nachladen, verdeckt die Fehlerkarte schon geladene Daten
+  - Terminzeilen nennen im Screenreader die Person nicht, und Titel sind keine Überschriften
   - Tag-Pillen im Kinderprofil sagen nicht an, dass ein Tipp das Tag entfernt
   - Die Spur eines ausgeschalteten Schalters ist im dunklen Design kaum sichtbar
   - Der Fokusrahmen der letzten Option in der Wiederholungsauswahl wird unten abgeschnitten
@@ -259,6 +242,8 @@ die Schritte 28, 30 und 31 erledigt sind.
   - `eas build --local` als gemeinsame Build-Definition (erst, wenn `eas.json` steht)
 - [Einstellungen](./TODO.md#einstellungen-phase-1)
   - Build-Nummer fehlt
+- [Auth / Onboarding](./TODO.md#auth--onboarding)
+  - AGB und Datenschutzerklärung sind bei der Registrierung nicht verlinkt
 
 ### 27. Universal Links für Einladungen
 
