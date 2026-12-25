@@ -73,7 +73,7 @@ The A/B test of V1 vs V2 and the power-user setting for V3 are **not built yet**
 
 ## Data
 
-The screen has no model of its own. It reads the same data as the tabs: family and members, events, tasks, the week's meal plan and the family's allergies, all kept current by the live connection.
+The screen has no model of its own. It reads the same data as the tabs: family and members, events, tasks, the week's meal plan and the family's allergies. The live connection keeps events, tasks and the meal plan current. Family, members, allergies and open invitations only change when they are fetched again.
 
 ## Accessibility
 

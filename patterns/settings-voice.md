@@ -42,13 +42,11 @@ Icon container uses neutral `bg-2`. The accent-tinted version is for Plus only. 
 
 ## Voice overlay — full screen
 
-**Not built yet** (waits for speech-to-text and a language model). Everything from "Layout" down is the design for it.
+The marquee feature: full-bleed, takes over the screen, dismissed with a chevron-down at top-left. **Not built yet** (waits for speech-to-text and a language model). Everything from "Layout" down is the design for it.
 
 ### What exists today
 
-The mic FAB sits on the five tabs, not in settings or onboarding. It opens a placeholder dialog (`app-sections/shared/VoiceAssistantFAB.tsx`): the eyebrow "Sprachassistent", the prompt, one example sentence and _Abbrechen_. It records nothing. The other voice entry points are not wired either: onboarding step 4 and the child profile show disabled buttons, and the calendar's voice button does nothing.
-
-The marquee feature. Full-bleed, takes over the screen, dismissed with a chevron-down at top-left.
+The mic FAB sits on the five tabs, not in settings or onboarding. It opens a placeholder dialog (`app-sections/shared/VoiceAssistantFAB.tsx`): the eyebrow "Sprachassistent", the prompt, one example sentence and _Abbrechen_. It records nothing. The other voice entry points are not wired either: onboarding step 4 and the child profile show disabled buttons, and the voice buttons on Kalender and Aufgaben do nothing.
 
 ### Layout
 

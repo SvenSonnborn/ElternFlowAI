@@ -47,7 +47,7 @@ Open tasks sort by due date, then time, then title. Done tasks show the newest f
 **States**
 
 - Loading: spinner. Pull to refresh.
-- Load error: card "Aufgaben konnten nicht geladen werden." with the reason and a retry.
+- Load or reload error: the card "Aufgaben konnten nicht geladen werden." with the reason and a retry replaces the list (open item for the reload).
 - No tasks: "Nichts zu tun". Filters match nothing: "Keine Treffer" with the reset button.
 - **Keine Verbindung:** warning card under the top bar while the live connection has been down for more than ten seconds.
 
@@ -64,7 +64,7 @@ Open tasks sort by due date, then time, then title. Done tasks show the newest f
 
 **Edit** (sheet): the same fields, "Speichern" and "Löschen". Deleting asks first and can be undone from a toast. If someone else changed the task in the meantime, a dialog lets the user keep their own or the other version. Whether a task is done is changed in the list, not here.
 
-Leaving a changed form asks before discarding.
+Leaving a changed form asks before discarding (on Android, swiping the sheet down or tapping outside does not ask yet — open item).
 
 ## Data model
 

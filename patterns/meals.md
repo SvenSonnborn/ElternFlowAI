@@ -32,7 +32,7 @@ Top to bottom:
 
 An empty row reads "Noch nichts geplant" with a "+" that opens the picker.
 
-**States:** spinner while the week loads, error card with retry if it fails.
+**States:** spinner while the week loads. If loading or reloading fails, an error card with a retry replaces the rows (open item for the reload).
 
 ### V2 · Today hero — idea, **not built yet**
 
@@ -83,15 +83,15 @@ The app does not adjust recipes for allergies; it warns.
 
 Recipes are checked against the allergies of all children and parents (the 14 EU allergens). Each allergen found gets one level, strongest first:
 
-| Level           | Meaning                                 |
-| --------------- | --------------------------------------- |
-| Enthalten       | the recipe declares it                  |
-| Möglicherweise  | found in an ingredient or the dish name |
-| Spuren möglich  | the recipe mentions traces              |
-| Rezeptur prüfen | only a hint, worth a look at the label  |
+| Level           | Meaning                                                                                         |
+| --------------- | ----------------------------------------------------------------------------------------------- |
+| Enthalten       | the recipe declares it                                                                          |
+| Möglicherweise  | clearly named in an ingredient, or in the dish name if the recipe lists no readable ingredients |
+| Spuren möglich  | the recipe mentions traces                                                                      |
+| Rezeptur prüfen | only a hint: an ambiguous ingredient, or a dish name that the ingredients do not confirm        |
 
 - "Spuren möglich" and stronger count as a warning: the recipe is dimmed in the browser, planning asks first, and the dashboard may offer an alternative. "Rezeptur prüfen" alone does none of this.
-- "Allergene unbekannt" shows when a recipe was never checked or the family's allergies are not known. A safe recipe shows no badge.
+- "Allergene unbekannt" shows when the family's allergies are not known, or when the family has allergies and the recipe was never fully checked and carries no warning. A safe recipe shows no badge, and neither does any recipe for a family without allergies.
 - Meals already in the plan are never dimmed, only badged.
 
 ## Behaviour rules
