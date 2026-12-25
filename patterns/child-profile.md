@@ -12,15 +12,15 @@ A single screen serves both — create starts empty, edit pre-fills. The route d
 
 ## Fields
 
-| Field         | Required | Notes                                                                      |
-| ------------- | -------- | -------------------------------------------------------------------------- |
-| Name          | yes      | Single line                                                                |
+| Field         | Required | Notes                                                                       |
+| ------------- | -------- | --------------------------------------------------------------------------- |
+| Name          | yes      | Single line                                                                 |
 | Birthday      | yes      | Date picker, format `DD.MM.YYYY`, not in the future. Age is derived from it |
-| School / Kita | no       | Free text                                                                  |
-| Grade         | no       | Free text                                                                  |
-| Allergies     | no       | Multi-select chips, the 14 EU allergens. `+ Andere` is **Not built yet**   |
-| Likes         | no       | Free-text tags (_Lieblingsessen_)                                          |
-| Dislikes      | no       | Free-text tags (_Mag nicht_)                                               |
+| School / Kita | no       | Free text                                                                   |
+| Grade         | no       | Free text                                                                   |
+| Allergies     | no       | Multi-select chips, the 14 EU allergens. `+ Andere` is **Not built yet**    |
+| Likes         | no       | Free-text tags (_Lieblingsessen_)                                           |
+| Dislikes      | no       | Free-text tags (_Mag nicht_)                                                |
 
 A tag is added with the keyboard's done key or the plus, and removed by tapping it. **Not built yet:** tag suggestions from the AI corpus (waits for the language model).
 

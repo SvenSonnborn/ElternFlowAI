@@ -42,7 +42,7 @@ Email confirmation is required before step 2. The link in the mail signs in the 
 - Parent-name field with `user` leading icon (your own name). The initials for the avatar are derived from it.
 - Avatar color picker: 6 swatches.
 - Privacy assurance card at the bottom: "Eure Daten gehören euch", "Verschlüsselt in der EU gespeichert. Keine Werbung." A shield icon on it is **Not built yet**.
-- Primary CTA _Weiter_.
+- Primary CTA _Weiter_, enabled once each visible name field has at least two characters.
 
 **Commit path:** Step 2 is the only step that must commit a row. Submit creates the family (or accepts the invitation). From then on the user has a `parents` row and could enter the tabs, but the auth gate leaves them in onboarding until step 5 explicitly leaves.
 

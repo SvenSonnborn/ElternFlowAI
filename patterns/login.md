@@ -30,7 +30,7 @@ A coloured hero panel on top with the orb cluster and a 2-line tagline ("Familie
 
 ### Email confirmed, not signed in
 
-The confirmation link from registration signs the user in only when it is opened within a few minutes on the device that registered. Otherwise the address is still confirmed, but the app lands on this screen with a mint banner above the form: `auth.emailConfirmed`. The banner goes away once a sign-in attempt fails or the user is signed in; an error banner takes its place.
+The confirmation link from registration signs the user in only when it is opened within a few minutes on the device that registered. Otherwise the address is still confirmed, but the app lands on this screen with a mint banner above the form: `auth.emailConfirmed`. A failed sign-in replaces it with the error banner; signing in clears it.
 
 **Not built yet:** a hint for an expired confirmation mail. Today that link opens the login without any message, signing in then reports that the email still needs confirming, and there is no button to send the mail again.
 

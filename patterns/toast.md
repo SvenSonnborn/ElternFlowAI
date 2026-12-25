@@ -42,10 +42,10 @@ Surface: a card with hairline border and soft shadow. Sizes live in `DS.componen
 
 One host in the root layout, above the navigator, not one per screen: a toast has to survive the screen change that raised it ("gespeichert" appears while the user is already going back).
 
-| Position          | Clears     | Used for                                 |
-| ----------------- | ---------- | ---------------------------------------- |
-| `top` _(default)_ | Status bar | Confirmations with nothing to act on     |
-| `bottom`          | Tab bar    | Undo and failed actions                  |
+| Position          | Clears     | Used for                             |
+| ----------------- | ---------- | ------------------------------------ |
+| `top` _(default)_ | Status bar | Confirmations with nothing to act on |
+| `bottom`          | Tab bar    | Undo and failed actions              |
 
 Both offsets grow with the device's safe area. Toasts sit above the tab bar and mic FAB and are meant to stay below the voice overlay. On iOS and Android a toast raised while a native sheet is open is drawn behind that sheet.
 
@@ -55,11 +55,11 @@ Both offsets grow with the device's safe area. Toasts sit above the tab bar and 
 
 ### By severity
 
-| Variant     | Icon      | Accent           | Tint            | Used for                                          |
-| ----------- | --------- | ---------------- | --------------- | ------------------------------------------------- |
-| `success`   | `check`   | `success`        | `success-soft`  | Saved, added, deleted with undo                   |
-| `error`     | `warning` | `danger`         | `danger-soft`   | Save or delete failed, conflict                   |
-| `info`      | `sparkle` | `primary-strong` | `primary-soft`  | Partner activity, AI working — no use yet         |
+| Variant   | Icon      | Accent           | Tint           | Used for                                  |
+| --------- | --------- | ---------------- | -------------- | ----------------------------------------- |
+| `success` | `check`   | `success`        | `success-soft` | Saved, added, deleted with undo           |
+| `error`   | `warning` | `danger`         | `danger-soft`  | Save or delete failed, conflict           |
+| `info`    | `sparkle` | `primary-strong` | `primary-soft` | Partner activity, AI working — no use yet |
 
 Form errors such as a wrong password are banners on the form, not toasts. A lost connection is a notice card on the tab, not a toast.
 
@@ -84,15 +84,15 @@ Title only, no message. For results that need no elaboration: _Profil gespeicher
 
 ### Auto-dismiss
 
-| Variant   | Dismisses                                |
-| --------- | ---------------------------------------- |
-| `success` | after a few seconds                      |
-| `info`    | after a little longer than `success`     |
-| `error`   | never — manual                           |
+| Variant   | Dismisses                            |
+| --------- | ------------------------------------ |
+| `success` | after a few seconds                  |
+| `info`    | after a little longer than `success` |
+| `error`   | never — manual                       |
 
 **Errors do not auto-dismiss.** They carry the one action that fixes the problem; a countdown would take it away while the user is still reading. A toast carrying an action does not auto-dismiss either, regardless of variant.
 
-**The exception is undo.** After a delete or a meal swap, a bottom `success` toast offers _Rückgängig_ and expires with the undo window: here the countdown is the meaning. A delete is only carried out when the window ends, so closing the toast does not undo it.
+**The exception is undo.** After a delete or a meal swap, a bottom `success` toast offers _Rückgängig_ and expires with the undo window: here the countdown is the meaning. A delete is carried out when the window ends, or earlier when the app goes to the background or the user signs out. Closing the toast does not undo it.
 
 ## Accessibility
 

@@ -54,5 +54,5 @@ Recovery sessions are a special transient state. Letting the user remain authent
 ## Accessibility
 
 - Both password fields wire to `autoComplete="new-password"`.
-- Strength meter labels (`weak`/`fair`/`good`/`strong`) are shown as text next to the bars, as supplementary information, not as the only error message.
+- Strength meter labels (`weak`/`fair`/`good`/`strong`) are shown as text below the bars, as supplementary information, not as the only error message.
 - Banners have `accessibilityRole="alert"`. **Not built yet:** VoiceOver and TalkBack do not announce them when they appear.

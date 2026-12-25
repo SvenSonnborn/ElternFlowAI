@@ -11,12 +11,12 @@ One screen at `/parent/[id]`, opened from a parent row on the Familie tab. A par
 
 ## Fields
 
-| Field    | Own profile | Partner    | Notes                                                                     |
-| -------- | ----------- | ---------- | ------------------------------------------------------------------------- |
-| Name     | required    | read-only  | Single line. Cleared: "Bitte gib einen Namen ein."                        |
-| Initials | optional    | read-only  | _Kürzel_, up to 3 characters, upper-cased. Empty = derived from the name  |
-| Colour   | 6 swatches  | not shown  | Same swatches as the [child profile](./child-profile.md)                  |
-| Email    | read-only   | not shown  | The sign-in address, with a hint that it cannot be changed here           |
+| Field    | Own profile | Partner   | Notes                                                                    |
+| -------- | ----------- | --------- | ------------------------------------------------------------------------ |
+| Name     | required    | read-only | Single line. Cleared: "Bitte gib einen Namen ein."                       |
+| Initials | optional    | read-only | _Kürzel_, up to 3 characters, upper-cased. Empty = derived from the name |
+| Colour   | 6 swatches  | not shown | Same swatches as the [child profile](./child-profile.md)                 |
+| Email    | read-only   | not shown | The sign-in address, with a hint that it cannot be changed here          |
 
 ## Variants
 
@@ -48,4 +48,4 @@ There is no success toast: the updated list behind the screen is the confirmatio
 
 - Changing the email address (needs its own confirmation flow).
 - Allergies of a parent and lactose intolerance.
-- Account management such as deleting the account (belongs to the account screen behind the [settings](./settings-voice.md) profile card).
+- Account management such as deleting the account. Whether the profile card in the [settings](./settings-voice.md) leads here or to its own account screen is not decided.
