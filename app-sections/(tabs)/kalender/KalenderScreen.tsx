@@ -36,11 +36,10 @@ import {
 
 import { CalendarDay } from "./CalendarDay";
 
-const LEGEND: { slug: "arzt" | "schule" | "sport" | "ha" | "family" | "meal"; color: string }[] = [
+const LEGEND: { slug: "arzt" | "schule" | "sport" | "family" | "meal"; color: string }[] = [
   { slug: "arzt", color: palette.event.arzt },
   { slug: "schule", color: palette.event.schule },
   { slug: "sport", color: palette.event.sport },
-  { slug: "ha", color: palette.event.ha },
   { slug: "family", color: palette.event.family },
   { slug: "meal", color: palette.event.meal },
 ];

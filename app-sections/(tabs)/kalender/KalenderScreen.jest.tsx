@@ -49,3 +49,13 @@ describe("KalenderScreen Sprache", () => {
     expect(screen.getByText("Freitag, 30. Oktober")).toBeTruthy();
   });
 });
+
+describe("KalenderScreen Legende", () => {
+  it("zeigt Arzt, Schule, Sport, Familie und Essen, aber keine Aufgaben", async () => {
+    await renderScreen(<KalenderScreen />);
+    for (const label of ["Arzt", "Schule", "Sport", "Familie", "Essen"]) {
+      expect(screen.getByText(label)).toBeTruthy();
+    }
+    expect(screen.queryByText("HA")).toBeNull();
+  });
+});

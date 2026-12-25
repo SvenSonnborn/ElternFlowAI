@@ -279,7 +279,6 @@ and the `hw.*` form labels.
 | `cal.legend.arzt`   | Arzt               | Doctor             |
 | `cal.legend.schule` | Schule             | School             |
 | `cal.legend.sport`  | Sport              | Sport              |
-| `cal.legend.ha`     | HA                 | Tasks              |
 | `cal.legend.family` | Familie | Family |
 | `cal.legend.meal` | Essen | Meal |
 | `cal.sub` | Familien-Kalender | Family calendar |
