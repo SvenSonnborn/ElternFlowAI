@@ -16,9 +16,7 @@ import { Icon } from "./Icon";
  * pro anzeigendem Screen, siehe `degradedDelayMs`).
  *
  * Bewusst nicht interaktiv und bewusst kein Overlay: Es gibt nichts, was der
- * Nutzer tun könnte — der Realtime-Client verbindet von selbst neu, und
- * `patterns/calendar.md` kennt für diesen Zustand kein Muster. Die Zeile
- * benutzt deshalb ausschließlich vorhandene Primitives.
+ * Nutzer tun könnte — der Realtime-Client verbindet von selbst neu.
  */
 export function SyncNotice() {
   const { t } = useTranslation();

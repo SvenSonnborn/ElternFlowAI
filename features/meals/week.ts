@@ -110,7 +110,7 @@ export function groupByDay(
 
 /**
  * Der Slot, den der Nutzer gerade meint. Regel aus `patterns/meals.md`
- * ("Behaviour rules"): vor 11 Frühstück, 11–15 Mittag, sonst Abendessen.
+ * ("Meal tabs"): vor 11 Frühstück, 11–15 Mittag, sonst Abendessen.
  * `snack` wird nie automatisch gewählt — der Rückgabetyp schließt ihn deshalb
  * aus, statt Aufrufer einen unerreichbaren Zweig schreiben zu lassen.
  */

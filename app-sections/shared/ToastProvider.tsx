@@ -13,12 +13,9 @@ const spec = DS.components.toast;
  * Der Wirt, der die Toasts zeichnet — einmal im Root-Layout montiert, über
  * dem Navigator.
  *
- * Warum hier und nicht pro Screen, wie [patterns/toast.md] den `ToastStack`
- * beschreibt: ein Toast überlebt den Screenwechsel, der ihn ausgelöst hat
+ * Warum hier und nicht pro Screen: ein Toast überlebt den Screenwechsel, der ihn ausgelöst hat
  * („gespeichert" erscheint, während der Nutzer schon zurücknavigiert). Ein
- * Stapel pro Screen ginge mit dem Screen verloren. Die Geometrie aus dem
- * Pattern bleibt dieselbe, sie misst nur gegen das Fenster statt gegen den
- * Screen.
+ * Stapel pro Screen ginge mit dem Screen verloren.
  *
  * Der Provider **verteilt nichts** — der Store liegt auf Modulebene, und
  * `useToast()` kommt ohne Context aus. Er ist reine Darstellung; ihn zu

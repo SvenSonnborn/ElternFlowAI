@@ -37,7 +37,7 @@ function hash(value: string): number {
  * ein `check`-Fund und `unverified` sind keine Entwarnung (ADR-014), und ein Vorschlag
  * ist genau das — wer wegen eines Treffers ausweicht, darf nicht auf einem
  * ungeprüften Rezept landen. Damit bleibt die Regel aus `patterns/meals.md`
- * („Never propose a meal containing an active allergy") an ihrer einen Stelle.
+ * („The app never suggests a recipe with a warning by itself“) an ihrer einen Stelle.
  *
  * Strukturell getypt wie `JudgeableRecipe`, damit Tests und eine spätere
  * Edge-Function ohne vollständige `RecipeRow` auskommen.

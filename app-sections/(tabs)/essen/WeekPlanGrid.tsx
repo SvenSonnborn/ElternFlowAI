@@ -30,14 +30,11 @@ import {
 } from "@/features/meals";
 
 /**
- * Die drei ersten in der Reihenfolge aus `patterns/meals.md` V1 (Abendessen ·
- * Mittag · Frühstück), `snack` hinten angehängt.
+ * Reihenfolge aus `patterns/meals.md` V1.
  *
- * **Bewusste Abweichung vom Pattern**, das nur die ersten drei führt: das
- * `meal_slot_enum` kennt vier Slots und `groupByDay` legt jeden in jeden Tag —
- * ohne vierten Tab bliebe ein `snack`-Eintrag unsichtbar statt ungeplant. Die
- * Abweichung ist abgestimmt und in ADR-017 protokolliert; `patterns/meals.md`
- * gehört dem Designer und wurde deshalb nicht mitgeändert (docs/TODO.md).
+ * `snack` braucht einen eigenen Tab: Das `meal_slot_enum` kennt vier Slots und
+ * `groupByDay` legt jeden in jeden Tag — ohne vierten Tab bliebe ein
+ * `snack`-Eintrag unsichtbar statt ungeplant (ADR-017).
  */
 const SLOT_TABS: readonly MealSlot[] = ["dinner", "lunch", "breakfast", "snack"];
 
