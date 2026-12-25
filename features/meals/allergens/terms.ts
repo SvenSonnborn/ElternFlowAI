@@ -1577,19 +1577,25 @@ export const FOLDED_SPECS: readonly FoldedSpec[] = ALLERGEN_SPECS.map((spec) => 
 // `!`: ALLERGEN_SPECS führt jeden AllergenKey; der Vollständigkeitstest hält das.
 export const FOLDED_MILK_SPEC: FoldedSpec = FOLDED_SPECS.find((spec) => spec.key === "milk")!;
 
+// Eigene Begriffe nur hier: In der Milch-Liste räumte „ohne Milchzucker" sonst das Eiweiß mit ab.
+const MILK_SUGAR: readonly Term[] = [ts("milchzucker"), ts("milk sugar")];
+
 /**
- * Dieselben Milchprodukte, aber nur `laktose`/`lactose` sind Selbstbezeichnungen:
- * hier räumt „laktosefrei" ab, was es für die Milch-Allergie nicht darf (ADR-077).
- * `milch` und `milk` verlieren die Markierung, weil ihr unverneintes Vorkommen in
- * „laktosefreie Milch" das Abräumen sonst sperrte. Abgeleitet statt eigens
- * gepflegt, damit ein neues Milchprodukt beide Regeln erreicht.
+ * Dieselben Milchprodukte, aber nur `laktose`/`lactose` und der Milchzucker sind
+ * Selbstbezeichnungen: hier räumt „laktosefrei" ab, was es für die Milch-Allergie
+ * nicht darf (ADR-077). `milch` und `milk` verlieren die Markierung, weil ihr
+ * unverneintes Vorkommen in „laktosefreie Milch" das Abräumen sonst sperrte.
+ * Abgeleitet statt eigens gepflegt, damit ein neues Milchprodukt beide Regeln erreicht.
  */
 export const FOLDED_LACTOSE_SPEC: FoldedSpec = {
   ...FOLDED_MILK_SPEC,
-  terms: FOLDED_MILK_SPEC.terms.map((term) => ({
-    ...term,
-    self: term.text === "laktose" || term.text === "lactose",
-  })),
+  terms: [
+    ...FOLDED_MILK_SPEC.terms.map((term) => ({
+      ...term,
+      self: term.text === "laktose" || term.text === "lactose",
+    })),
+    ...MILK_SUGAR.map(foldTerm),
+  ],
 };
 
 /**
