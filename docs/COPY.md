@@ -47,8 +47,8 @@ Conventions
 
 ## Sync (cross-screen)
 
-Shown on Calendar and Dashboard when the realtime channel has been down for more
-than 10 seconds. Not interactive — it states a fact, it does not ask for an action.
+Shown on Dashboard, Calendar, Meals and Tasks when the realtime channel has been
+down for more than 10 seconds. Not interactive — it states a fact, it does not ask for an action.
 
 | Key                  | DE                                                      | EN                                        |
 | -------------------- | ------------------------------------------------------- | ------------------------------------------ |

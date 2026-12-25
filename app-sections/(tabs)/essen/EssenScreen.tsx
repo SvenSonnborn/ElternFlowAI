@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Pressable, RefreshControl, View } from "react-native";
 
-import { Icon, TopBar } from "@/app-sections/shared";
+import { Icon, SyncNotice, TopBar } from "@/app-sections/shared";
 import { palette } from "@/design-system";
 import { useTheme } from "@/design-system/ThemeProvider";
 import { Button, Card, Screen, Text } from "@/design-system/ui";
@@ -70,6 +70,7 @@ export function EssenScreen() {
           range: formatWeekRange(weekStart, lang),
         })}
       />
+      <SyncNotice />
       <WeekNav weekStart={weekStart} isCurrentWeek={isCurrentWeek} onChange={changeWeek} />
 
       {/* Noch ohne Funktion: `disabled` sagt „nicht verfügbar" an und nimmt den Knopf aus der Tab-Reihenfolge. */}

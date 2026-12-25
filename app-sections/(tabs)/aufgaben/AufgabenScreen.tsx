@@ -5,7 +5,7 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, RefreshControl, View } from "react-native";
 
-import { FilterChipRow, TopBar, type FilterChipOption } from "@/app-sections/shared";
+import { FilterChipRow, SyncNotice, TopBar, type FilterChipOption } from "@/app-sections/shared";
 import { useTheme } from "@/design-system/ThemeProvider";
 import { Button, Card, Screen, Text } from "@/design-system/ui";
 import { useCurrentParent, useFamilyChildren } from "@/features/auth";
@@ -158,6 +158,7 @@ export function AufgabenScreen() {
           done: stats.doneToday,
         })}
       />
+      <SyncNotice />
 
       {isLoading ? (
         <View className="mt-10 items-center">
