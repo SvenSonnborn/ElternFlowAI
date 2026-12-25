@@ -18,6 +18,9 @@ const HINT = [
   "Fetakäse",
   "Parmesan",
   "Laktose",
+  "Milchzucker",
+  // Ohne Pulver ist nicht ohne Laktose: Der Käse bringt sie mit.
+  "Käse ohne Milchpulver",
   "whole milk",
   "laktosearme Milch",
   "glutenfreier Käse",
@@ -39,6 +42,10 @@ const NO_HINT = [
   "Milch, laktosefrei",
   "Sahne (laktosefrei)",
   "Käse ohne Laktose",
+  "Käse ohne Milchzucker",
+  "Käse frei von Milchzucker",
+  "milchzuckerfreier Käse",
+  "cheese without milk sugar",
   "gluten- und laktosefreier Käse",
   "Milch frei von Laktose",
   "lactose-free milk",
@@ -61,6 +68,13 @@ describe("scanLactose", () => {
     expect(scanLactose("laktosefreie Milch")).toBe(false);
     expect(scanText("laktosefreie Milch")).toContain("milk");
   });
+});
+
+describe("ohne Milchzucker bleibt für die Milch-Allergie ein Treffer", () => {
+  test.each(["Käse ohne Milchzucker", "milchzuckerfreier Käse", "cheese without milk sugar"])(
+    "%s",
+    (text) => expect(scanText(text)).toContain("milk"),
+  );
 });
 
 describe("lactoseHint", () => {
