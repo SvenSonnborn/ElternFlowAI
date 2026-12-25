@@ -8,7 +8,7 @@ Recover account access without admin contact. Two screens; a code from the email
 
 ## Why a code, not a link
 
-A reset link would expire a few minutes after it was requested. A typed code lasts as long as the mail itself and also works when the mail is read on another device. And a link that carries a token would sign in any device that opens it, so someone could send a parent a link to a foreign account.
+A reset link would expire a few minutes after it was requested, and that limit cannot be changed. A typed code stays valid for an hour, as the mail says, and also works when the mail is read on another device. And a link that carries a token would sign in any device that opens it, so someone could send a parent a link to a foreign account.
 
 ## Anatomy — Screen 1: Reset Password
 
