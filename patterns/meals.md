@@ -1,24 +1,42 @@
 # Pattern · Essensplanung (Meals)
 
-The differentiator. The AI's job is to suggest _the right thing_ for _this family_ _right now_, and to show its work.
+Implemented by `app-sections/(tabs)/essen/EssenScreen.tsx`.
+
+The differentiator. The AI's job is to suggest _the right thing_ for _this family_ _right now_, and to show its work. The AI part is **Not built yet** (AI planner): today the family plans the week by hand and the app watches the allergies.
 
 ## Goal
 
-- Always answer "Was essen wir?" with **one defendable pick**.
-- Make the reasoning visible (`Ben liebt Nudeln · keine Allergien · 20 Min.`).
-- One-tap actions: _Rezept öffnen_ and _Zur Einkaufsliste_.
+- Always answer "Was essen wir?" with **one defendable pick**. Today the answer is what the family planned.
+- Make the reasoning visible (`Ben liebt Nudeln · keine Allergien · 20 Min.`). **Not built yet** (AI planner).
+- One-tap actions: _Rezept öffnen_ and _Zur Einkaufsliste_. The second is **Not built yet** (shopping list).
 
 ## Variants
 
-### V1 · Weekly grid (default Essen tab)
+### V1 · Weekly grid (the built Essen tab)
 
-- AI plan card at top: solid mint banner ("KI plant die Woche").
-- Tabs: Abendessen · Mittag · Frühstück.
-- 7 day rows (Mo–So): date · emoji · meal name · time · `more` kebab.
-- Today's row gets `mint-tinted` background.
-- Shopping list shortcut at the bottom — gradient peach card.
+Top to bottom:
 
-### V2 · Today hero
+1. **Top bar** — "Essensplanung", week number and date range, settings gear.
+2. **Keine Verbindung** — warning card while the live connection has been down for more than ten seconds.
+3. **Week arrows** — previous and next week, without limit; a "Diese Woche" pill jumps back from other weeks.
+4. **AI plan card** — mint banner "KI plant die Woche". Disabled, **Not built yet** (AI planner).
+5. **Meal tabs** — Abendessen · Mittag · Frühstück · Snack. The tab for the time of day is preselected: before 11 Frühstück, 11–15 Mittag, else Abendessen. Snack is never preselected.
+6. **7 day rows** (Mo–So).
+7. **Shopping list card** — gradient peach. Disabled, **Not built yet** (shopping list); the ingredient count on it is a fixed placeholder.
+8. **Recipe browser** — "Rezepte durchsuchen" with a search field that finds German and English names. Rows show title, duration and allergen badge; recipes with a warning are dimmed but can still be opened.
+
+**Day row:** weekday and date · emoji · meal name · duration (and "heute") · allergen badge. Today's row is tinted mint. Tapping a planned row opens the recipe. "⋯" opens a menu in the row:
+
+- "Anderes Rezept wählen" — opens the recipe picker for this day and meal.
+- "Löschen" — removes the entry, with undo.
+
+An empty row reads "Noch nichts geplant" with a "+" that opens the picker.
+
+**States:** spinner while the week loads, error card with retry if it fails.
+
+### V2 · Today hero — idea, **not built yet**
+
+The dashboard's meal hero covers part of this ([dashboard.md](dashboard.md)).
 
 - Hero image (or gradient placeholder) at top.
 - AI badge pill, meal name, meta row (time · spice · price).
@@ -28,7 +46,7 @@ The differentiator. The AI's job is to suggest _the right thing_ for _this famil
 - Week strip horizontally scrollable.
 - Shopping summary at the bottom.
 
-### V3 · Conversational coach
+### V3 · Conversational coach — idea, **not built yet**
 
 - Constraint chips at top (visible filters: allergies + time + budget).
 - Chat thread with the AI (left bubbles = AI, right = user).
@@ -36,18 +54,53 @@ The differentiator. The AI's job is to suggest _the right thing_ for _this famil
 - Quick reply chips ("Veggie bitte", "Was Süßes", "Reste verwerten", "Anderes Kind?").
 - Sticky composer at the bottom with mic + text.
 
-## Recipe modal
+## Adding a meal to the plan
 
-Opened from any "Rezept öffnen" button. Bottom sheet, 86% height.
+Every way in (empty row, "Anderes Rezept wählen", recipe screen, the dashboard's "Essen planen") behaves the same:
 
-Sections (tabs inside the modal): **Zutaten** · **Zubereitung** · **Nährwerte**.
+- If the recipe has an allergen warning for someone in the family, a dialog "Allergie-Hinweis" names it and asks "Trotzdem hinzufügen". It also asks when the family's allergies could not be checked.
+- If the slot is already taken, the app asks before replacing (not when the user chose "Anderes Rezept wählen").
+- Errors appear as a line inside the sheet.
 
-Sticky bottom row: secondary `Einkauf` + primary `Kochen starten`.
+The dashboard's "Stattdessen kochen" swaps directly, because the alternative is already checked.
 
-- Show an orange-tinted "Hinweis" card whenever the recipe was adjusted for an allergy.
-- Header image area is 180 px. Real photo when available, gradient + emoji placeholder otherwise.
+The picker is a sheet titled with meal and day. From a recipe, "Zum Essensplan hinzufügen" opens an "Einplanen" sheet with date and meal (all four), and a toast confirms.
 
-## AI suggestion contract
+## Recipe screen
+
+Opened from a planned row, the recipe browser or "Rezept öffnen". Shown as a modal.
+
+- Header image: real photo when available, gradient + emoji placeholder otherwise.
+- Diet tags, title, description, duration · servings · difficulty.
+- Allergy notices above the tabs: one card per warning level, plus one if the allergens are unknown.
+- Tabs: **Zutaten** · **Zubereitung** · **Nährwerte**. Nutrition values are **Not built yet** (the recipes carry none); the tab says so.
+- "Zum Essensplan hinzufügen" above the footer.
+- Sticky bottom row: secondary `Einkauf` + primary `Kochen starten`. Both **Not built yet** (shopping list, cooking mode): `Einkauf` only closes the screen, `Kochen starten` does nothing.
+
+The app does not adjust recipes for allergies; it warns.
+
+## Allergen warnings
+
+Recipes are checked against the allergies of all children and parents (the 14 EU allergens). Each allergen found gets one level, strongest first:
+
+| Level           | Meaning                                 |
+| --------------- | --------------------------------------- |
+| Enthalten       | the recipe declares it                  |
+| Möglicherweise  | found in an ingredient or the dish name |
+| Spuren möglich  | the recipe mentions traces              |
+| Rezeptur prüfen | only a hint, worth a look at the label  |
+
+- "Spuren möglich" and stronger count as a warning: the recipe is dimmed in the browser, planning asks first, and the dashboard may offer an alternative. "Rezeptur prüfen" alone does none of this.
+- "Allergene unbekannt" shows when a recipe was never checked or the family's allergies are not known. A safe recipe shows no badge.
+- Meals already in the plan are never dimmed, only badged.
+
+## Behaviour rules
+
+- The app never suggests a recipe with a warning by itself (the dashboard alternative is checked). The user may still plan one after confirming.
+- Bias toward week variety — don't suggest the same meal within 5 days. **Not built yet** (AI planner).
+- Use the fridge inventory (manual entry / receipt scan) — preferential ranking, not hard filter. **Not built yet** (AI planner).
+
+## AI suggestion contract — **not built yet** (AI planner)
 
 ```ts
 type MealPick = {
@@ -63,16 +116,9 @@ type MealPick = {
 };
 ```
 
-The `reason` string is what shows on the Dashboard hero. The `reasonItems` array is what V2 renders.
+The `reason` string is meant to show on the Dashboard hero. The `reasonItems` array is what V2 renders.
 
-## Behaviour rules
-
-- Never propose a meal containing an active allergy for any family member. If forced (user explicitly searched), show a danger banner.
-- Bias toward week variety — don't suggest the same meal within 5 days.
-- Use the fridge inventory (manual entry / receipt scan future) — preferential ranking, not hard filter.
-- Time-of-day defaults: if opened before 11 — Frühstück; 11–15 — Mittag; else Abendessen.
-
-## Shopping list integration
+## Shopping list integration — **not built yet**
 
 - "Zur Einkaufsliste" appends ingredients to today's list, deduped against pantry.
 - A toast confirms: `"{n} Zutaten hinzugefügt"`.
