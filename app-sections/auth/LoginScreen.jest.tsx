@@ -106,6 +106,17 @@ describe("LoginScreen: Bestätigungs-Hinweis", () => {
     expect(screen.queryByText(HINWEIS)).toBeNull();
   });
 
+  it("nach einem gescheiterten Versuch bleibt der Hinweis weg, auch beim erneuten", async () => {
+    useSessionStore.setState({ emailConfirmed: true });
+    mockSignIn.mutateAsync.mockRejectedValueOnce(new Error("bad"));
+    await renderScreen(<LoginScreen />);
+    await fireEvent.changeText(screen.getByTestId("login-email"), "a@test.local");
+    await fireEvent.changeText(screen.getByTestId("login-password"), "geheim123");
+    // `error` bleibt im Mock null, wie bei TanStack während des nächsten Versuchs.
+    await fireEvent.press(screen.getByRole("button", { name: i18n.t("auth.signIn") }));
+    expect(screen.queryByText(HINWEIS)).toBeNull();
+  });
+
   it("ohne Merker: nichts", async () => {
     await renderScreen(<LoginScreen />);
     expect(screen.queryByText(HINWEIS)).toBeNull();
