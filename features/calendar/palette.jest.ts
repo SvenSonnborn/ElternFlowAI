@@ -8,7 +8,7 @@ describe("typeLabelsForSlug nach i18n.init()", () => {
   });
 
   test("löst einen Alias-Slug über den Alias auf", () => {
-    expect(typeLabelsForSlug("hausaufgaben")).toEqual({ de: "HA", en: "Tasks" });
+    expect(typeLabelsForSlug("training")).toEqual({ de: "Sport", en: "Sport" });
   });
 
   test("fällt bei unbekanntem Slug auf den Slug zurück", () => {
