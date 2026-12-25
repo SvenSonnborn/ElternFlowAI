@@ -48,4 +48,15 @@ describe("applyAuthEvent", () => {
     apply("PASSWORD_RECOVERY");
     expect(apply("SIGNED_IN", { user: { id: "u2" }, access_token: "y" } as never)).toBe(false);
   });
+
+  test("der Bestätigungs-Merker übersteht den Start ohne Sitzung und endet mit einer Sitzung", () => {
+    const merker = (event: AuthChangeEvent, next: typeof session) => {
+      useSessionStore.getState().applyAuthEvent(event, next);
+      return useSessionStore.getState().emailConfirmed;
+    };
+    useSessionStore.setState({ emailConfirmed: true });
+    expect(merker("INITIAL_SESSION", null)).toBe(true);
+    expect(merker("SIGNED_IN", session)).toBe(false);
+    expect(merker("SIGNED_OUT", null)).toBe(false);
+  });
 });

@@ -1,5 +1,6 @@
 import { fireEvent, screen } from "@testing-library/react-native";
 
+import { useSessionStore } from "@/features/auth";
 import i18n from "@/features/i18n";
 import { refocus } from "@/testing/focusEffect";
 import { renderScreen } from "@/testing/renderScreen";
@@ -7,7 +8,7 @@ import { tapTwice } from "@/testing/tapTwice";
 
 import { LoginScreen } from "./LoginScreen";
 
-const mockSignIn = { mutateAsync: jest.fn(), isPending: false, error: null };
+const mockSignIn = { mutateAsync: jest.fn(), isPending: false, error: null as Error | null };
 
 jest.mock("@/features/auth", () => ({
   ...jest.requireActual<typeof import("@/features/auth")>("@/features/auth"),
@@ -79,5 +80,34 @@ describe("LoginScreen: Sperre", () => {
     await refocus();
     await fireEvent.press(button);
     expect(mockSignIn.mutateAsync).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("LoginScreen: Bestätigungs-Hinweis", () => {
+  const HINWEIS = "Deine E-Mail ist bestätigt. Melde dich jetzt an.";
+
+  // Zurücksetzen vor jedem Test: Im `afterEach` wäre der Screen noch gemountet und React warnte.
+  beforeEach(() => {
+    mockSignIn.error = null;
+    useSessionStore.setState({ emailConfirmed: false });
+  });
+
+  it("Merker gesetzt: Hinweis", async () => {
+    useSessionStore.setState({ emailConfirmed: true });
+    await renderScreen(<LoginScreen />);
+    expect(screen.getByText(HINWEIS)).toBeOnTheScreen();
+  });
+
+  it("Merker und Anmeldefehler: nur die Fehlerbox", async () => {
+    useSessionStore.setState({ emailConfirmed: true });
+    mockSignIn.error = new Error("Invalid login credentials");
+    await renderScreen(<LoginScreen />);
+    expect(screen.getByText(i18n.t("auth.error.title"))).toBeOnTheScreen();
+    expect(screen.queryByText(HINWEIS)).toBeNull();
+  });
+
+  it("ohne Merker: nichts", async () => {
+    await renderScreen(<LoginScreen />);
+    expect(screen.queryByText(HINWEIS)).toBeNull();
   });
 });

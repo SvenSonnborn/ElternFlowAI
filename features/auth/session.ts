@@ -18,6 +18,12 @@ interface SessionState extends SessionStoreSnapshot {
    * Neustart ist sie eine gewöhnliche Sitzung.
    */
   recovery: boolean;
+  /**
+   * Bestätigt, aber nicht angemeldet: Der Login sagt es. Ein Merker statt eines
+   * Route-Parameters, weil beim Kaltstart auch `AuthGate` auf den Login umleitet
+   * und ein Parameter dabei verlorenginge, käme es nach dem Handler dran.
+   */
+  emailConfirmed: boolean;
   setSession: (s: Session | null) => void;
   /** Setzt Sitzung und `recovery` in einem Schritt, sonst leitete `AuthGate` dazwischen falsch um. */
   applyAuthEvent: (event: AuthChangeEvent, s: Session | null) => void;
@@ -28,10 +34,12 @@ export const useSessionStore = create<SessionState>((set) => ({
   session: null,
   initialized: false,
   recovery: false,
+  emailConfirmed: false,
   setSession: (s) => set({ session: s }),
   applyAuthEvent: (event, session) =>
     set((state) => ({
       session,
+      emailConfirmed: !session && state.emailConfirmed,
       recovery:
         event === "PASSWORD_RECOVERY" ||
         // Am Konto festgemacht, nicht an `SIGNED_IN`: Das meldet auth-js auf Web
