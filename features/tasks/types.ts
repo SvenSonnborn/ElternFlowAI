@@ -15,16 +15,6 @@ export type TaskWithType = TaskRow & {
 };
 
 /**
- * One child's tasks. `childId: null` collects the tasks that hang on no child
- * at all — parent errands and chores.
- */
-export interface TaskGroup {
-  childId: string | null;
-  tasks: TaskWithType[];
-  openCount: number;
-}
-
-/**
  * Die Sektionen des Aufgaben-Screens. `overdue` und `doneRecent` sind mit der
  * Filter-Iteration dazugekommen: Überfälliges lag vorher unsichtbar in `today`,
  * und älter als heute Erledigtes lag ungenutzt im 7-Tage-Cache.
