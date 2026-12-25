@@ -31,7 +31,7 @@ Shows the week plan's entry for the current meal: breakfast, lunch or dinner by 
 - Slot, title, duration, allergen badge, image or placeholder, "Rezept öffnen".
 - "Stattdessen kochen" appears only when the planned recipe has an allergen warning (contains, may contain or traces) and a safe alternative exists. The alternative is picked by rule, not by AI, and stays the same for that day and meal. Tapping it replaces the plan entry; a toast offers "Rückgängig". We warn and offer a way out instead of hiding what the family planned.
 - Nothing planned: "Noch nichts geplant" with "Essen planen", which opens the recipe picker for today and this meal.
-- While loading, or if loading fails, the section renders no card (open item).
+- While loading, or if loading or reloading fails, the section renders no card (open item).
 - In dark mode the "Rezept öffnen" button is currently white on white (open item).
 
 ### Morgen vorbereiten

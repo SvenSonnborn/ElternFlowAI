@@ -2681,7 +2681,7 @@ Accepted. Setzt `feat/copy-deck` um. Spec: [2026-12-25-copy-deck-design.md](./su
 
 ### Status
 
-Accepted. Setzt `docs/pattern-docs` um. Spec: [2026-12-25-pattern-docs-design.md](./superpowers/specs/2026-12-25-pattern-docs-design.md). Löst Decision 8 von [ADR-023](#adr-023--onboarding-resume-ist-eine-karte-auf-dem-dashboard-kein-redirect-2026-08-28) ab.
+Accepted. Setzt `docs/pattern-docs` um. Spec: [2026-12-25-pattern-docs-design.md](./superpowers/specs/2026-12-25-pattern-docs-design.md). Löst ab: Decision 8 von [ADR-023](#adr-023--onboarding-resume-ist-eine-karte-auf-dem-dashboard-kein-redirect-2026-08-28), aus [ADR-011](#adr-011--aufgaben-filter-client-seitig-überfällig-als-eigene-sektion-2026-08-12) die Beschriftung der Kachel in Decision 3 und die Consequence zu `useTasksByChild`, und Decision 2 von [ADR-017](#adr-017--vierter-slot-tab-im-essen-tab-bewusste-abweichung-von-patternsmealsmd-v1-2026-08-25).
 
 ### Context
 
@@ -2692,7 +2692,7 @@ Screens entstehen aus `patterns/<screen>.md`. Die Docs waren gesperrt, während 
 1. **Die Docs beschreiben den gebauten Stand, Geplantes trägt „Not built yet“.** Wo eine Entscheidung etwas Geplantes ersetzt hat, steht nur noch die Entscheidung.
 2. **Sven hat `patterns/*.md` für diesen einen Durchgang freigegeben.** Danach gilt die Sperre wieder; jeder weitere Schritt braucht eine eigene Freigabe.
 3. **Der Willkommens-Screen ist gelöscht.** Die Karte zum Fertigeinrichten deckt den Fall ab, `dashboard-empty.md` beschreibt jetzt sie. Der Dateiname bleibt, weil `docs/HANDOFF.md` ihn nennt.
-4. **Aufgaben gibt es nur nach Fälligkeit.** Der Kind-Filter ersetzt die Ansicht pro Kind; die ungenutzte Gruppierung ist gelöscht.
+4. **Aufgaben gibt es nur nach Fälligkeit.** Der Kind-Filter ersetzt die Ansicht pro Kind; die ungenutzte Gruppierung ist gelöscht. `docs/HANDOFF.md` nennt die Ansicht noch; es gilt dieser ADR.
 5. **Die erste Stat-Kachel heißt „Fällig“ (EN „Due“).** Sie zählt Überfälliges mit, die Liste darunter trennt beides.
 6. **Die Kalender-Legende führt kein „HA“.** Aufgaben erscheinen nicht im Kalender.
 7. **Essen-Tab, Rezept und die 14 Allergie-Chips bleiben wie gebaut:** vier Tabs, Zeilen-Menü, Wochen-Pfeile, eine ungruppierte Chip-Reihe.
