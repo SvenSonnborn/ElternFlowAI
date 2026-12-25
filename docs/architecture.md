@@ -121,7 +121,8 @@ bar.
   und lässt die App bei laufender App, wo sie ist. Den Einladungstoken merkt `initDeepLinkHandler`, wohin er führt,
   entscheidet `InviteLinkHost`: ohne Sitzung in die Registrierung, mit Familie in einen Dialog
   „Mit anderem Konto fortfahren", ohne Familie über `decideRoute` zum Beitritt (ADR-053). Den PKCE-Code aus
-  dem Bestätigungs-Link löst derselbe Handler ein. Den Reset-Code tippt man in „Passwort
+  dem Bestätigungs-Link löst derselbe Handler ein; gelingt das nicht, sagt der Login, dass die E-Mail
+  bestätigt ist (`emailConfirmed`, ADR-081). Den Reset-Code tippt man in „Passwort
   zurücksetzen“ ein; die Sitzung daraus hält `decideRoute` auf „Neues Passwort“ (ADR-076).
 
 ## State management

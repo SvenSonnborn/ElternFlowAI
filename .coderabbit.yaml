@@ -93,8 +93,7 @@ reviews:
     - path: "app-sections/**/*.tsx"
       instructions: >-
         (1) Alle nutzersichtbaren Strings MÜSSEN über i18n laufen (t("...")) mit
-        Keys aus docs/COPY.md (nav.*, dash.*, voice.*, auth.*, onb.*, cal.*,
-        meals.*, hw.*, child.*, set.*). Flagge hartcodierte deutsche/englische
+        Keys aus docs/COPY.md. Flagge hartcodierte deutsche/englische
         UI-Strings in JSX. (2) Touch-Targets ≥ 44×44 (Mic-FAB 60, Voice-Overlay-
         Mic 84) — zu kleine interaktive Flächen melden. Die 44 müssen als Zahl
         (Token touchTarget.min) aus der Box des Pressable kommen. Nicht aus

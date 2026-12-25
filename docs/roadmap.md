@@ -128,6 +128,9 @@ eigener Screen?
 **Vorher nötig:** Zielscreens für Datenschutz, Verknüpfte Apps und Hilfe & Support. Den Inhalt der
 Datenschutz-Seite liefert kein Designer.
 
+- [Auth / Onboarding](./TODO.md#auth--onboarding)
+  - Ein abgelaufener Bestätigungs-Link bleibt stumm
+  - Schritt 2 warnt nach einem Neustart nicht mehr vor dem Gründen
 - [Familie](./TODO.md#familie--child-profile-live-daten-v1)
   - Das Kürzel der Eltern passt nicht in jeden Avatar
   - Zwei Zähltexte kennen keine Einzahl
@@ -219,6 +222,7 @@ der Schritt darauf.
 
 - [Auth / Onboarding](./TODO.md#auth--onboarding)
   - `AuthGate` folgt nicht Expos Auth-Muster
+  - Unbekannte einteilige Adressen zeigen Onboarding-Schritt 2 statt der 404-Seite
 
 ### 25. `rrule` ablösen
 

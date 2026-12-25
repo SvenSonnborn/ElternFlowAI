@@ -2656,14 +2656,14 @@ Accepted. Setzt `feat/copy-deck` um. Spec: [2026-12-25-copy-deck-design.md](./su
 
 ### Context
 
-`docs/COPY.md` sollte die Quelle aller Texte sein, war aber gesperrt. Jedes Feature schrieb seine Texte deshalb nur in die Kataloge und vermerkte die Lücke in `docs/TODO.md`; am Ende fehlte mehr als die Hälfte. Seit dem 2026-12-23 machen Sven und Claude das Design zusammen, die Sperre schützte also niemandes Arbeit mehr.
+`docs/COPY.md` sollte die Quelle aller Texte sein, war aber gesperrt. Die meisten Features schrieben ihre Texte deshalb nur in die Kataloge und vermerkten die Lücke in `docs/TODO.md`; am Ende fehlte mehr als die Hälfte. Seit dem 2026-12-23 machen Sven und Claude das Design zusammen, die Sperre schützte also niemandes Arbeit mehr.
 
 ### Decisions
 
 1. **`docs/COPY.md` ist dauerhaft frei, Deck und Kataloge ändern sich im selben Commit.** Sven hat das am 2026-12-25 entschieden. Tokens, `patterns/*.md` und die übrigen Handoff-Dateien bleiben gesperrt.
-2. **Der Abgleich ist ein Test, keine Erzeugung.** [catalogs.test.ts](../features/i18n/catalogs.test.ts) liest die Tabellen des Decks und meldet fehlende, unbekannte und abweichende Einträge. `sample.*` bleibt nach [ADR-020](#adr-020--sample-daten-lesen-ihre-copy-aus-sample-und-bekommen-translate-injiziert-statt-das-globale-t-zu-greifen-2026-08-25) draußen.
+2. **Der Abgleich ist ein Test, keine Erzeugung.** [catalogs.test.ts](../features/i18n/catalogs.test.ts) liest die Tabellen des Decks und meldet fehlende, unbekannte und abweichende Einträge sowie Tabellenzeilen, die er nicht lesen kann. `sample.*` bleibt nach [ADR-020](#adr-020--sample-daten-lesen-ihre-copy-aus-sample-und-bekommen-translate-injiziert-statt-das-globale-t-zu-greifen-2026-08-25) draußen.
 3. **Der Hinweis nach einem abgelaufenen Einladungslink rät vom Gründen ab, wenn es schon eine Familie gibt.** Schritt 2 schaltet dann auf „Familie gründen“ um, und ein Konto gehört zu genau einer Familie: Wer dort aus Versehen gründet, kann mit diesem Konto nicht mehr beitreten.
-4. **„E-Mail bestätigt“ hängt an einem Merker im Session-Store (`emailConfirmed`), nicht an einem Route-Parameter.** Beim Kaltstart leitet auch `AuthGate` auf den Login um; käme es nach dem Link-Handler, ginge ein Parameter verloren. Bestätigt ist die Adresse in jedem Fall, in dem der Link einen Code trägt, auch wenn das Gerät ihn nicht einlösen kann.
+4. **„E-Mail bestätigt“ hängt an einem Merker im Session-Store (`emailConfirmed`), nicht an einem Route-Parameter.** Beim Kaltstart leitet auch `AuthGate` auf den Login um; käme es nach dem Link-Handler, ginge ein Parameter verloren. Trägt ein Link von Supabase einen Code, ist die Adresse bestätigt, auch wenn das Gerät ihn nicht einlösen kann. Ist die Mail selbst abgelaufen, kommt kein Code, und der Hinweis erscheint nicht.
 5. **Essen und Aufgaben zeigen `<SyncNotice />` wie Kalender und Dashboard.** Beide laden live nach, also können beide veralten.
 
 ### Verworfen
@@ -2673,6 +2673,6 @@ Accepted. Setzt `feat/copy-deck` um. Spec: [2026-12-25-copy-deck-design.md](./su
 
 ### Consequences
 
-- **Jede Textänderung braucht drei Dateien.** Wer eine vergisst, sieht es in `bun test`.
+- **Jede Textänderung braucht drei Dateien.** Der Test meldet jeden Unterschied zwischen Deck und Katalogen, aber keine vergessene Übersetzung: Wer nur den deutschen Text in Deck und `de.json` ändert, lässt den englischen an beiden Stellen gleich veraltet.
 - **Das Deck enthält auch Texte ohne Aufrufer**, etwa für den Sprachassistenten. Sie beschreiben geplante Screens; der Test verlangt sie dann ebenso in den Katalogen.
-- **Der Bestätigungs-Hinweis überlebt keinen Neustart.** Er liegt nur im Speicher, und die Fehlermeldung beim Anmelden verdrängt ihn.
+- **Der Bestätigungs-Hinweis überlebt keinen Neustart.** Er liegt nur im Speicher, und ein gescheiterter Anmeldeversuch löscht ihn.
