@@ -23,7 +23,7 @@ Implemented by `app-sections/auth/RegisterScreen.tsx` (step 1) and `app-sections
 ```
 
 - Five step dashes; those up to the current step are mint, the rest `line-strong`.
-- The back arrow goes to the previous screen; the user can step back without losing entered data.
+- The back arrow goes to the previous screen; the user can step back without losing entered data, because the previous step still shows it. Input on the current step is only kept once _Weiter_ has saved it: going back from a half-filled step 4 discards it.
 - "Überspringen" exists on steps 3 and 4 only and goes to the next step.
 - Errors show as a red banner between the sub-copy and the step content.
 
