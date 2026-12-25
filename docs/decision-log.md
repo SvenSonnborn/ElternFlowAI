@@ -2618,3 +2618,32 @@ Begriffe und Einstufung stammen aus der Regelsammlung (Version 0.2.0), die schon
 - **Ab „Spuren möglich“ fehlt der Zusatz „Allergene unbekannt“.** Ein ungeprüftes Rezept mit „möglicherweise Milch“ sagt nicht, dass die übrigen Allergien der Familie ungeprüft sind. Es warnt aber schon selbst.
 - **Neue Milch-Begriffe wie Laktalbumin erreichen auch den Laktose-Hinweis** ([ADR-077](#adr-077--laktose-hinweis-eigenes-urteil-neben-der-allergie-abgeleitet-aus-der-milch-liste-2026-12-23)).
 - **Eine zweite Quelle mit eigener Legende, etwa ein Kita-Speiseplan, kann dieselben Stufen vergeben**, ohne dass Anzeige und Reaktionen sich ändern.
+
+## ADR-080 — „ohne“ verneint nur, was es nennt (2026-12-25)
+
+### Status
+
+Accepted. Setzt `fix/allergen-ohne-wortteile` um. Spec: [2026-12-25-allergen-ohne-wortteile-design.md](./superpowers/specs/2026-12-25-allergen-ohne-wortteile-design.md). Schränkt für „ohne“ und „without“ Decision 1 von [ADR-061](#adr-061--allergen-urteil-selbstbezeichnungen-und-teilstücke-allergens_classified_at-statt-none-2026-11-26) ein und schließt die Lücke „Käse ohne Milchzucker“ aus den Consequences von [ADR-078](#adr-078--allergen-wortlisten-aus-wikidata-frei-von--verneint-nach-vorn-2026-12-23).
+
+### Context
+
+Ein verneinter Selbstbegriff räumt sein Allergen im ganzen Teilstück ab. Nach „ohne“ galt das auch, wenn er nur der Anfang eines längeren Worts war: „Käse ohne Milchzucker“ meldete keine Milch, „Lachs ohne Fischgräten“ keinen Fisch, „Tofu ohne Sojasauce“ kein Soja.
+
+### Decisions
+
+1. **„ohne X“ räumt nur ab, wenn X das ganze Allergen meint.** Das Genannte selbst bleibt immer verneint, andere Funde daneben zählen weiter. Das Ganze meint X als eigenes Wort, gebeugt oder mit einer Endung aus einer kurzen Liste wie „-produkte“, „-bestandteile“ oder „-haltig“ (`meansWhole` in [classify.ts](../features/meals/allergens/classify.ts)).
+2. **Aufgezählt ist, was das Ganze meint, nicht, was nur ein Teil ist.** Fehlt ein Wort in der Liste, warnt die App einmal zu viel; andersherum übersähe sie ein Allergen.
+3. **Der Bindestrich wird am Rohtext erkannt**, weil `fold()` ihn entfernt. „ohne Milch- und Fruchtzucker“ meint den Zucker, „ohne Milch- und Eiprodukte“ die ganze Milch: Es entscheidet das Wort, das den Strich ergänzt.
+4. **Im Englischen zählt das nächste Wort mit**, weil es Zusammensetzungen getrennt schreibt („without milk sugar“). Ein Trennzeichen beendet die Angabe.
+5. **Für den Laktose-Hinweis ist Milchzucker eine Selbstbezeichnung**, nur in der abgeleiteten Liste (`FOLDED_LACTOSE_SPEC`). „Käse ohne Milchzucker“ meldet Milch, aber keinen Laktose-Hinweis; dasselbe gilt für „frei von Milchzucker“.
+
+### Verworfen
+
+- **Eine Ausnahme nur für „Milchzucker“:** ließe Fisch, Soja, Nüsse und die übrigen Allergene offen.
+- **„ohne“ wie „frei von“ behandeln:** „Nudeln ohne Gluten, Bio“ und „Käse ohne Milchprodukte“ würden wieder warnen.
+
+### Consequences
+
+- **Es kommen nur Warnungen dazu, keine fällt weg.** „Brot ohne Glutenzusatz“ meldet Gluten, denn kein Zusatz heißt nicht, dass nichts enthalten ist.
+- **Fehlalarme in der sicheren Richtung:** „noodles without gluten 500 g“ meldet Gluten, weil ein weiteres Wort folgt.
+- **Der Schrägstrich bleibt eine Lücke:** „Käse ohne Milch/Fruchtzucker“ räumt die Milch ab, weil „ohne Milch/Ei“ genauso aussieht und dort beides fehlt.
