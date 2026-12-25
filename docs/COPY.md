@@ -619,7 +619,7 @@ The mock data below is what's used in the screens. Designers and engineers can u
 
 - **Familie Becker** — Anna (Admin) · Tobias
 - **Ben**, 8 — Grundschule am Park, 2. Klasse — Allergie: Erdnüsse — mag: Spaghetti, Pizza, Erdbeeren — mag nicht: Pilze, Spinat
-- **Mia**, 5 — Kita Sonnenblume, Vorschule — Allergie: Laktose — mag: Joghurt, Banane, Reis — mag nicht: Tomaten
+- **Mia**, 5 — Kita Sonnenblume, Vorschule — Unverträglichkeit: Laktose — mag: Joghurt, Banane, Reis — mag nicht: Tomaten
 - **Leo**, 12 — Goethe-Gymnasium, 7. Klasse — keine Allergien — mag: Burger, Sushi — mag nicht: Fisch, Brokkoli
 
 ## Sample event titles (German)
