@@ -7,7 +7,7 @@ export type StatusFilter = "all" | "open" | "done";
 /**
  * Die vier Fälligkeits-Fenster spiegeln die Zählweise von `computeTaskStats`
  * wider, statt eine zweite danebenzustellen: `today` und `week` schließen
- * Überfälliges ein, genau wie die gleichnamigen Stat-Kacheln. Die Fenster
+ * Überfälliges ein, genau wie die Kacheln „Fällig“ und „Diese Woche“. Die Fenster
  * überlappen sich deshalb (`overdue ⊆ today ⊆ week`); `longTerm` ist das
  * Komplement zu `week`.
  */

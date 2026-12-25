@@ -36,7 +36,7 @@ export function EssenScreen() {
   // Slot-Tab und offenes Zeilen-Menü leben hier und nicht im Raster: Während
   // eine neue Woche lädt, steht statt `WeekPlanGrid` ein Spinner, und State im
   // Raster fiele beim Wiedereinhängen auf seinen Startwert zurück.
-  // Behaviour-Rule aus `patterns/meals.md`: vor 11 Frühstück, 11–15 Mittag,
+  // Regel aus `patterns/meals.md` („Meal tabs“): vor 11 Frühstück, 11–15 Mittag,
   // sonst Abendessen. Nur als *Startwert* — danach gehört der Tab dem Nutzer,
   // ein Umspringen um 15:00 Uhr unter der Hand wäre übergriffig.
   const [slot, setSlot] = useState<MealSlot>(() => slotForTime(new Date()));

@@ -12,8 +12,7 @@ interface MealHeroEmptyCardProps {
 /**
  * Der Hero, solange für den aktuellen Slot nichts im Wochenplan steht.
  *
- * Bewusst ohne Gradient und ohne Badge: `patterns/dashboard.md` beschreibt den
- * Ersatzzustand als statische Karte, und der Mint-Verlauf ist die Auszeichnung
+ * Bewusst ohne Gradient und ohne Badge: Der Mint-Verlauf ist die Auszeichnung
  * für ein Gericht, das es hier nicht gibt. Ein Verlauf ohne Inhalt sähe aus
  * wie ein Ladefehler.
  */

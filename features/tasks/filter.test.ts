@@ -195,7 +195,7 @@ describe("filterTasks · Drilldown-Treue zu computeTaskStats", () => {
    * gegen die Kachel-Zählung prüft. Das ist das Versprechen des Designs: „Diese
    * Woche" antippen zeigt exakt die Zeilen, die die gleichnamige Kachel zählt.
    */
-  test("'today'- und 'week'-Chip liefern exakt so viele Zeilen wie die gleichnamigen Stat-Kacheln", () => {
+  test("'today'- und 'week'-Chip liefern exakt so viele Zeilen wie die Kacheln „Fällig“ und „Diese Woche“", () => {
     const stats = computeTaskStats(SPREAD, NOW);
 
     expect(
