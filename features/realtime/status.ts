@@ -5,9 +5,9 @@ import { create } from "zustand";
 import type { FamilyChange } from "./normalize";
 
 /**
- * Verbindungszustand des Familien-Kanals — ein Store, weil ihn zwei Screens
- * anzeigen (`<SyncNotice />` auf Kalender und Dashboard), aber nur ein einziger
- * Mountpunkt ihn schreibt (`useFamilyRealtime`).
+ * Verbindungszustand des Familien-Kanals — ein Store, weil ihn vier Tabs
+ * anzeigen (`<SyncNotice />` auf Dashboard, Kalender, Essen und Aufgaben), aber
+ * nur ein einziger Mountpunkt ihn schreibt (`useFamilyRealtime`).
  *
  * Die Datei importiert bewusst kein `react-native` und kein Feature, damit sie
  * unter `bun test` ohne die Mocks aus `bun.test.preload.ts` lädt. `FamilyChange`

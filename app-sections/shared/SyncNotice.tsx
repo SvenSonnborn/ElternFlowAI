@@ -9,7 +9,7 @@ import { Icon } from "./Icon";
 
 /**
  * Sagt, dass der Live-Kanal seit über zehn Sekunden weg ist — und damit, dass
- * die angezeigten Termine veraltet sein können.
+ * die angezeigten Daten veraltet sein können.
  *
  * Rendert `null`, solange die Verbindung steht; die Schwelle selbst liegt nicht
  * hier, sondern in `useFamilyRealtime` (ein Timer für die ganze App statt einer
