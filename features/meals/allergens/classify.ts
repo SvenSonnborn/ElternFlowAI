@@ -330,7 +330,12 @@ function scanSegment(
 
   // Ein Selbstbegriff, der in einem längeren steckt ("soy" in "soya"), zählt nicht
   // eigens: sein Folgewort wäre der Wortrest "a", und "soya-free" bliebe `soy`.
-  const allSelfs = occurrences(true, spec.exclude);
+  // Ein mehrteiliger zählt nur ohne Trennzeichen dazwischen: "lactose-free milk, sugar"
+  // nennt keinen Milchzucker.
+  const allSelfs = occurrences(true, spec.exclude).filter((v) => {
+    const text = haystack.slice(v.start, v.end);
+    return !text.includes(" ") || phrases.some((phrase) => phrase.includes(text));
+  });
   const selfs = allSelfs.filter(
     (v) =>
       !allSelfs.some(
@@ -351,7 +356,10 @@ function scanSegment(
   const named = revoked
     ? []
     : selfs.filter(atWordStart).flatMap((v) => namedSpan(haystack, v, phrases) ?? []);
-  const isNamed = (v: Span) => named.some((n) => n.start <= v.start && v.end <= n.end);
+  // Ein unverneinter Selbstbegriff nie: "without eggs egg noodles" enthält Ei.
+  const isNamed = (v: Span) =>
+    named.some((n) => n.start <= v.start && v.end <= n.end) &&
+    !selfs.some((self) => self.start === v.start && !negated(self));
   const hits = occurrences(null, excludes).filter((v) => !negated(v) && !isNamed(v));
   if (hits.length === 0) return null;
   return hits.every((v) => v.weak) ? "weak" : "strong";

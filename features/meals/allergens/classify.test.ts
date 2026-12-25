@@ -593,6 +593,9 @@ describe("scanText — „ohne“ vor längeren Wörtern", () => {
     ["Nudeln ohne glutenhaltige Soße", "gluten"],
     ["noodles without gluten-containing sauce", "gluten"],
     ["tofu without soy protein isolate", "soy"],
+    // Nennt das Wort danach das Allergen noch einmal, ist es eine eigene Zutat.
+    ["rice without eggs egg noodles", "eggs"],
+    ["rice without milk milk powder", "milk"],
   ];
   // Hier meint das Wort nach „ohne“ das ganze Allergen.
   const CLEARED: [string, AllergenKey][] = [

@@ -19,6 +19,8 @@ const HINT = [
   "Parmesan",
   "Laktose",
   "Milchzucker",
+  "milk sugar",
+  "cheese, lactose-free, milk sugar",
   // Ohne Pulver ist nicht ohne Laktose: Der Käse bringt sie mit.
   "Käse ohne Milchpulver",
   "whole milk",
@@ -50,6 +52,11 @@ const NO_HINT = [
   "Milch frei von Laktose",
   "lactose-free milk",
   "cream, lactose free",
+  // Zwei Zutaten, kein "milk sugar": Das Trennzeichen steht dazwischen.
+  "lactose-free milk, sugar",
+  "lactose-free milk (sugar)",
+  "lactose-free milk - sugar",
+  "lactose-free milk\nsugar",
   // „milchfrei" räumt die Milch-Liste ab, nicht die Laktose-Liste.
   "milchfreier Käse",
   "vegane Sahne",
