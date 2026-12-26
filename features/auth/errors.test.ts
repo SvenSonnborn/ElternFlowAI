@@ -43,6 +43,7 @@ describe("mapAuthError", () => {
   test("Network-like → auth.error.network", () => {
     expect(mapAuthError({ message: "Network request failed" })).toBe("auth.error.network");
     expect(mapAuthError({ name: "AbortError", message: "aborted" })).toBe("auth.error.network");
+    expect(mapAuthError({ message: "Failed to fetch" })).toBe("auth.error.network");
   });
   test("Unknown shape → auth.error.generic", () => {
     expect(mapAuthError({ message: "something exploded" })).toBe("auth.error.generic");

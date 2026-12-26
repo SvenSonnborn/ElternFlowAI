@@ -18,6 +18,7 @@ export function LoginScreen() {
   const [password, setPassword] = useState("");
 
   const errorKey = signIn.error ? mapAuthError(signIn.error) : null;
+  const wrongCredentials = errorKey === "auth.error.invalidCredentials";
   const canSubmit = email.trim().length > 0 && password.length > 0 && !signIn.isPending;
 
   async function onSubmit() {
@@ -54,11 +55,13 @@ export function LoginScreen() {
             className="mb-4 rounded-xl border border-danger bg-danger-soft p-3"
             accessibilityRole="alert"
           >
-            <Text variant="bodyEmph" tone="danger">
-              {t("auth.error.title")}
-            </Text>
+            {wrongCredentials ? (
+              <Text variant="bodyEmph" tone="danger">
+                {t("auth.error.title")}
+              </Text>
+            ) : null}
             <Text variant="body" tone="danger">
-              {t(errorKey)}
+              {t(wrongCredentials ? "auth.error.help" : errorKey)}
             </Text>
           </View>
         ) : emailConfirmed ? (

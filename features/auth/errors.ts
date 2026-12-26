@@ -42,7 +42,8 @@ export function mapAuthError(input: unknown): AuthErrorKey {
 
   const message = err.message ?? "";
 
-  if (err.name === "AbortError" || /network|fetch failed|aborted/i.test(message)) {
+  // Nativ „Network request failed“, im Browser „Failed to fetch“.
+  if (err.name === "AbortError" || /network|fetch failed|failed to fetch|aborted/i.test(message)) {
     return "auth.error.network";
   }
   if (/invalid login credentials/i.test(message)) return "auth.error.invalidCredentials";
