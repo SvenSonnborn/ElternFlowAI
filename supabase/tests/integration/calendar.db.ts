@@ -311,6 +311,40 @@ describe("apply_event_change gegen die lokale Instanz", () => {
     expect(split.data).toEqual({ all_day: true, rrule_byweekday: [3] });
   });
 
+  it("„Dieser und folgende“ von Dienstag auf Mittwoch: der Termin bleibt, die neue Serie läuft mittwochs", async () => {
+    const { id, title } = await seedEvent({ recurrence: "weekly" });
+    const key = "2026-11-17";
+    await updateEvent(
+      {
+        scope: "forward",
+        eventId: id,
+        occurrenceKey: key,
+        isRecurring: true,
+        baseVersion: occurrenceVersion(await load(clientA, id), key),
+        requestId: crypto.randomUUID(),
+        changes: changes(title, "2026-11-18T07:00:00.000Z", "2026-11-18T08:00:00.000Z"),
+        timezone: "Europe/Berlin",
+      },
+      depsFor(clientA),
+    );
+
+    // Beide Hälften tragen den Titel; B sieht sie so, wie der Kalender sie zeigt.
+    const from = new Date("2026-11-01T00:00:00.000Z");
+    const to = new Date("2026-12-03T00:00:00.000Z");
+    const rows = (await fetchEventsInRange(from, to, clientB)).filter((r) => r.title === title);
+    const days = (half: typeof rows) =>
+      expandEvents(half, from, to, lightTheme).map((o) => o.startAt.toISOString());
+    expect(days(rows.filter((r) => r.id === id))).toEqual([
+      "2026-11-03T07:00:00.000Z",
+      "2026-11-10T07:00:00.000Z",
+    ]);
+    expect(days(rows.filter((r) => r.id !== id))).toEqual([
+      "2026-11-18T07:00:00.000Z",
+      "2026-11-25T07:00:00.000Z",
+      "2026-12-02T07:00:00.000Z",
+    ]);
+  });
+
   it("Regelwechsel durch A, während B dieselbe Occurrence geändert hat: EventConflictError, Exceptions unverändert", async () => {
     const { id } = await seedEvent({ recurrence: "weekly" });
     await seedException(id, "2026-11-17", "Andere Occurrence");

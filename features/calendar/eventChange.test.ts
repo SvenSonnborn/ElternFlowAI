@@ -340,7 +340,7 @@ describe("createRecordingEventOps — Bearbeiten", () => {
 
   test("insert_split_event trägt nur changes und rrule_count", async () => {
     // Familie, Typ, Kind, Elternteil, Zone und Regel nimmt der Server aus dem
-    // gesperrten Master (Spec §5.3); ein zusätzlicher Schlüssel wäre ein 22023.
+    // gesperrten Master (Spec §5.3); ein unbekannter Schlüssel wäre ein 22023.
     const steps = await recordEdit({
       scope: "forward",
       occurrenceKey: "2026-06-15",
@@ -348,6 +348,21 @@ describe("createRecordingEventOps — Bearbeiten", () => {
     });
     const split = steps.find((step) => step.op === "insert_split_event");
     expect(Object.keys(split ?? {}).sort()).toEqual(["changes", "op", "rrule_count"]);
+  });
+
+  test("insert_split_event trägt rrule_byweekday, wenn der Wochentag wandert", async () => {
+    const changes = {
+      ...CHANGES,
+      start_at: "2026-06-16T15:00:00.000Z",
+      end_at: "2026-06-16T16:00:00.000Z",
+    };
+    const steps = await recordEdit({ scope: "forward", occurrenceKey: "2026-06-15", changes });
+    expect(steps[0]).toEqual({
+      op: "insert_split_event",
+      changes,
+      rrule_count: null,
+      rrule_byweekday: [2],
+    });
   });
 });
 

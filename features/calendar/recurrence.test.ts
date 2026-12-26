@@ -10,7 +10,8 @@ import {
   type EventOps,
   type RecurrenceChanges,
 } from "./recurrence";
-import { allOccurrences } from "./rrule";
+import { allOccurrences, occurrencesBetween } from "./rrule";
+import { instantToFloating, zonedDateKey } from "./timezone";
 
 type EventRow = Database["public"]["Tables"]["events"]["Row"];
 
@@ -282,7 +283,7 @@ describe("applyEditScope", () => {
     });
     expect(ops.setRruleUntil).toHaveBeenCalledWith("evt-1", "2026-06-14T21:59:59.999Z");
     // Unbounded series → the tail stays unbounded.
-    expect(ops.insertSplitEvent).toHaveBeenCalledWith(master, CHANGES, null);
+    expect(ops.insertSplitEvent).toHaveBeenCalledWith(master, CHANGES, null, undefined);
     expect(ops.deleteExceptionsFromDate).toHaveBeenCalledWith("evt-1", "2026-06-15");
     expect(ops.updateMaster).not.toHaveBeenCalled();
   });
@@ -340,7 +341,7 @@ describe("applyEditScope", () => {
     // Head keeps the 6 consumed occurrences, tail carries the remaining 4.
     expect(ops.setRruleCount).toHaveBeenCalledWith("evt-1", 6);
     expect(ops.setRruleUntil).not.toHaveBeenCalled();
-    expect(ops.insertSplitEvent).toHaveBeenCalledWith(master, CHANGES, 4);
+    expect(ops.insertSplitEvent).toHaveBeenCalledWith(master, CHANGES, 4, undefined);
     expect(ops.deleteExceptionsFromDate).toHaveBeenCalledWith("evt-1", "2026-06-15");
     expect(ops.updateMaster).not.toHaveBeenCalled();
   });
@@ -382,7 +383,7 @@ describe("applyEditScope", () => {
     });
     // 05-04, 05-05, 05-06 consumed → 05-07 and 05-08 remain.
     expect(ops.setRruleCount).toHaveBeenCalledWith("evt-1", 3);
-    expect(ops.insertSplitEvent).toHaveBeenCalledWith(master, CHANGES, 2);
+    expect(ops.insertSplitEvent).toHaveBeenCalledWith(master, CHANGES, 2, undefined);
   });
 
   // Die Reihenfolge des Splits — erst der Schwanz, dann der Kopf — stammt aus
@@ -1189,11 +1190,234 @@ describe("applyEditScope — dieser und folgende auf einer Occurrence mit Overri
     ]);
   });
 
-  test("ohne tailChanges bleibt der Schritt wie bisher", async () => {
+  test("ohne tailChanges: Schnitt an der Occurrence, der Wochentag wandert mit", async () => {
     const ops = await run(klavier(), "2026-06-22", {});
-    expect(ops.insertSplitEvent).toHaveBeenCalledWith(klavier(), changes, 7);
+    expect(ops.insertSplitEvent).toHaveBeenCalledWith(klavier(), changes, 7, [2]);
     expect(ops.setRruleCount).toHaveBeenCalledWith("evt-1", 3);
     expect(ops.deleteExceptionsFromDate).toHaveBeenCalledWith("evt-1", "2026-06-22");
     expect(ops.modifyOccurrence).not.toHaveBeenCalled();
+  });
+});
+
+describe("applyEditScope — dieser und folgende auf einen anderen Tag", () => {
+  // Dienstags 18:00 Berlin ab 01.12.2026.
+  const dienstags = (overrides: Partial<EventRow> = {}) =>
+    makeMaster({
+      start_at: "2026-12-01T17:00:00.000Z",
+      end_at: "2026-12-01T18:00:00.000Z",
+      rrule_byweekday: [2],
+      ...overrides,
+    });
+  // Montag bis Freitag 18:00 Berlin ab Montag, 14.12.2026.
+  const werktags = (overrides: Partial<EventRow> = {}) =>
+    makeMaster({
+      start_at: "2026-12-14T17:00:00.000Z",
+      end_at: "2026-12-14T18:00:00.000Z",
+      rrule_byweekday: [1, 2, 3, 4, 5],
+      ...overrides,
+    });
+
+  /** Das Formular mit neuem Start (UTC), eine Stunde lang. */
+  const movedTo = (start: string): EventChanges => ({
+    title: "Original",
+    start_at: start,
+    end_at: new Date(new Date(start).getTime() + 3600_000).toISOString(),
+    location: null,
+    description: null,
+    all_day: false,
+  });
+
+  async function record(master: EventRow, occurrenceKey: string, changes: EventChanges) {
+    const { ops, steps } = createRecordingEventOps({ eventId: master.id, occurrenceKey });
+    await applyEditScope({
+      ops,
+      scope: "forward",
+      eventId: master.id,
+      occurrenceKey,
+      isRecurring: true,
+      master,
+      changes,
+    });
+    return steps;
+  }
+
+  /**
+   * Was nach dem Speichern bis `to` im Kalender steht, als Wandzeit der Serie:
+   * die Schritte angewandt wie in `apply_event_change`, die entstandenen Zeilen
+   * über `occurrencesBetween` ausgewertet.
+   */
+  async function save(
+    master: EventRow,
+    occurrenceKey: string,
+    changes: EventChanges,
+    to = "2026-12-31T22:59:59.999Z",
+  ) {
+    let old = master;
+    let split: EventRow | null = null;
+    let override: Partial<EventChanges> | null = null;
+    for (const step of await record(master, occurrenceKey, changes)) {
+      switch (step.op) {
+        case "update_master":
+          old = { ...old, ...step.changes, ...step.recurrence };
+          break;
+        case "set_rrule_until":
+          old = { ...old, rrule_until: step.until };
+          break;
+        case "set_rrule_count":
+          old = { ...old, rrule_count: step.count };
+          break;
+        case "modify_occurrence":
+          override = step.override;
+          break;
+        case "insert_split_event":
+          split = {
+            ...master,
+            ...step.changes,
+            rrule_byweekday: step.rrule_byweekday ?? master.rrule_byweekday,
+            rrule_count: step.rrule_count,
+            rrule_until: step.rrule_count === null ? master.rrule_until : null,
+          };
+          break;
+      }
+    }
+    const starts = (row: EventRow | null) =>
+      row ? occurrencesBetween(row, new Date("2026-11-01T00:00:00.000Z"), new Date(to)) : [];
+    const wall = (d: Date) =>
+      instantToFloating(d, master.timezone).toISOString().slice(5, 16).replace("T", " ");
+    return {
+      old: starts(old).map((d) =>
+        override?.start_at && zonedDateKey(d, master.timezone) === occurrenceKey
+          ? `${wall(new Date(override.start_at))} (geändert)`
+          : wall(d),
+      ),
+      split: starts(split).map(wall),
+    };
+  }
+
+  test("Dienstag auf Mittwoch: der Termin bleibt, die neue Serie läuft mittwochs", async () => {
+    expect(await save(dienstags(), "2026-12-15", movedTo("2026-12-16T17:00:00.000Z"))).toEqual({
+      old: ["12-01 18:00", "12-08 18:00"],
+      split: ["12-16 18:00", "12-23 18:00", "12-30 18:00"],
+    });
+  });
+
+  test("dieselbe Serie mit Anzahl 5: zusammen weiterhin fünf Termine", async () => {
+    const saved = await save(
+      dienstags({ rrule_count: 5 }),
+      "2026-12-15",
+      movedTo("2026-12-16T17:00:00.000Z"),
+      "2027-06-30T00:00:00.000Z",
+    );
+    expect(saved).toEqual({
+      old: ["12-01 18:00", "12-08 18:00"],
+      split: ["12-16 18:00", "12-23 18:00", "12-30 18:00"],
+    });
+  });
+
+  test("Dienstag auf Montag davor: die neue Serie läuft montags", async () => {
+    expect(await save(dienstags(), "2026-12-15", movedTo("2026-12-14T17:00:00.000Z"))).toEqual({
+      old: ["12-01 18:00", "12-08 18:00"],
+      split: ["12-14 18:00", "12-21 18:00", "12-28 18:00"],
+    });
+  });
+
+  test("der neue Wochentag gilt in der Zone der Serie", async () => {
+    // Dienstags 08:00 in Auckland (UTC+13) ist in Berlin noch Montag.
+    const master = dienstags({
+      timezone: "Pacific/Auckland",
+      start_at: "2026-11-30T19:00:00.000Z",
+      end_at: "2026-11-30T20:00:00.000Z",
+    });
+    expect(await save(master, "2026-12-15", movedTo("2026-12-15T19:00:00.000Z"))).toEqual({
+      old: ["12-01 08:00", "12-08 08:00"],
+      split: ["12-16 08:00", "12-23 08:00", "12-30 08:00"],
+    });
+  });
+
+  test.each([
+    { name: "ohne Ende", end: { rrule_count: null, rrule_until: null } },
+    { name: "mit Anzahl", end: { rrule_count: 5, rrule_until: null } },
+    { name: "mit Enddatum", end: { rrule_count: null, rrule_until: "2027-01-31T22:59:59.999Z" } },
+  ])("erster Termin auf Mittwoch, $name: die ganze Serie läuft mittwochs", async ({ end }) => {
+    const master = dienstags({ rrule_interval: 2, ...end });
+    const changes = movedTo("2026-12-02T17:00:00.000Z");
+    // Die Exceptions hängen an den alten Dienstagen, mit ihnen fielen sie ins Leere.
+    expect(await record(master, "2026-12-01", changes)).toEqual([
+      { op: "delete_all_exceptions" },
+      {
+        op: "update_master",
+        changes,
+        recurrence: { rrule_freq: "weekly", rrule_interval: 2, rrule_byweekday: [3], ...end },
+      },
+    ]);
+    expect(await save(master, "2026-12-01", changes)).toEqual({
+      old: ["12-02 18:00", "12-16 18:00", "12-30 18:00"],
+      split: [],
+    });
+  });
+
+  test("Mo–Fr, Freitag auf Samstag: der Samstag bleibt einzeln, die Serie läuft ab Montag weiter", async () => {
+    const saved = await save(
+      werktags(),
+      "2026-12-18",
+      movedTo("2026-12-19T16:00:00.000Z"),
+      "2026-12-22T22:59:59.999Z",
+    );
+    expect(saved).toEqual({
+      old: ["12-14 18:00", "12-15 18:00", "12-16 18:00", "12-17 18:00", "12-19 17:00 (geändert)"],
+      split: ["12-21 17:00", "12-22 17:00"],
+    });
+  });
+
+  test("Mo–Fr, Freitag auf Donnerstag: der alte Freitag bleibt nicht stehen", async () => {
+    // Donnerstag passt zur Regel. Als Beginn der neuen Serie brächte er den
+    // Freitag zurück, von dem der Termin gerade weggezogen wurde.
+    const saved = await save(
+      werktags(),
+      "2026-12-18",
+      movedTo("2026-12-17T16:00:00.000Z"),
+      "2026-12-22T22:59:59.999Z",
+    );
+    expect(saved).toEqual({
+      old: ["12-14 18:00", "12-15 18:00", "12-16 18:00", "12-17 18:00", "12-17 17:00 (geändert)"],
+      split: ["12-21 17:00", "12-22 17:00"],
+    });
+  });
+
+  test("Mo–Fr mit Anzahl, erster Termin auf Sonntag: zusammen bleibt es bei der Anzahl", async () => {
+    const saved = await save(
+      werktags({ rrule_count: 6 }),
+      "2026-12-14",
+      movedTo("2026-12-13T17:00:00.000Z"),
+      "2027-06-30T00:00:00.000Z",
+    );
+    expect(saved).toEqual({
+      old: ["12-13 18:00 (geändert)"],
+      split: ["12-15 18:00", "12-16 18:00", "12-17 18:00", "12-18 18:00", "12-21 18:00"],
+    });
+  });
+
+  test("letzter Termin hinter das Serienende: er bleibt als einzelner geänderter Termin", async () => {
+    // Die neue Serie erbt das Ende der alten. Begänne sie dahinter, hätte sie
+    // keinen einzigen Termin, und der bearbeitete wäre weg.
+    const master = dienstags({ rrule_until: "2026-12-15T22:59:59.999Z" });
+    expect(await save(master, "2026-12-15", movedTo("2026-12-16T17:00:00.000Z"))).toEqual({
+      old: ["12-01 18:00", "12-08 18:00", "12-16 18:00 (geändert)"],
+      split: [],
+    });
+  });
+
+  test.each([
+    { name: "ein Wochentag", master: dienstags(), key: "2026-12-15" },
+    { name: "Mo–Fr", master: werktags(), key: "2026-12-15" },
+  ])("nur die Uhrzeit geändert, $name: Schritte wie bisher", async ({ master, key }) => {
+    const changes = movedTo("2026-12-15T16:00:00.000Z");
+    const steps = await record(master, key, changes);
+    expect(steps).toEqual([
+      { op: "insert_split_event", changes, rrule_count: null },
+      { op: "set_rrule_until", until: "2026-12-14T22:59:59.999Z" },
+      { op: "delete_exceptions_from" },
+    ]);
+    expect(Object.keys(steps[0]!)).not.toContain("rrule_byweekday");
   });
 });

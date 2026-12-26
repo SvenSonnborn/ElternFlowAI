@@ -16,7 +16,7 @@ import {
   type OptimisticCreate,
 } from "./optimisticEvents";
 import { calendarKeys } from "./queries";
-import { instantToFloating } from "./timezone";
+import { zonedIsoWeekday } from "./timezone";
 
 type EventRow = Database["public"]["Tables"]["events"]["Row"];
 type EventTypeRow = Database["public"]["Tables"]["event_types"]["Row"];
@@ -51,15 +51,12 @@ export function recurrenceToRrule(
       return { rrule_freq: "daily", rrule_interval: 1, rrule_byweekday: null };
     case "weekdays":
       return { rrule_freq: "weekly", rrule_interval: 1, rrule_byweekday: [1, 2, 3, 4, 5] };
-    case "weekly": {
-      // Der Wochentag gilt in der Zone des Termins — dort wird die Regel auch
-      // ausgewertet. `startAt.getDay()` läse ihn in der Zone des Lesers und
-      // träfe für einen Termin nahe Mitternacht den falschen Tag (ADR-034).
-      // `getUTCDay()` auf dem floating `Date` ist der Wochentag der Wandzeit.
-      // JS getDay(): 0=Sun … 6=Sat. ISO: 1=Mon … 7=Sun. Map: (n+6) % 7 + 1.
-      const isoWeekday = ((instantToFloating(startAt, timeZone).getUTCDay() + 6) % 7) + 1;
-      return { rrule_freq: "weekly", rrule_interval: 1, rrule_byweekday: [isoWeekday] };
-    }
+    case "weekly":
+      return {
+        rrule_freq: "weekly",
+        rrule_interval: 1,
+        rrule_byweekday: [zonedIsoWeekday(startAt, timeZone)],
+      };
     case "monthly":
       return { rrule_freq: "monthly", rrule_interval: 1, rrule_byweekday: null };
   }
@@ -103,8 +100,7 @@ export function rruleToRecurrence(
       // is exactly what the "weekly" option produces.
       if (!days?.length) return "weekly";
       if (days.length === 5 && [1, 2, 3, 4, 5].every((d) => days.includes(d))) return "weekdays";
-      const isoWeekday = ((instantToFloating(startAt, timeZone).getUTCDay() + 6) % 7) + 1;
-      if (days.length === 1 && days[0] === isoWeekday) return "weekly";
+      if (days.length === 1 && days[0] === zonedIsoWeekday(startAt, timeZone)) return "weekly";
       return null;
     }
     case "yearly":

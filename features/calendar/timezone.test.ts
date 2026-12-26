@@ -6,6 +6,7 @@ import {
   mergeDateAndTimeOfDay,
   zonedDateKey,
   zonedDayBounds,
+  zonedIsoWeekday,
   zoneOffsetMs,
 } from "./timezone";
 
@@ -182,6 +183,15 @@ describe("zonedDateKey", () => {
     const silvester = new Date("2026-12-31T23:00:00.000Z");
     expect(zonedDateKey(silvester, "Europe/Berlin")).toBe("2027-01-01");
     expect(zonedDateKey(silvester, "America/New_York")).toBe("2026-12-31");
+  });
+});
+
+describe("zonedIsoWeekday", () => {
+  test("ISO-Nummer des Wochentags in der Zone, Sonntag ist 7", () => {
+    // 2026-12-06T23:30Z: in UTC noch Sonntag, in Berlin schon Montag.
+    const instant = new Date("2026-12-06T23:30:00.000Z");
+    expect(zonedIsoWeekday(instant, "UTC")).toBe(7);
+    expect(zonedIsoWeekday(instant, BERLIN)).toBe(1);
   });
 });
 
