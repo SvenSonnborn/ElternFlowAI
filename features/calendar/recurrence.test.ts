@@ -1335,11 +1335,12 @@ describe("applyEditScope — dieser und folgende auf einen anderen Tag", () => {
   });
 
   test.each([
-    { name: "ohne Ende", end: { rrule_count: null, rrule_until: null } },
-    { name: "mit Anzahl", end: { rrule_count: 5, rrule_until: null } },
-    { name: "mit Enddatum", end: { rrule_count: null, rrule_until: "2027-01-31T22:59:59.999Z" } },
-  ])("erster Termin auf Mittwoch, $name: die ganze Serie läuft mittwochs", async ({ end }) => {
-    const master = dienstags({ rrule_interval: 2, ...end });
+    { name: "ohne Ende", end: {}, count: null },
+    { name: "mit Anzahl", end: { rrule_count: 5 }, count: 5 },
+    // 01., 15., 29.12., 12. und 26.01.
+    { name: "mit Enddatum", end: { rrule_until: "2027-01-31T22:59:59.999Z" }, count: 5 },
+  ])("erster Termin auf Mittwoch, $name: die ganze Serie läuft mittwochs", async (row) => {
+    const master = dienstags({ rrule_interval: 2, ...row.end });
     const changes = movedTo("2026-12-02T17:00:00.000Z");
     // Die Exceptions hängen an den alten Dienstagen, mit ihnen fielen sie ins Leere.
     expect(await record(master, "2026-12-01", changes)).toEqual([
@@ -1347,7 +1348,13 @@ describe("applyEditScope — dieser und folgende auf einen anderen Tag", () => {
       {
         op: "update_master",
         changes,
-        recurrence: { rrule_freq: "weekly", rrule_interval: 2, rrule_byweekday: [3], ...end },
+        recurrence: {
+          rrule_freq: "weekly",
+          rrule_interval: 2,
+          rrule_byweekday: [3],
+          rrule_count: row.count,
+          rrule_until: null,
+        },
       },
     ]);
     expect(await save(master, "2026-12-01", changes)).toEqual({
@@ -1384,6 +1391,19 @@ describe("applyEditScope — dieser und folgende auf einen anderen Tag", () => {
     });
   });
 
+  test("Mo–Fr mit Enddatum: die Tage der Serie bleiben, also auch ihr Ende", async () => {
+    const saved = await save(
+      werktags({ rrule_until: "2026-12-22T22:59:59.999Z" }),
+      "2026-12-18",
+      movedTo("2026-12-19T17:00:00.000Z"),
+      "2027-06-30T00:00:00.000Z",
+    );
+    expect(saved).toEqual({
+      old: ["12-14 18:00", "12-15 18:00", "12-16 18:00", "12-17 18:00", "12-19 18:00 (geändert)"],
+      split: ["12-21 18:00", "12-22 18:00"],
+    });
+  });
+
   test("Mo–Fr mit Anzahl, erster Termin auf Sonntag: zusammen bleibt es bei der Anzahl", async () => {
     const saved = await save(
       werktags({ rrule_count: 6 }),
@@ -1414,49 +1434,106 @@ describe("applyEditScope — dieser und folgende auf einen anderen Tag", () => {
       ...overrides,
     });
 
+  // Das alte Enddatum passt nur zu den alten Tagen: Verschoben fiele dahinter
+  // ein Termin weg oder käme einer dazu. Gezählt bleiben es immer gleich viele.
+  test.each([
+    {
+      name: "wöchentlich, einen Tag früher",
+      master: dienstags({ rrule_until: "2026-12-14T22:59:59.999Z" }),
+      key: "2026-12-08",
+      start: "2026-12-07T17:00:00.000Z",
+      old: ["12-01 18:00"],
+      split: ["12-07 18:00"],
+    },
+    {
+      name: "wöchentlich, einen Tag später",
+      master: dienstags({ rrule_until: "2026-12-22T22:59:59.999Z" }),
+      key: "2026-12-08",
+      start: "2026-12-09T17:00:00.000Z",
+      old: ["12-01 18:00"],
+      split: ["12-09 18:00", "12-16 18:00", "12-23 18:00"],
+    },
+    {
+      name: "wöchentlich, erster Termin",
+      master: dienstags({ rrule_until: "2026-12-22T22:59:59.999Z" }),
+      key: "2026-12-01",
+      start: "2026-12-02T17:00:00.000Z",
+      old: ["12-02 18:00", "12-09 18:00", "12-16 18:00", "12-23 18:00"],
+      split: [],
+    },
+    {
+      name: "wöchentlich, hinter das Serienende",
+      master: dienstags({ rrule_until: "2026-12-15T22:59:59.999Z" }),
+      key: "2026-12-08",
+      start: "2026-12-23T17:00:00.000Z",
+      old: ["12-01 18:00"],
+      split: ["12-23 18:00", "12-30 18:00"],
+    },
+    {
+      name: "alle zwei Wochen",
+      master: dienstags({ rrule_interval: 2, rrule_until: "2026-12-29T22:59:59.999Z" }),
+      key: "2026-12-15",
+      start: "2026-12-16T17:00:00.000Z",
+      old: ["12-01 18:00"],
+      split: ["12-16 18:00", "12-30 18:00"],
+    },
+    {
+      name: "täglich",
+      master: taeglich({ rrule_until: "2026-12-16T22:59:59.999Z" }),
+      key: "2026-12-15",
+      start: "2026-12-16T17:00:00.000Z",
+      old: ["12-13 18:00", "12-14 18:00"],
+      split: ["12-16 18:00", "12-17 18:00"],
+    },
+    {
+      name: "täglich, erster Termin",
+      master: taeglich({ rrule_until: "2026-12-15T22:59:59.999Z" }),
+      key: "2026-12-13",
+      start: "2026-12-14T17:00:00.000Z",
+      old: ["12-14 18:00", "12-15 18:00", "12-16 18:00"],
+      split: [],
+    },
+    {
+      name: "monatlich",
+      master: monatlich({ rrule_until: "2027-02-15T22:59:59.999Z" }),
+      key: "2026-12-15",
+      start: "2026-12-16T17:00:00.000Z",
+      old: ["11-15 18:00"],
+      split: ["12-16 18:00", "01-16 18:00", "02-16 18:00"],
+    },
+  ])("mit Enddatum, $name: die Zahl der Termine bleibt", async (row) => {
+    const saved = await save(row.master, row.key, movedTo(row.start), "2027-06-30T00:00:00.000Z");
+    expect(saved).toEqual({ old: [...row.old], split: [...row.split] });
+  });
+
   test.each([
     { name: "wöchentlich", rule: dienstags, before: ["12-01 18:00", "12-08 18:00"] },
     { name: "täglich", rule: taeglich, before: ["12-13 18:00", "12-14 18:00"] },
     { name: "monatlich", rule: monatlich, before: ["11-15 18:00"] },
   ])(
-    "letzter Termin hinter das Serienende, $name: er bleibt als einzelner geänderter Termin",
+    "letzter Termin hinter das Serienende, $name: er bleibt, als Beginn der neuen Serie",
     async ({ rule, before }) => {
-      // Die neue Serie erbt das Ende der alten. Begänne sie dahinter, hätte sie
-      // keinen einzigen Termin, und der bearbeitete wäre weg.
       const master = rule({ rrule_until: "2026-12-15T22:59:59.999Z" });
-      const changes = movedTo("2026-12-16T17:00:00.000Z");
-      expect(await save(master, "2026-12-15", changes)).toEqual({
-        old: [...before, "12-16 18:00 (geändert)"],
-        split: [],
-      });
-      // `save` zeigt eine leere neue Serie genauso wie gar keine.
-      expect((await record(master, "2026-12-15", changes)).map((step) => step.op)).toEqual([
-        "set_rrule_until",
-        "delete_exceptions_from",
-        "modify_occurrence",
-      ]);
+      const saved = await save(
+        master,
+        "2026-12-15",
+        movedTo("2026-12-16T17:00:00.000Z"),
+        "2027-06-30T00:00:00.000Z",
+      );
+      expect(saved).toEqual({ old: [...before], split: ["12-16 18:00"] });
     },
   );
 
+  const ende = { rrule_until: "2026-12-31T22:59:59.999Z" };
   test.each([
-    { name: "täglich", rule: taeglich },
-    { name: "monatlich", rule: monatlich },
-  ])("neuer Tag vor dem Serienende, $name: Schritte wie bisher", async ({ rule }) => {
-    const changes = movedTo("2026-12-16T17:00:00.000Z");
-    const master = rule({ rrule_until: "2027-03-31T21:59:59.999Z" });
-    expect(await record(master, "2026-12-15", changes)).toEqual([
-      { op: "insert_split_event", changes, rrule_count: null },
-      { op: "set_rrule_until", until: "2026-12-14T22:59:59.999Z" },
-      { op: "delete_exceptions_from" },
-    ]);
-  });
-
-  test.each([
-    { name: "ein Wochentag", master: dienstags(), key: "2026-12-15" },
-    { name: "Mo–Fr", master: werktags(), key: "2026-12-15" },
-  ])("nur die Uhrzeit geändert, $name: Schritte wie bisher", async ({ master, key }) => {
+    { name: "ein Wochentag", master: dienstags() },
+    { name: "ein Wochentag mit Enddatum", master: dienstags(ende) },
+    { name: "täglich mit Enddatum", master: taeglich(ende) },
+    { name: "monatlich mit Enddatum", master: monatlich(ende) },
+    { name: "Mo–Fr", master: werktags() },
+  ])("nur die Uhrzeit geändert, $name: Schritte wie bisher", async ({ master }) => {
     const changes = movedTo("2026-12-15T16:00:00.000Z");
-    const steps = await record(master, key, changes);
+    const steps = await record(master, "2026-12-15", changes);
     expect(steps).toEqual([
       { op: "insert_split_event", changes, rrule_count: null },
       { op: "set_rrule_until", until: "2026-12-14T22:59:59.999Z" },
