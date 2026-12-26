@@ -213,11 +213,11 @@ describe("EventCreateScreen: Datumsformat folgt der Sprache", () => {
 
   it("Englisch: Startdatum ohne deutschen Punkt, Monat vor dem Tag", async () => {
     await renderScreen(<EventCreateScreen />, { language: "en" });
-    expect(startDateButton("Thu, Oct 1, 2026")).toBeTruthy();
+    expect(startDateButton("Thu, Oct 1")).toBeTruthy();
   });
 
   it("Deutsch: Startdatum behält den Punkt nach dem Tag", async () => {
     await renderScreen(<EventCreateScreen />);
-    expect(startDateButton("Do., 1. Okt. 2026")).toBeTruthy();
+    expect(startDateButton("Do., 1. Okt.")).toBeTruthy();
   });
 });

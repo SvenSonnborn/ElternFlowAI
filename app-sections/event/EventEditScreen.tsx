@@ -50,9 +50,11 @@ import {
   type RecurrenceOption,
 } from "@/features/calendar";
 import { zonedDateKey } from "@/features/calendar/timezone";
+import { useToday } from "@/features/shared";
 
 import { findConflicts } from "./eventConflicts";
 import { eventFormChanged } from "./eventFormChanged";
+import { formatFieldDate } from "./formatFieldDate";
 import {
   recurrenceConflictRows,
   recurrenceRowsWithoutOccurrence,
@@ -82,6 +84,7 @@ export function EventEditScreen() {
   const { theme, nativeVars } = useTheme();
   const lang = i18n.language.startsWith("de") ? "de" : "en";
   const dateLocale = lang === "de" ? deLocale : enLocale;
+  const today = useToday();
 
   const { data: occurrence, ruleOccurrence, isLoading } = useEvent(id ?? "", occ);
   const navigation = useNavigation();
@@ -340,12 +343,19 @@ export function EventEditScreen() {
   // weil jemand die Anzahl geändert hat. Wählt der Nutzer ein anderes Datum,
   // gilt das Formular. Verglichen wird der Kalendertag in der Zone des Termins,
   // nicht der Zeitpunkt — eine neue Uhrzeit am selben Tag lässt den Anker stehen.
-  const recurrenceAnchor =
-    initial &&
-    zonedDateKey(startAt, initial.occurrence.timezone) ===
-      zonedDateKey(initial.startAt, initial.occurrence.timezone)
-      ? initial.ruleAnchor
-      : startAt;
+  const startDayChanged =
+    initial != null &&
+    zonedDateKey(startAt, initial.occurrence.timezone) !==
+      zonedDateKey(initial.startAt, initial.occurrence.timezone);
+  const recurrenceAnchor = initial && !startDayChanged ? initial.ruleAnchor : startAt;
+
+  // Unter „Alle Termine“ verfällt ein neues Datum (ADR-032). Außer die
+  // Änderung der Wiederholung bringt es mit: Bei „Keine“ gilt das Datum
+  // wörtlich, bei „Wöchentlich“ folgt der Wochentag dem Formular.
+  const showDateHint =
+    initial?.isRecurring === true &&
+    startDayChanged &&
+    !(recurrenceDirty && (recurrence === "none" || recurrence === "weekly"));
 
   /**
    * The series rule, rebuilt from the radio. `null` when the user left the
@@ -941,9 +951,7 @@ export function EventEditScreen() {
                 <Field
                   label={t("cal.edit.fieldStartDate")}
                   iconName="calendar"
-                  value={format(startAt, lang === "de" ? "E, d. MMM yyyy" : "E, MMM d, yyyy", {
-                    locale: dateLocale,
-                  })}
+                  value={formatFieldDate(startAt, today, lang)}
                   onPress={() => setPicker("startDate")}
                 />
               </View>
@@ -951,14 +959,20 @@ export function EventEditScreen() {
                 <Field
                   label={t("cal.edit.fieldEndDate")}
                   iconName="calendar"
-                  value={format(endAt, lang === "de" ? "E, d. MMM yyyy" : "E, MMM d, yyyy", {
-                    locale: dateLocale,
-                  })}
+                  value={formatFieldDate(endAt, today, lang)}
                   onPress={() => setPicker("endDate")}
                   error={dateError}
                 />
               </View>
             </View>
+
+            {showDateHint ? (
+              <View className="rounded-xl bg-warning-soft px-3 py-2">
+                <Text variant="caption" tone="accentStrong">
+                  {t("cal.edit.dateStaysForAll")}
+                </Text>
+              </View>
+            ) : null}
 
             <View
               className="flex-row gap-3"

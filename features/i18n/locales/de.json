@@ -346,6 +346,7 @@
       "fieldNotes": "Notizen",
       "save": "Speichern",
       "recurrenceAppliesToAll": "Änderungen an der Wiederholung gelten für alle Termine der Serie.",
+      "dateStaysForAll": "Unter „Alle Termine“ ändert sich nur die Uhrzeit. Das Datum der Serie bleibt gleich.",
       "error": {
         "titleRequired": "Titel darf nicht leer sein",
         "invalidTimeRange": "Endzeit muss nach Startzeit liegen",

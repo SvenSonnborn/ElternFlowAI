@@ -926,9 +926,15 @@ describe("EventEditScreen: Datumsformat folgt der Sprache", () => {
   };
 
   beforeEach(() => {
+    // Das Datumsfeld lässt das Jahr nur im laufenden weg.
+    jest.useFakeTimers({ now: new Date(2026, 9, 1, 12), advanceTimers: true });
     mockUpdateEvent.mockReset();
     mockNavState = stackedOverDetail();
     useConflictStore.setState({ queue: [] });
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
   });
 
   async function renderLoaded(language: "de" | "en") {
@@ -944,12 +950,12 @@ describe("EventEditScreen: Datumsformat folgt der Sprache", () => {
 
   it("Englisch: Startdatum ohne deutschen Punkt, Monat vor dem Tag", async () => {
     await renderLoaded("en");
-    expect(startDateButton("Thu, Oct 1, 2026")).toBeTruthy();
+    expect(startDateButton("Thu, Oct 1")).toBeTruthy();
   });
 
   it("Deutsch: Startdatum behält den Punkt nach dem Tag", async () => {
     await renderLoaded("de");
-    expect(startDateButton("Do., 1. Okt. 2026")).toBeTruthy();
+    expect(startDateButton("Do., 1. Okt.")).toBeTruthy();
   });
 
   /** Fremd verschoben auf 13:00; der Nutzer ändert nur den Titel. */
@@ -1165,5 +1171,65 @@ describe("EventEditScreen: dieser und folgende auf einer Occurrence mit Override
     expect(second.tailChanges).toEqual(first.tailChanges);
     expect(second.baseVersion).toBe(occurrenceVersion(theirs, "2026-06-22"));
     expect(useConflictStore.getState().queue).toHaveLength(0);
+  });
+});
+
+describe("EventEditScreen: Hinweis zum Datum einer Serie", () => {
+  async function renderRow(row: EventWithRelations) {
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(calendarKeys.one("e1"), row);
+    await renderScreen(<EventEditScreen />, { queryClient });
+  }
+
+  /** Öffnet den Picker hinter dem Feld `labelKey` und wählt `iso`. */
+  async function pick(labelKey: string, iso: string) {
+    const label = i18n.t(labelKey).replace(/[()]/g, "\\$&");
+    await fireEvent.press(screen.getByRole("button", { name: new RegExp(`^${label},`) }));
+    await act(() => {
+      mockPickerProps?.onPick(new Date(iso));
+    });
+  }
+
+  const hint = () => screen.queryByText(i18n.t("cal.edit.dateStaysForAll"));
+  // Ein Tag nach dem Start von `versionA`, in jeder Zone des Testlaufs.
+  const nextDay = "2026-10-02T17:00:00.000Z";
+
+  it("Wochenserie, Startdatum auf den nächsten Tag: sichtbar", async () => {
+    await renderRow(seriesA);
+    expect(hint()).toBeNull();
+    await pick("cal.edit.fieldStartDate", nextDay);
+    expect(hint()).toBeTruthy();
+  });
+
+  it("nicht darstellbare Regel, Startdatum geändert: sichtbar", async () => {
+    await renderRow({ ...seriesA, rrule_interval: 2 });
+    expect(screen.queryByRole("radio", { name: i18n.t("cal.recur.weekly") })).toBeNull();
+    await pick("cal.edit.fieldStartDate", nextDay);
+    expect(hint()).toBeTruthy();
+  });
+
+  it("nur die Uhrzeit geändert: nicht sichtbar", async () => {
+    await renderRow(seriesA);
+    await pick("cal.edit.fieldStart", "2026-10-01T16:00:00.000Z");
+    expect(hint()).toBeNull();
+  });
+
+  it("nur das Enddatum geändert: nicht sichtbar", async () => {
+    await renderRow(seriesA);
+    await pick("cal.edit.fieldEndDate", nextDay);
+    expect(hint()).toBeNull();
+  });
+
+  it("Einzeltermin, Datum geändert: nicht sichtbar", async () => {
+    await renderRow(versionA);
+    await pick("cal.edit.fieldStartDate", nextDay);
+    expect(hint()).toBeNull();
+  });
+
+  it("Datum geändert und Wiederholung auf Keine: nicht sichtbar", async () => {
+    await renderRow(seriesA);
+    await pick("cal.edit.fieldStartDate", nextDay);
+    await fireEvent.press(screen.getByRole("radio", { name: i18n.t("cal.recur.none") }));
+    expect(hint()).toBeNull();
   });
 });

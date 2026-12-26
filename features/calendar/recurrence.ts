@@ -234,8 +234,8 @@ function ruleDiffers(master: EventRow, next: RecurrenceChanges): boolean {
  *
  * - Eine **Datumsänderung** unter Scope „alle" wird verworfen. Eine Angabe
  *   stumm fallen zu lassen ist ungleich billiger als stumm neun Vorkommen zu
- *   löschen, und die Anzeige verspricht das Verworfene ohnehin schon. Ein
- *   sichtbarer Hinweis bräuchte einen Copy-Key — siehe `docs/TODO.md`.
+ *   löschen, und die Anzeige verspricht das Verworfene ohnehin schon. Das
+ *   Bearbeiten-Formular sagt es vor dem Speichern (`cal.edit.dateStaysForAll`).
  * - Wird eine Serie zum **Einzeltermin** (`recurrence.rrule_freq === null`),
  *   wendet der `recurrence`-Zweig in `applyEditScope` diese Funktion gar nicht
  *   erst an — die Eingabe gilt literal, landet also auf dem Datum der
