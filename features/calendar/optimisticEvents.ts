@@ -107,7 +107,9 @@ export function patchesOccurrence(
  * wörtlich in der Exception der Occurrence. Der Datumsvergleich unten gilt
  * der verankerten Serien-Schreibung; die kommt dann nicht mehr aus `changes`.
  * Ein verschobenes Override-Datum dort ist eine Literalzeit, die
- * `visibleOccurrences` genau so zeigt, wie sie geschrieben wird.
+ * `visibleOccurrences` genau so zeigt, wie sie geschrieben wird. Mit
+ * `tailFollowsDay` wandern dagegen auch die Folgetermine auf andere Tage; das
+ * ist derselbe Grenzfall wie `forward` ohne Override.
  *
  * **Rückfall, nicht mehr die einzige Antwort:** Eine Regeländerung und „Alle"
  * auf einer Serie rechnet `useUpdateEvent` zuerst mit `projectSeries` vor
@@ -145,12 +147,13 @@ export function canApplyOptimistically(args: {
   changes: EventChanges;
   recurrence?: RecurrenceChanges | null;
   tailChanges?: EventChanges | null;
+  tailFollowsDay?: boolean;
 }): boolean {
   // Eine mitgeschickte Regeländerung redefiniert die Serie unabhängig vom
   // Scope — siehe Docstring oben.
   if (args.recurrence) return false;
   // Die Serie schreibt aus `tailChanges`, nicht aus `changes` — siehe oben.
-  if (args.tailChanges) return true;
+  if (args.tailChanges) return !args.tailFollowsDay;
   // Einzeltermin und `this` auf einer Serie schreiben Literalzeiten — dort
   // verschiebt eine Datumsänderung den Termin tatsächlich, und das Overlay
   // bildet sie korrekt ab.

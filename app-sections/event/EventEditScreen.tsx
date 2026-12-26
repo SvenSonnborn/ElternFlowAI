@@ -947,7 +947,8 @@ export function EventEditScreen() {
     // Occurrence bleibt wörtlich das Formular (`changes`, sie behält ihren
     // Override samt Änderungen), die neue Serie folgt derselben Regel wie unter
     // „Alle" (`tailChanges`): nur Geändertes gilt, der Rest kommt aus der Serie,
-    // nicht aus dem Override.
+    // nicht aus dem Override. Ein neuer Starttag steht nicht in `tailChanges`,
+    // sondern in `tailFollowsDay`.
     const forSeries = changesForAll(formChanges, recurrenceChanges);
     const changes = scope === "all" ? forSeries : formChanges;
     // Eine Exception-Occurrence hat immer `ruleOccurrence`: `movedExceptionOccurrences`
@@ -968,7 +969,7 @@ export function EventEditScreen() {
       // dort oben.
       timezone: initial.occurrence.timezone,
       changes,
-      ...(tailChanges && { tailChanges }),
+      ...(tailChanges && { tailChanges, ...(startDayChanged && { tailFollowsDay: true }) }),
       recurrence: recurrenceChanges,
       baseVersion,
       // Eine Kennung für diese Absicht. „Erneut versuchen", das stille

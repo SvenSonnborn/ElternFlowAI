@@ -6,6 +6,7 @@ import { createRecordingEventOps } from "./eventChange";
 import {
   applyDeleteScope,
   applyEditScope,
+  type ApplyEditScopeArgs,
   type EventChanges,
   type EventOps,
   type RecurrenceChanges,
@@ -1053,6 +1054,7 @@ describe("applyEditScope — dieser und folgende auf einer Occurrence mit Overri
         all_day: false,
       },
       6,
+      undefined,
     );
     expect(ops.setRruleCount).toHaveBeenCalledWith("evt-1", 4);
     expect(ops.deleteExceptionsFromDate).toHaveBeenCalledWith("evt-1", "2026-06-22");
@@ -1067,6 +1069,7 @@ describe("applyEditScope — dieser und folgende auf einer Occurrence mit Overri
       master,
       expect.objectContaining({ start_at: "2026-06-29T14:00:00.000Z" }),
       null,
+      undefined,
     );
     expect(ops.setRruleUntil).toHaveBeenCalledWith("evt-1", "2026-06-22T21:59:59.999Z");
     expect(ops.deleteExceptionsFromDate).toHaveBeenCalledWith("evt-1", "2026-06-22");
@@ -1081,6 +1084,7 @@ describe("applyEditScope — dieser und folgende auf einer Occurrence mit Overri
       klavier(),
       expect.objectContaining({ start_at: "2026-06-08T14:00:00.000Z" }),
       9,
+      undefined,
     );
   });
 
@@ -1105,6 +1109,7 @@ describe("applyEditScope — dieser und folgende auf einer Occurrence mit Overri
       master,
       expect.objectContaining({ start_at: "2026-10-26T15:00:00.000Z" }),
       null,
+      undefined,
     );
   });
 
@@ -1119,6 +1124,7 @@ describe("applyEditScope — dieser und folgende auf einer Occurrence mit Overri
       klavier(),
       expect.objectContaining({ start_at: "2026-06-29T14:00:00.000Z" }),
       6,
+      undefined,
     );
     expect(ops.modifyOccurrence).toHaveBeenCalledWith("evt-1", "2026-06-22", later);
   });
@@ -1139,6 +1145,7 @@ describe("applyEditScope — dieser und folgende auf einer Occurrence mit Overri
         end_at: "2026-06-29T16:00:00.000Z",
       }),
       6,
+      undefined,
     );
   });
 
@@ -1227,7 +1234,15 @@ describe("applyEditScope — dieser und folgende auf einen anderen Tag", () => {
     all_day: false,
   });
 
-  async function record(master: EventRow, occurrenceKey: string, changes: EventChanges) {
+  /** Was der Screen bei einem Termin mit Override zusätzlich schickt. */
+  type Tail = Pick<ApplyEditScopeArgs, "tailChanges" | "tailFollowsDay">;
+
+  async function record(
+    master: EventRow,
+    occurrenceKey: string,
+    changes: EventChanges,
+    tail: Tail = {},
+  ) {
     const { ops, steps } = createRecordingEventOps({ eventId: master.id, occurrenceKey });
     await applyEditScope({
       ops,
@@ -1237,6 +1252,7 @@ describe("applyEditScope — dieser und folgende auf einen anderen Tag", () => {
       isRecurring: true,
       master,
       changes,
+      ...tail,
     });
     return steps;
   }
@@ -1251,11 +1267,12 @@ describe("applyEditScope — dieser und folgende auf einen anderen Tag", () => {
     occurrenceKey: string,
     changes: EventChanges,
     to = "2026-12-31T22:59:59.999Z",
+    tail: Tail = {},
   ) {
     let old = master;
     let split: EventRow | null = null;
     let override: Partial<EventChanges> | null = null;
-    for (const step of await record(master, occurrenceKey, changes)) {
+    for (const step of await record(master, occurrenceKey, changes, tail)) {
       switch (step.op) {
         case "update_master":
           old = { ...old, ...step.changes, ...step.recurrence };
@@ -1587,5 +1604,166 @@ describe("applyEditScope — dieser und folgende auf einen anderen Tag", () => {
       { op: "delete_exceptions_from" },
     ]);
     expect(Object.keys(steps[0]!)).not.toContain("rrule_byweekday");
+  });
+
+  describe("mit Override: die Serie danach macht den neuen Tag mit", () => {
+    // Die Serienwerte, wie `seriesChanges` sie liefert: am Regel-Tag verankert.
+    const series = (start = "2026-12-15T17:00:00.000Z") => ({
+      ...movedTo(start),
+      location: "Halle",
+    });
+    const follow: Tail = { tailChanges: series(), tailFollowsDay: true };
+
+    test("Uhrzeit und Ort der Folgetermine kommen aus der Serie, der Termin behält seine", async () => {
+      // Der 15.12. hat einen eigenen Ort und beginnt schon um 10 Uhr.
+      const own = { ...movedTo("2026-12-16T09:00:00.000Z"), location: "Sportplatz" };
+      expect(await record(dienstags(), "2026-12-15", own, follow)).toEqual([
+        {
+          op: "insert_split_event",
+          changes: series("2026-12-23T17:00:00.000Z"),
+          rrule_count: null,
+          rrule_byweekday: [3],
+        },
+        { op: "set_rrule_until", until: "2026-12-15T22:59:59.999Z" },
+        { op: "delete_exceptions_from" },
+        { op: "modify_occurrence", override: own },
+      ]);
+    });
+
+    test.each([
+      {
+        name: "wöchentlich ohne Ende",
+        master: dienstags(),
+        start: "2026-12-16T17:00:00.000Z",
+        to: "2027-01-06T22:59:59.999Z",
+        old: ["12-01 18:00", "12-08 18:00", "12-16 18:00 (geändert)"],
+        split: ["12-23 18:00", "12-30 18:00", "01-06 18:00"],
+      },
+      {
+        name: "Anzahl 6: zusammen sechs",
+        master: dienstags({ rrule_count: 6 }),
+        start: "2026-12-16T17:00:00.000Z",
+        old: ["12-01 18:00", "12-08 18:00", "12-16 18:00 (geändert)"],
+        split: ["12-23 18:00", "12-30 18:00", "01-06 18:00"],
+      },
+      {
+        name: "Ende 05.01.: zusammen sechs",
+        master: dienstags({ rrule_until: "2027-01-05T22:59:59.999Z" }),
+        start: "2026-12-16T17:00:00.000Z",
+        old: ["12-01 18:00", "12-08 18:00", "12-16 18:00 (geändert)"],
+        split: ["12-23 18:00", "12-30 18:00", "01-06 18:00"],
+      },
+      {
+        name: "Ende 05.01., auf einen Tag der Serie: das Ende bleibt",
+        master: dienstags({ rrule_until: "2027-01-05T22:59:59.999Z" }),
+        start: "2026-12-22T17:00:00.000Z",
+        old: ["12-01 18:00", "12-08 18:00", "12-22 18:00 (geändert)"],
+        split: ["12-29 18:00", "01-05 18:00"],
+      },
+      {
+        name: "alle zwei Wochen",
+        master: dienstags({ rrule_interval: 2 }),
+        start: "2026-12-16T17:00:00.000Z",
+        to: "2027-01-14T22:59:59.999Z",
+        old: ["12-01 18:00", "12-16 18:00 (geändert)"],
+        split: ["12-30 18:00", "01-13 18:00"],
+      },
+      {
+        name: "monatlich",
+        master: monatlich(),
+        start: "2026-12-16T17:00:00.000Z",
+        to: "2027-02-28T22:59:59.999Z",
+        old: ["11-15 18:00", "12-16 18:00 (geändert)"],
+        split: ["01-16 18:00", "02-16 18:00"],
+      },
+      {
+        name: "täglich mit Anzahl 5",
+        master: taeglich({ rrule_count: 5 }),
+        start: "2026-12-16T17:00:00.000Z",
+        old: ["12-13 18:00", "12-14 18:00", "12-16 18:00 (geändert)"],
+        split: ["12-17 18:00", "12-18 18:00"],
+      },
+      {
+        name: "zurück auf den Regel-Tag",
+        master: dienstags({ rrule_count: 5 }),
+        start: "2026-12-15T17:00:00.000Z",
+        old: ["12-01 18:00", "12-08 18:00", "12-15 18:00 (geändert)"],
+        split: ["12-22 18:00", "12-29 18:00"],
+      },
+    ])("$name", async ({ master, start, to = "2027-06-30T00:00:00.000Z", old, split }) => {
+      expect(await save(master, "2026-12-15", movedTo(start), to, follow)).toEqual({
+        old: [...old],
+        split: [...split],
+      });
+    });
+
+    test.each([
+      {
+        name: "letzter einer Anzahl",
+        end: { rrule_count: 3 },
+        start: "2026-12-16T17:00:00.000Z",
+      },
+      {
+        name: "letzter vor dem Ende",
+        end: { rrule_until: "2026-12-15T22:59:59.999Z" },
+        start: "2026-12-16T17:00:00.000Z",
+      },
+      {
+        name: "auf den letzten Tag der Serie",
+        end: { rrule_until: "2026-12-22T22:59:59.999Z" },
+        start: "2026-12-22T17:00:00.000Z",
+      },
+    ])("$name: Danach kommt nichts mehr, also auch keine leere neue Serie", async (row) => {
+      const changes = movedTo(row.start);
+      const steps = await record(dienstags(row.end), "2026-12-15", changes, follow);
+      expect(steps.map((step) => step.op)).toEqual([
+        "rrule_count" in row.end ? "set_rrule_count" : "set_rrule_until",
+        "delete_exceptions_from",
+        "modify_occurrence",
+      ]);
+    });
+
+    test("erster Termin: Die alte Serie behält nur ihn", async () => {
+      const saved = await save(
+        dienstags({ rrule_count: 4 }),
+        "2026-12-01",
+        movedTo("2026-12-02T17:00:00.000Z"),
+        "2027-06-30T00:00:00.000Z",
+        { tailChanges: series("2026-12-01T17:00:00.000Z"), tailFollowsDay: true },
+      );
+      expect(saved).toEqual({
+        old: ["12-02 18:00 (geändert)"],
+        split: ["12-09 18:00", "12-16 18:00", "12-23 18:00"],
+      });
+    });
+
+    // Donnerstag passt zur Regel: Wanderte sie mit, käme der alte Freitag zurück.
+    test.each([
+      { day: "Samstag", start: "2026-12-19T17:00:00.000Z", moved: "12-19 18:00 (geändert)" },
+      { day: "Donnerstag", start: "2026-12-17T17:00:00.000Z", moved: "12-17 18:00 (geändert)" },
+    ])("Mo–Fr, Freitag auf $day: Die Serie läuft unverändert ab Montag weiter", async (row) => {
+      const saved = await save(
+        werktags(),
+        "2026-12-18",
+        movedTo(row.start),
+        "2026-12-22T22:59:59.999Z",
+        { tailChanges: series("2026-12-18T17:00:00.000Z"), tailFollowsDay: true },
+      );
+      expect(saved).toEqual({
+        old: ["12-14 18:00", "12-15 18:00", "12-16 18:00", "12-17 18:00", row.moved],
+        split: ["12-21 18:00", "12-22 18:00"],
+      });
+    });
+
+    test("lag er schon vorher auf Mittwoch und nur der Titel ist neu: weiter dienstags", async () => {
+      const changes = { ...movedTo("2026-12-16T17:00:00.000Z"), title: "Neu" };
+      const saved = await save(dienstags(), "2026-12-15", changes, undefined, {
+        tailChanges: series(),
+      });
+      expect(saved).toEqual({
+        old: ["12-01 18:00", "12-08 18:00", "12-16 18:00 (geändert)"],
+        split: ["12-22 18:00", "12-29 18:00"],
+      });
+    });
   });
 });

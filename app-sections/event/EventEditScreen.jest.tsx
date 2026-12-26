@@ -1332,11 +1332,20 @@ describe("EventEditScreen: dieser und folgende auf einer Occurrence mit Override
   async function saveOn(occ: string, scope: EditScope, edit: () => Promise<void>) {
     await pressSaveOn(occ, scope, edit);
     await waitFor(() => expect(mockUpdateEvent).toHaveBeenCalledTimes(1));
-    return savedVars() as SaveVars & { tailChanges?: EventChanges };
+    return savedVars() as SaveVars & { tailChanges?: EventChanges; tailFollowsDay?: boolean };
   }
 
   const setLocation = () =>
     fireEvent.changeText(screen.getByLabelText(i18n.t("cal.edit.fieldLocation")), "Raum 5");
+
+  /** Donnerstag, 25.06.: weder der Tag des Overrides (23.) noch der Regel-Tag (22.) noch der 29. */
+  async function setStartDay() {
+    const label = i18n.t("cal.edit.fieldStartDate").replace(/[()]/g, "\\$&");
+    await fireEvent.press(screen.getByRole("button", { name: new RegExp(`^${label},`) }));
+    await act(() => {
+      mockPickerProps?.onPick(new Date("2026-06-25T16:00:00.000Z"));
+    });
+  }
 
   it("nur Ort geändert: Occurrence behält Override, Serie bekommt nur den Ort", async () => {
     const vars = await saveOn("2026-06-22", "forward", setLocation);
@@ -1369,17 +1378,26 @@ describe("EventEditScreen: dieser und folgende auf einer Occurrence mit Override
     expect(vars.tailChanges?.title).toBe("Musikschule");
   });
 
-  it("reines Datum geändert: gilt nur für die Occurrence", async () => {
-    const vars = await saveOn("2026-06-22", "forward", async () => {
-      const label = i18n.t("cal.edit.fieldStartDate").replace(/[()]/g, "\\$&");
-      await fireEvent.press(screen.getByRole("button", { name: new RegExp(`^${label},`) }));
-      await act(() => {
-        mockPickerProps?.onPick(new Date("2026-06-25T16:00:00.000Z"));
-      });
-    });
+  it("reines Datum geändert: Die Folgetermine machen den Tag mit, mit den Zeiten der Serie", async () => {
+    const vars = await saveOn("2026-06-22", "forward", setStartDay);
 
     expect(vars.changes.start_at.startsWith("2026-06-25")).toBe(true);
     expect(vars.tailChanges?.start_at).toBe("2026-06-22T14:00:00.000Z");
+    expect(vars.tailFollowsDay).toBe(true);
+  });
+
+  it("Starttag unverändert: Die Folgetermine bleiben, obwohl der Override auf einem anderen Tag liegt", async () => {
+    const vars = await saveOn("2026-06-22", "forward", setLocation);
+    expect(vars.tailChanges).toBeDefined();
+    expect(vars.tailFollowsDay).toBeUndefined();
+  });
+
+  it.each([
+    { name: "Occurrence ohne Override", occ: "2026-06-29", scope: "forward" as const },
+    { name: "„Nur diesen“ auf dem Override", occ: "2026-06-22", scope: "this" as const },
+  ])("$name, Datum geändert: kein tailFollowsDay", async ({ occ, scope }) => {
+    const vars = await saveOn(occ, scope, setStartDay);
+    expect(vars.tailFollowsDay).toBeUndefined();
   });
 
   it("Occurrence ohne Override: kein tailChanges", async () => {
@@ -1451,6 +1469,41 @@ describe("EventEditScreen: dieser und folgende auf einer Occurrence mit Override
     expect(second.tailChanges).toEqual(first.tailChanges);
     expect(second.baseVersion).toBe(occurrenceVersion(theirs, "2026-06-22"));
     expect(useConflictStore.getState().queue).toHaveLength(0);
+  });
+
+  it("Datum geändert, fremde Änderung ohne Inhaltsabweichung: stilles Nachspeichern, die Serie wandert weiter mit", async () => {
+    // `tailChanges` bleibt am Regel-Tag verankert, die Serien-Seite des Vergleichs
+    // sieht im neuen Tag also keine Abweichung.
+    const theirs = { ...klavier, updated_at: "2026-10-01T09:00:00.000Z" };
+    mockUpdateEvent.mockRejectedValueOnce(new EventConflictError(theirs));
+    await pressSaveOn("2026-06-22", "forward", setStartDay);
+
+    await waitFor(() => expect(mockUpdateEvent).toHaveBeenCalledTimes(2));
+    expect(mockUpdateEvent.mock.calls[1][0]).toMatchObject({ tailFollowsDay: true });
+    expect(useConflictStore.getState().queue).toHaveLength(0);
+  });
+
+  it("Datum geändert, Konflikt am Titel der Serie: nur diese Zeile, „Deine Fassung speichern“ lässt die Serie mitwandern", async () => {
+    const theirs = {
+      ...klavier,
+      title: "Musikschule Nord",
+      updated_at: "2026-10-01T09:00:00.000Z",
+    };
+    mockUpdateEvent.mockRejectedValueOnce(new EventConflictError(theirs));
+    await pressSaveOn("2026-06-22", "forward", setStartDay);
+
+    await waitFor(() => expect(useConflictStore.getState().queue).toHaveLength(1));
+    const { rows, onKeepMine } = useConflictStore.getState().queue[0]!;
+    expect(rows.map((row) => row.label)).toEqual([i18n.t("cal.edit.fieldTitle")]);
+
+    await act(() => {
+      onKeepMine();
+    });
+    await waitFor(() => expect(mockUpdateEvent).toHaveBeenCalledTimes(2));
+    expect(mockUpdateEvent.mock.calls[1][0]).toMatchObject({
+      tailFollowsDay: true,
+      baseVersion: occurrenceVersion(theirs, "2026-06-22"),
+    });
   });
 });
 

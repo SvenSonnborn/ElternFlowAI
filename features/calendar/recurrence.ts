@@ -119,9 +119,17 @@ export interface ApplyEditScopeArgs {
    * `occurrenceKey` (so liefert sie `seriesChanges`). `changes` trägt dort den
    * Override der Occurrence; ohne `tailChanges` startete die neue Serie bei
    * dessen Datum und Uhrzeit statt bei der Regel. `applyEditScope` schiebt
-   * sie selbst auf den nächsten Regel-Termin. Nie zusammen mit `recurrence`.
+   * sie selbst auf den nächsten Regel-Termin; an welchen Tagen der liegt, sagt
+   * `tailFollowsDay`. Nie zusammen mit `recurrence`.
    */
   tailChanges?: EventChanges | null;
+  /**
+   * Nur mit `tailChanges`: Der Nutzer hat in diesem Formular den Starttag
+   * geändert, die Folgetermine machen den Schritt mit wie ohne Override. Aus den
+   * Daten lässt sich das nicht ablesen: Lag der Override schon vorher auf einem
+   * anderen Tag, weicht `changes.start_at` genauso vom Schlüssel ab.
+   */
+  tailFollowsDay?: boolean;
 }
 
 function dayBefore(occurrenceKey: string): string {
@@ -309,10 +317,8 @@ export function anchorChangesToDate(
 }
 
 /**
- * Wendet eine Bearbeitung im gewählten Umfang an. „dieser und folgende"
- * schneidet die Serie an `occurrenceKey`, und die neue beginnt mit der
- * bearbeiteten Occurrence. Ist deren Starttag geändert, genügt `dtstart` allein
- * nicht:
+ * Die Regel der Serie ab der bearbeiteten Occurrence, wenn sie deren Starttag
+ * `start` mitmacht. `dtstart` allein genügt dafür nicht:
  *
  * - **Der Wochentag wandert mit**, wenn die Regel genau einen hat. `rrule`
  *   überspränge sonst den Start, der nicht zu `rrule_byweekday` passt, und der
@@ -325,28 +331,61 @@ export function anchorChangesToDate(
  *   liegt, was mit „ab hier löschen“ weg ist oder einer Folgeserie gehört, und
  *   eine Anzahl liefe dort hinein.
  *
- * Ab der ersten Occurrence schreibt beides die Regel der ganzen Serie um, und
- * ihre Exceptions fallen, weil sie an den alten Tagen hängen. Bleibt die Regel,
- * bleiben auch sie.
+ * `byweekday` fehlt, solange der Wochentag des Masters gilt; `untilAsCount` ist
+ * null, solange sein Ende gilt, und zählt die bearbeitete Occurrence mit.
+ */
+function ruleOnNewDay(
+  master: EventRow,
+  occurrenceKey: string,
+  start: Date,
+): { byweekday: number[] | undefined; untilAsCount: number | null } {
+  const newDay = zonedDateKey(start, master.timezone);
+  const weekday = zonedIsoWeekday(start, master.timezone);
+  const byweekday =
+    master.rrule_byweekday?.length === 1 && master.rrule_byweekday[0] !== weekday
+      ? [weekday]
+      : undefined;
+  const daysUntilEnd =
+    newDay !== occurrenceKey && master.rrule_until !== null
+      ? allOccurrences(master).map((d) => zonedDateKey(d, master.timezone))
+      : null;
+  const untilAsCount =
+    daysUntilEnd && !daysUntilEnd.includes(newDay)
+      ? daysUntilEnd.filter((day) => day >= occurrenceKey).length
+      : null;
+  return { byweekday, untilAsCount };
+}
+
+/**
+ * Wendet eine Bearbeitung im gewählten Umfang an. „dieser und folgende"
+ * schneidet die Serie an `occurrenceKey`, und die neue beginnt mit der
+ * bearbeiteten Occurrence. Ist deren Starttag geändert, macht die neue Serie ihn
+ * mit (`ruleOnNewDay`). Ab der ersten Occurrence schreibt das die Regel der
+ * ganzen Serie um, und ihre Exceptions fallen, weil sie an den alten Tagen
+ * hängen. Bleibt die Regel, bleiben auch sie.
  *
  * Trägt die Occurrence einen Override (`tailChanges` gesetzt, Spec 2026-12-08,
  * Nr. 7), endet die alte Serie *mit* ihr, die neue beginnt am nächsten
  * Regel-Termin (`nextOccurrenceAfter`), falls es noch einen gibt, und die
- * Occurrence behält die Formularwerte per `modifyOccurrence`. Genauso, wenn ihr
- * Tag geändert ist und die Regel **mehrere Wochentage** hat: Ein verschobener
- * Termin sagt nichts über die anderen Tage. Das gilt auch, wenn der neue Tag
- * zur Regel passt — Freitag auf Donnerstag brächte als `dtstart` den alten
- * Freitag gleich wieder mit. Das sind höchstens vier Schritte, und es gibt
- * keine `updateMaster`-Abkürzung für die erste Occurrence: Ihr Override oder
- * ihr Tag flösse sonst in die ganze Serie.
+ * Occurrence behält die Formularwerte per `modifyOccurrence`. Mit
+ * `tailFollowsDay` ist das der nächste Termin nach dem neuen Tag in der
+ * mitgewanderten Regel.
+ *
+ * Denselben Weg geht eine Occurrence ohne Override, wenn ihr Tag geändert ist
+ * und die Regel **mehrere Wochentage** hat: Ein verschobener Termin sagt nichts
+ * über die anderen Tage, deshalb wandert hier nie etwas mit. Das gilt auch, wenn
+ * der neue Tag zur Regel passt — Freitag auf Donnerstag brächte als `dtstart`
+ * den alten Freitag gleich wieder mit. Das sind höchstens vier Schritte, und es
+ * gibt keine `updateMaster`-Abkürzung für die erste Occurrence: Ihr Override
+ * oder ihr Tag flösse sonst in die ganze Serie.
  */
 export async function applyEditScope(args: ApplyEditScopeArgs): Promise<void> {
   const { ops, scope, eventId, occurrenceKey, isRecurring, master, changes, recurrence } = args;
   const newStart = new Date(changes.start_at);
   const newDay = zonedDateKey(newStart, master.timezone);
-  const dayMoved = newDay !== occurrenceKey;
+  const manyWeekdays = (master.rrule_byweekday?.length ?? 0) > 1;
   const tailChanges =
-    args.tailChanges ?? (dayMoved && (master.rrule_byweekday?.length ?? 0) > 1 ? changes : null);
+    args.tailChanges ?? (newDay !== occurrenceKey && manyWeekdays ? changes : null);
 
   if (recurrence) {
     // Exceptions are keyed by the occurrence dates the *old* rule produced, so a
@@ -384,35 +423,38 @@ export async function applyEditScope(args: ApplyEditScopeArgs): Promise<void> {
   }
 
   if (scope === "forward" && isRecurring && tailChanges) {
-    const next = nextOccurrenceAfter(master, occurrenceKey);
-    const tail = next && anchorChangesToDate(next, tailChanges, master.timezone);
-    if (master.rrule_count != null) {
-      const consumed = consumedBefore(master, occurrenceKey);
-      if (tail) await ops.insertSplitEvent(master, tail, master.rrule_count - consumed - 1);
-      await ops.setRruleCount(eventId, consumed + 1);
-    } else {
-      if (tail) await ops.insertSplitEvent(master, tail, null);
-      await ops.setRruleUntil(eventId, endOfDayInstant(occurrenceKey, master.timezone));
+    const consumed = master.rrule_count != null ? consumedBefore(master, occurrenceKey) : 0;
+    const moved =
+      args.tailFollowsDay && !manyWeekdays ? ruleOnNewDay(master, occurrenceKey, newStart) : null;
+    // Wie viele Termine die Serie ab hier noch hat, die Occurrence mitgezählt.
+    const remaining =
+      master.rrule_count != null ? master.rrule_count - consumed : (moved?.untilAsCount ?? null);
+    const next = moved
+      ? nextOccurrenceAfter(
+          {
+            ...master,
+            start_at: changes.start_at,
+            rrule_byweekday: moved.byweekday ?? master.rrule_byweekday,
+            rrule_count: remaining,
+            rrule_until: remaining === null ? master.rrule_until : null,
+          },
+          newDay,
+        )
+      : nextOccurrenceAfter(master, occurrenceKey);
+    if (next) {
+      const tail = anchorChangesToDate(next, tailChanges, master.timezone);
+      const tailCount = remaining === null ? null : remaining - 1;
+      await ops.insertSplitEvent(master, tail, tailCount, moved?.byweekday);
     }
+    if (master.rrule_count != null) await ops.setRruleCount(eventId, consumed + 1);
+    else await ops.setRruleUntil(eventId, endOfDayInstant(occurrenceKey, master.timezone));
     await ops.deleteExceptionsFromDate(eventId, occurrenceKey);
     await ops.modifyOccurrence(eventId, occurrenceKey, changes);
     return;
   }
 
   if (scope === "forward" && isRecurring) {
-    const weekday = zonedIsoWeekday(newStart, master.timezone);
-    const byweekday =
-      master.rrule_byweekday?.length === 1 && master.rrule_byweekday[0] !== weekday
-        ? [weekday]
-        : undefined;
-    const daysUntilEnd =
-      dayMoved && master.rrule_until !== null
-        ? allOccurrences(master).map((d) => zonedDateKey(d, master.timezone))
-        : null;
-    const untilAsCount =
-      daysUntilEnd && !daysUntilEnd.includes(newDay)
-        ? daysUntilEnd.filter((day) => day >= occurrenceKey).length
-        : null;
+    const { byweekday, untilAsCount } = ruleOnNewDay(master, occurrenceKey, newStart);
     const updateWholeSeries = async () => {
       if (!byweekday && untilAsCount === null) {
         await ops.updateMaster(eventId, changes);
