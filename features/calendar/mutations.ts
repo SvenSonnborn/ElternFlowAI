@@ -79,6 +79,11 @@ export interface UpdateEventVars extends DeleteEventVars {
    */
   tailChanges?: EventChanges | null;
   /**
+   * Bedeutung wie `ApplyEditScopeArgs.tailFollowsDay`. Der Screen setzt es, weil
+   * nur er weiß, auf welchem Tag das Formular geöffnet wurde.
+   */
+  tailFollowsDay?: boolean;
+  /**
    * Die Zone des Termins (`events.timezone`), für `canApplyOptimistically`s
    * Datumsvergleich (Befund C, PR #121) — nicht für den eigentlichen
    * Schreibpfad: `updateEvent` liest die Zone dafür aus dem frisch
@@ -131,6 +136,7 @@ export async function updateEvent(vars: UpdateEventVars, deps: UpdateEventDeps):
     changes: vars.changes,
     recurrence: vars.recurrence,
     tailChanges: vars.tailChanges,
+    tailFollowsDay: vars.tailFollowsDay,
     ops,
   });
   await applySteps(vars, steps, deps);

@@ -22,7 +22,11 @@ import { createEvent, type CreateEventVars } from "@/features/calendar/createMut
 import { EventConflictError } from "@/features/calendar/errors";
 import { createSupabaseApplyEventChange } from "@/features/calendar/eventChange";
 import { expandEvents } from "@/features/calendar/expand";
-import { updateEvent, type UpdateEventDeps } from "@/features/calendar/mutations";
+import {
+  updateEvent,
+  type UpdateEventDeps,
+  type UpdateEventVars,
+} from "@/features/calendar/mutations";
 import { EVENT_SELECT, fetchEventById, fetchEventsInRange } from "@/features/calendar/queries";
 import { occurrenceVersion, parseOccurrenceVersion } from "@/features/calendar/version";
 
@@ -354,6 +358,50 @@ describe("apply_event_change gegen die lokale Instanz", () => {
       ]);
     },
   );
+
+  it("„Dieser und folgende“ auf einem Termin mit eigenem Ort, Dienstag auf Mittwoch: Die Serie danach läuft mittwochs am Ort der Serie", async () => {
+    const { id, title } = await seedEvent({ recurrence: "weekly", recurrenceCount: 5 });
+    const key = "2026-11-17";
+    const save = async (vars: Pick<UpdateEventVars, "scope" | "changes" | "tailChanges">) =>
+      updateEvent(
+        {
+          ...vars,
+          tailFollowsDay: vars.scope === "forward",
+          eventId: id,
+          occurrenceKey: key,
+          isRecurring: true,
+          baseVersion: occurrenceVersion(await load(clientA, id), key),
+          requestId: crypto.randomUUID(),
+          timezone: "Europe/Berlin",
+        },
+        depsFor(clientA),
+      );
+    const tuesday = changes(title, "2026-11-17T07:00:00.000Z", "2026-11-17T08:00:00.000Z");
+    const wednesday = changes(title, "2026-11-18T07:00:00.000Z", "2026-11-18T08:00:00.000Z");
+    await save({ scope: "this", changes: { ...tuesday, location: "Halle" } });
+
+    await save({
+      scope: "forward",
+      changes: { ...wednesday, location: "Halle" },
+      tailChanges: tuesday,
+    });
+
+    // Beide Hälften tragen den Titel; B sieht sie so, wie der Kalender sie zeigt.
+    const from = new Date("2026-11-01T00:00:00.000Z");
+    const to = new Date("2027-01-31T00:00:00.000Z");
+    const rows = (await fetchEventsInRange(from, to, clientB)).filter((r) => r.title === title);
+    const shown = (half: typeof rows) =>
+      expandEvents(half, from, to, lightTheme).map((o) => [o.startAt.toISOString(), o.location]);
+    expect(shown(rows.filter((r) => r.id === id))).toEqual([
+      ["2026-11-03T07:00:00.000Z", null],
+      ["2026-11-10T07:00:00.000Z", null],
+      ["2026-11-18T07:00:00.000Z", "Halle"],
+    ]);
+    expect(shown(rows.filter((r) => r.id !== id))).toEqual([
+      ["2026-11-25T07:00:00.000Z", null],
+      ["2026-12-02T07:00:00.000Z", null],
+    ]);
+  });
 
   it("Regelwechsel durch A, während B dieselbe Occurrence geändert hat: EventConflictError, Exceptions unverändert", async () => {
     const { id } = await seedEvent({ recurrence: "weekly" });

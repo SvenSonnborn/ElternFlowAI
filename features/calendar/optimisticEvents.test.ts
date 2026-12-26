@@ -1447,7 +1447,7 @@ describe("canApplyOptimistically", () => {
     ).toBe(false);
   });
 
-  test("forward mit tailChanges und verschobenem Override-Datum → true", () => {
+  test("forward mit tailChanges und verschobenem Override-Datum → true, mit tailFollowsDay → false", () => {
     // Spec 2026-12-08, Nr. 7: Die neue Serie schreibt aus `tailChanges`, nicht
     // aus `changes` — der Datumsvergleich gegen `changes` sagt nichts mehr.
     const override = changes({
@@ -1467,6 +1467,17 @@ describe("canApplyOptimistically", () => {
         tailChanges,
       }),
     ).toBe(true);
+    // Wandern die Folgetermine mit, kennt das Overlay ihre neuen Tage nicht.
+    expect(
+      canApplyOptimistically({
+        ...base,
+        occurrenceKey: "2026-06-22",
+        scope: "forward",
+        changes: override,
+        tailChanges,
+        tailFollowsDay: true,
+      }),
+    ).toBe(false);
   });
 
   test("fehlendes oder `null` `recurrence` blockt nicht", () => {
