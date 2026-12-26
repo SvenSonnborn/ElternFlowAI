@@ -5,15 +5,15 @@ import type { Theme } from "@/design-system/themes";
 
 import { palette } from "@/design-system";
 
-const SLUG_TO_HEX: Record<string, string> = {
-  schule: palette.event.schule,
-  arzt: palette.event.arzt,
-  sport: palette.event.sport,
-  training: palette.event.sport,
-  ha: palette.event.ha,
-  hausaufgaben: palette.event.ha,
-  family: palette.event.family,
-  meal: palette.event.meal,
+const SLUG_TO_COLOR: Record<string, (theme: Theme) => string> = {
+  schule: (theme) => theme.eventSchule,
+  arzt: (theme) => theme.eventArzt,
+  sport: (theme) => theme.eventSport,
+  training: (theme) => theme.eventSport,
+  ha: () => palette.event.ha,
+  hausaufgaben: () => palette.event.ha,
+  family: (theme) => theme.eventFamily,
+  meal: (theme) => theme.eventMeal,
 };
 
 const SLUG_TO_ICON: Record<string, IconName> = {
@@ -38,8 +38,8 @@ const DB_ICON_TO_ICON: Record<string, IconName> = {
 };
 
 export function eventColorFor(slug: string, roleFallback: string, theme: Theme): string {
-  const hex = SLUG_TO_HEX[slug];
-  if (hex) return hex;
+  const color = SLUG_TO_COLOR[slug];
+  if (color) return color(theme);
   const themed = (theme as unknown as Record<string, string | undefined>)[roleFallback];
   return themed ?? theme.primary;
 }

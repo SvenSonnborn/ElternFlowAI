@@ -15,9 +15,8 @@ import {
   SyncNotice,
   TopBar,
 } from "@/app-sections/shared";
-import { palette } from "@/design-system";
 import { useTheme } from "@/design-system/ThemeProvider";
-import { Button, Card, Screen, Text } from "@/design-system/ui";
+import { Card, Screen, Text } from "@/design-system/ui";
 import {
   useCurrentParent,
   useFamilyChildren,
@@ -26,6 +25,7 @@ import {
 } from "@/features/auth";
 import {
   buildCalendarTheme,
+  eventColorFor,
   isOptimisticEventId,
   segmentsForDay,
   segmentTimeLabel,
@@ -36,13 +36,7 @@ import {
 
 import { CalendarDay } from "./CalendarDay";
 
-const LEGEND: { slug: "arzt" | "schule" | "sport" | "family" | "meal"; color: string }[] = [
-  { slug: "arzt", color: palette.event.arzt },
-  { slug: "schule", color: palette.event.schule },
-  { slug: "sport", color: palette.event.sport },
-  { slug: "family", color: palette.event.family },
-  { slug: "meal", color: palette.event.meal },
-];
+const LEGEND = ["arzt", "schule", "sport", "family", "meal"] as const;
 
 function formatDurationLabel(durationMin: number, t: TFunction): string {
   const hours = Math.floor(durationMin / 60);
@@ -115,11 +109,18 @@ export function KalenderScreen() {
           hideExtraDays={false}
         />
         <View className="mt-2 flex-row flex-wrap items-center justify-around gap-y-2 border-t border-line pt-3">
-          {LEGEND.map((item) => (
-            <View key={item.slug} className="flex-row items-center gap-1.5">
-              <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: item.color }} />
+          {LEGEND.map((slug) => (
+            <View key={slug} className="flex-row items-center gap-1.5">
+              <View
+                style={{
+                  width: 7,
+                  height: 7,
+                  borderRadius: 4,
+                  backgroundColor: eventColorFor(slug, "primary", theme),
+                }}
+              />
               <Text variant="caption" tone="inkSecondary">
-                {t(`cal.legend.${item.slug}`)}
+                {t(`cal.legend.${slug}`)}
               </Text>
             </View>
           ))}
@@ -248,8 +249,6 @@ export function KalenderScreen() {
           })}
         </View>
       )}
-
-      <Button label={t("cal.add.voice")} variant="soft" tone="accent" block className="mt-4" />
     </Screen>
   );
 }

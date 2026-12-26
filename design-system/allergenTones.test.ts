@@ -1,24 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
+import { contrast } from "@/testing/wcag";
+
 import { darkTheme, lightTheme, type Theme } from "./themes";
 
 const levels = ["allergenContains", "allergenMaybe", "allergenTraces", "allergenCheck"] as const;
-
-/** Relative Luminanz einer `#RRGGBB`-Farbe nach WCAG 2.2. */
-function luminance(hex: string): number {
-  expect(hex).toMatch(/^#[0-9a-f]{6}$/i);
-  const channel = (start: number) => {
-    const c = parseInt(hex.slice(start, start + 2), 16) / 255;
-    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  };
-  return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
-}
-
-function contrast(a: string, b: string): number {
-  const [low, high] = [luminance(a), luminance(b)].sort((x, y) => x - y);
-  // Invariante: zwei Eingaben, also zwei Werte.
-  return (high! + 0.05) / (low! + 0.05);
-}
 
 const themes: [string, Theme][] = [
   ["hell", lightTheme],

@@ -311,7 +311,6 @@
       "eventSpan": "{{title}}, {{day}}, {{time}}"
     },
     "add": {
-      "voice": "Add by voice",
       "new": "Add event",
       "requiresAuth": "Sign in to add events."
     },

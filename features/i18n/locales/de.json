@@ -311,7 +311,6 @@
       "eventSpan": "{{title}}, {{day}}, {{time}}"
     },
     "add": {
-      "voice": "Termin per Sprache",
       "new": "Termin hinzufügen",
       "requiresAuth": "Melde dich an, um Termine hinzuzufügen."
     },

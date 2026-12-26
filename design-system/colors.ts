@@ -108,14 +108,21 @@ export const palette = {
     butter: "#FDE68A",
   },
 
-  // Event color coding (calendar/homework type tags)
+  // Event color coding (calendar/homework type tags). Je Typ ein Ton für hell und
+  // dunkel: 3:1 auf der Karte und untereinander unterscheidbar, auch bei
+  // Rot-Grün-Schwäche. `eventTones.test.ts` hält beides fest.
   event: {
-    schule: "#4ECDC4", // mint — school
-    arzt: "#FBA1B7", // pink — doctor
-    sport: "#FF9F1C", // orange — sport
-    ha: "#C4B5FD", // violet — homework
-    family: "#7DD3FC", // sky — social/family
-    meal: "#34D399", // success — meal
+    schule: "#339389", // mint — school
+    schuleDark: "#00C5B5",
+    arzt: "#D12B4F", // pink — doctor
+    arztDark: "#FE677B",
+    sport: "#C57422", // orange — sport
+    sportDark: "#E99609",
+    family: "#2A85FF", // blue — social/family
+    familyDark: "#5588FE",
+    meal: "#AB70C6", // violet — meal
+    mealDark: "#C397F1",
+    ha: "#C4B5FD", // homework, not shown in the calendar
   },
 } as const;
 

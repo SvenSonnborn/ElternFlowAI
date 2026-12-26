@@ -129,6 +129,13 @@ describe("KalenderScreen Dauer", () => {
   });
 });
 
+describe("KalenderScreen Spracheinstieg", () => {
+  it("überlässt die Sprache dem Mikrofon-Knopf, ohne eigene Karte", async () => {
+    await renderScreen(<KalenderScreen />);
+    expect(screen.queryByText("Termin per Sprache")).toBeNull();
+  });
+});
+
 describe("KalenderScreen Legende", () => {
   it("zeigt Arzt, Schule, Sport, Familie und Essen, aber keine Aufgaben", async () => {
     await renderScreen(<KalenderScreen />);

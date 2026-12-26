@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import type { EditScope } from "@/features/calendar";
 import type { EventWithRelations } from "@/features/calendar/expand";
 
+import { lightTheme } from "@/design-system/themes";
 import { calendarKeys } from "@/features/calendar/queries";
 import i18n from "@/features/i18n";
 import { refocus } from "@/testing/focusEffect";
@@ -110,6 +111,15 @@ describe("EventDetailScreen: Erinnerungs-Fehler", () => {
       title: i18n.t("cal.detail.reminderError"),
       body: i18n.t("cal.error.notAuthenticated"),
     });
+  });
+});
+
+describe("EventDetailScreen: Typ-Pille", () => {
+  it("beschriftet den Typ in Textfarbe, nicht in der Typfarbe", async () => {
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(calendarKeys.one("e1"), event);
+    await renderScreen(<EventDetailScreen />, { queryClient });
+    expect(screen.getByText("Familie")).not.toHaveStyle({ color: lightTheme.eventFamily });
   });
 });
 
