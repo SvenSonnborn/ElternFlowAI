@@ -4,9 +4,9 @@ import type { Json } from "@/features/supabase/database.types";
  * Der Vertrag von `event_exceptions.override`.
  *
  * Die Spalte ist freies `jsonb`; ihr Comment in
- * [20260529091933_calendar.sql](../../supabase/migrations/20260529091933_calendar.sql)
- * nennt seit der ersten Migration fünf anerkannte Keys — `title`,
- * `description`, `start_at`, `end_at`, `location`. Wer sie liest, muss mit
+ * [20261226120000_event_change_all_day.sql](../../supabase/migrations/20261226120000_event_change_all_day.sql)
+ * nennt sechs anerkannte Keys — `title`, `description`, `start_at`, `end_at`,
+ * `location`, `all_day`. Wer sie liest, muss mit
  * allem rechnen, was tatsächlich darinsteht: Der einzige App-seitige Schreiber
  * ist `modifyOccurrence` ([recurrence.ts](./recurrence.ts)) mit ISO-Strings,
  * aber direkte DB-Schreibzugriffe, ein künftiger serverseitiger Writer und
@@ -18,6 +18,11 @@ import type { Json } from "@/features/supabase/database.types";
  * Override beanspruchte Intervall. Beide brauchen dieselbe Antwort auf „ist
  * das überhaupt ein Datum?", und zwei Antworten darauf liefen beim nächsten
  * Fix auseinander.
+ *
+ * `all_day` ist Boolean und gehört zu den Zeiten: Die App schickt es mit jedem
+ * Override, sonst stünde ein einzeln geänderter Termin mit eigener Uhrzeit
+ * plötzlich unter „Ganztägig", sobald jemand die Serie umstellt. Fehlt der Key
+ * oder ist der Wert kein Boolean, gilt der Wert der Serie.
  */
 
 /** Ein JSON-Objekt (kein Array, kein `null`) — der Türsteher vor jedem Key-Zugriff. */

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import type { Database } from "@/features/supabase/database.types";
+import type { Database, Json } from "@/features/supabase/database.types";
 
 import { lightTheme } from "@/design-system/themes";
 
@@ -434,6 +434,64 @@ describe("Override-Vertrag (ADR-035)", () => {
       lightTheme,
     );
     expect(out.find((o) => o.occurrenceKey === "2026-06-15")?.description).toBeNull();
+  });
+
+  /** Expandiert die Serie mit einem Override am 15.06.; `allDay` je Occurrence. */
+  function allDayByKey(seriesAllDay: boolean, override: Record<string, Json>) {
+    const row = { ...weeklySeries(), all_day: seriesAllDay };
+    row.event_exceptions = [
+      {
+        id: "ex-all-day",
+        event_id: row.id,
+        occurrence_date: "2026-06-15",
+        action: "modified",
+        override,
+        created_at: "2026-06-01T00:00:00.000Z",
+        updated_at: "2026-06-02T00:00:00.000Z",
+      },
+    ];
+    const out = expandEvents(
+      [row],
+      new Date("2026-06-08T00:00:00.000Z"),
+      new Date("2026-06-23T00:00:00.000Z"),
+      lightTheme,
+    );
+    return Object.fromEntries(out.map((o) => [o.occurrenceKey, o.allDay]));
+  }
+
+  test("`all_day: true` im Override macht nur diese Occurrence ganztägig", () => {
+    const override = {
+      start_at: "2026-06-14T22:00:00.000Z",
+      end_at: "2026-06-15T21:59:00.000Z",
+      all_day: true,
+    };
+    expect(allDayByKey(false, override)).toEqual({
+      "2026-06-08": false,
+      "2026-06-15": true,
+      "2026-06-22": false,
+    });
+  });
+
+  test("`all_day: false` im Override gibt einer ganztägigen Serie hier eine Uhrzeit", () => {
+    const override = {
+      start_at: "2026-06-15T07:00:00.000Z",
+      end_at: "2026-06-15T08:00:00.000Z",
+      all_day: false,
+    };
+    expect(allDayByKey(true, override)).toEqual({
+      "2026-06-08": true,
+      "2026-06-15": false,
+      "2026-06-22": true,
+    });
+  });
+
+  test.each([
+    ["ohne den Schlüssel", { title: "Neu" }],
+    ["mit Text", { title: "Neu", all_day: "false" }],
+    ["mit null", { title: "Neu", all_day: null }],
+  ])("Override %s: `allDay` kommt von der Serie", (_name, override) => {
+    expect(allDayByKey(true, override)["2026-06-15"]).toBe(true);
+    expect(allDayByKey(false, override)["2026-06-15"]).toBe(false);
   });
 
   test("ein kaputtes Override-Datum leert nicht den ganzen Kalender", () => {

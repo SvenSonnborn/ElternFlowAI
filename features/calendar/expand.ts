@@ -172,6 +172,7 @@ interface Resolved {
   location: string | null;
   startAt: Date;
   endAt: Date;
+  allDay: boolean;
 }
 
 function applyOverride(base: Resolved, override: Json | null): Resolved {
@@ -187,6 +188,7 @@ function applyOverride(base: Resolved, override: Json | null): Resolved {
   else if (override.description === null) next.description = null;
   if (typeof override.location === "string") next.location = override.location;
   else if (override.location === null) next.location = null;
+  if (typeof override.all_day === "boolean") next.allDay = override.all_day;
   // Unparsbare Datumswerte werden verworfen statt als Invalid Date
   // weitergereicht — siehe `overrideDate`.
   //
@@ -287,6 +289,7 @@ export function expandEvents(
           new Date(instantToFloating(occurrenceStart, row.timezone).getTime() + floatingDurationMs),
           row.timezone,
         ),
+        allDay: row.all_day,
       };
       if (ex?.action === "modified") {
         resolved = applyOverride(resolved, ex.override ?? null);
@@ -312,7 +315,7 @@ export function expandEvents(
         title: resolved.title,
         description: resolved.description,
         location: resolved.location,
-        allDay: row.all_day,
+        allDay: resolved.allDay,
         childId: row.child_id,
         parentId: row.parent_id,
         isException: !!ex,

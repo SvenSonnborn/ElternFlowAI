@@ -13,6 +13,7 @@ const rule: EventChanges = {
   end_at: "2026-06-22T15:00:00.000Z",
   location: null,
   description: null,
+  all_day: false,
 };
 
 /** Dieselbe Occurrence, per „Nur diesen" auf Dienstag, 23.06., 18:00–19:00 verschoben. */
@@ -22,6 +23,7 @@ const opened: EventChanges = {
   end_at: "2026-06-23T17:00:00.000Z",
   location: null,
   description: null,
+  all_day: false,
 };
 
 describe("seriesChanges", () => {
@@ -38,6 +40,7 @@ describe("seriesChanges", () => {
       end_at: "2026-06-22T15:00:00.000Z",
       location: null,
       description: null,
+      all_day: false,
     });
   });
 
@@ -79,6 +82,69 @@ describe("seriesChanges", () => {
 
     expect(out.start_at).toBe(form.start_at);
     expect(out.end_at).toBe(form.end_at);
+  });
+
+  test("nur Ganztägig geändert: Zeiten und `all_day` aus dem Formular, am Regel-Tag", () => {
+    const form = {
+      ...opened,
+      start_at: "2026-06-22T22:00:00.000Z",
+      end_at: "2026-06-23T21:59:00.000Z",
+      all_day: true,
+    };
+
+    expect(seriesChanges({ form, opened, rule, timeZone, literal: false })).toEqual({
+      ...rule,
+      start_at: "2026-06-21T22:00:00.000Z",
+      end_at: "2026-06-22T21:59:00.000Z",
+      all_day: true,
+    });
+  });
+
+  test.each([false, true])(
+    "Ganztägig geändert bei gleichen Zeitpunkten zählt trotzdem (literal: %p)",
+    (literal) => {
+      const day = {
+        ...rule,
+        start_at: "2026-06-21T22:00:00.000Z",
+        end_at: "2026-06-22T21:59:00.000Z",
+      };
+      const form = { ...day, all_day: true };
+
+      expect(seriesChanges({ form, opened: day, rule: day, timeZone, literal })).toEqual(form);
+    },
+  );
+
+  describe("Override mit Uhrzeit in einer ganztägigen Serie", () => {
+    const allDayRule = {
+      ...rule,
+      start_at: "2026-06-21T22:00:00.000Z",
+      end_at: "2026-06-22T21:59:00.000Z",
+      all_day: true,
+    };
+
+    test("nur der Titel geändert: Zeiten und `all_day` der Regel", () => {
+      const form = { ...opened, title: "Neu" };
+
+      expect(seriesChanges({ form, opened, rule: allDayRule, timeZone, literal: false })).toEqual({
+        ...allDayRule,
+        title: "Neu",
+      });
+    });
+
+    test("nur die Uhrzeit geändert: Zeiten und `all_day` aus dem Formular", () => {
+      const form = {
+        ...opened,
+        start_at: "2026-06-23T15:00:00.000Z",
+        end_at: "2026-06-23T16:00:00.000Z",
+      };
+
+      expect(seriesChanges({ form, opened, rule: allDayRule, timeZone, literal: false })).toEqual({
+        ...rule,
+        start_at: "2026-06-22T15:00:00.000Z",
+        end_at: "2026-06-22T16:00:00.000Z",
+        all_day: false,
+      });
+    });
   });
 
   test("nur das Datum geändert zählt nicht", () => {

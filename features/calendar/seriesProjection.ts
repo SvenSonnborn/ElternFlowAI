@@ -25,8 +25,8 @@ import { applyEditScope } from "./recurrence";
  */
 
 // Die Spalten, die der Schritt `update_master` in `apply_event_change` liest
-// (`supabase/migrations/20261124145452_split_copies_reminders.sql`).
-const CHANGE_KEYS = ["title", "description", "location", "start_at", "end_at"] as const;
+// (`supabase/migrations/20261226120000_event_change_all_day.sql`).
+const CHANGE_KEYS = ["title", "description", "location", "start_at", "end_at", "all_day"] as const;
 const RECURRENCE_KEYS = [
   "rrule_freq",
   "rrule_interval",

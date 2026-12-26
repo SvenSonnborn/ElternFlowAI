@@ -8,6 +8,7 @@ import {
   isTimeRangeInvalid,
   rangeFieldLabelKey,
   toAllDayRange,
+  toTimedRange,
   type DateRange,
 } from "./dateRange";
 
@@ -140,6 +141,36 @@ describe("toAllDayRange auf einem Gerät in Europe/Berlin", () => {
     expect(next.endAt.toISOString()).toBe(
       set(r.endAt, { hours: 23, minutes: 59, seconds: 0, milliseconds: 0 }).toISOString(),
     );
+  });
+});
+
+describe("toTimedRange", () => {
+  // Gelesen in Europe/Berlin, der festen Zone des Test-Runners (ADR-066).
+  const cases: [string, [string, string], string, [string, string]][] = [
+    [
+      "26.12. in Berlin wird 09:00–10:00 am 26.12.",
+      ["2026-12-25T23:00:00.000Z", "2026-12-26T22:59:00.000Z"],
+      "Europe/Berlin",
+      ["2026-12-26T08:00:00.000Z", "2026-12-26T09:00:00.000Z"],
+    ],
+    [
+      // Das Ende liegt für den Berliner Leser schon am 27.12., 05:59.
+      "26.12. in New York wird 09:00–10:00 am 26.12. in New York",
+      ["2026-12-26T05:00:00.000Z", "2026-12-27T04:59:00.000Z"],
+      "America/New_York",
+      ["2026-12-26T14:00:00.000Z", "2026-12-26T15:00:00.000Z"],
+    ],
+    [
+      "mehrtägig: 09:00 am ersten, 10:00 am letzten Tag",
+      ["2026-12-25T23:00:00.000Z", "2026-12-28T22:59:00.000Z"],
+      "Europe/Berlin",
+      ["2026-12-26T08:00:00.000Z", "2026-12-28T09:00:00.000Z"],
+    ],
+  ];
+  test.each(cases)("%s", (_name, [start, end], zone, [wantStart, wantEnd]) => {
+    const next = toTimedRange({ startAt: new Date(start), endAt: new Date(end) }, zone);
+    expect(next.startAt.toISOString()).toBe(wantStart);
+    expect(next.endAt.toISOString()).toBe(wantEnd);
   });
 });
 

@@ -75,6 +75,14 @@ export function isTimeRangeInvalid(range: DateRange, allDay: boolean): boolean {
   return range.endAt.getTime() <= range.startAt.getTime();
 }
 
+/** Der Kalendertag von `instant` in `timeZone`, dort um `time` (`HH:mm`). */
+function atTimeOfDay(instant: Date, time: string, timeZone: string): Date {
+  return floatingToInstant(
+    new Date(`${zonedDateKey(instant, timeZone)}T${time}:00.000Z`),
+    timeZone,
+  );
+}
+
 /**
  * Widens a range to whole days **in `timeZone`** (the event's own zone,
  * `events.timezone`), not in the reader's device zone (ADR-033/034).
@@ -87,11 +95,22 @@ export function isTimeRangeInvalid(range: DateRange, allDay: boolean): boolean {
  *   `zonedDayBounds` does.
  */
 export function toAllDayRange(range: DateRange, timeZone: string): DateRange {
-  const at = (instant: Date, time: string) =>
-    floatingToInstant(new Date(`${zonedDateKey(instant, timeZone)}T${time}Z`), timeZone);
   return {
-    startAt: at(range.startAt, "00:00:00.000"),
-    endAt: at(range.endAt, "23:59:00.000"),
+    startAt: atTimeOfDay(range.startAt, "00:00", timeZone),
+    endAt: atTimeOfDay(range.endAt, "23:59", timeZone),
+  };
+}
+
+/**
+ * Die Uhrzeiten, mit denen ein ganztägiger Termin zu einem mit Uhrzeit wird:
+ * 09:00 am ersten und 10:00 am letzten Tag. Beide Tage kommen aus der Zone des
+ * Termins — für einen Leser in einer anderen Zone endet der ganze Tag oft schon
+ * am nächsten Kalendertag, und lokale Getter machten daraus zwei Tage.
+ */
+export function toTimedRange(range: DateRange, timeZone: string): DateRange {
+  return {
+    startAt: atTimeOfDay(range.startAt, "09:00", timeZone),
+    endAt: atTimeOfDay(range.endAt, "10:00", timeZone),
   };
 }
 

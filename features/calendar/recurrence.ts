@@ -22,6 +22,11 @@ export interface EventChanges {
   end_at: string;
   location: string | null;
   description: string | null;
+  /**
+   * Eine Einheit mit `start_at`/`end_at`: Wer die Zeiten von einer Seite nimmt
+   * (Formular, Serie, fremde Fassung), nimmt auch diesen Wert von dort.
+   */
+  all_day: boolean;
 }
 
 /**

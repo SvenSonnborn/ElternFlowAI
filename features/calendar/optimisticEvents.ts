@@ -198,6 +198,7 @@ export function applyOptimisticChanges(
     description: changes.description,
     startAt,
     endAt,
+    allDay: changes.all_day,
     // `expandEvents` leitet das Datum aus dem aufgelösten Start ab, nicht aus
     // der Regel — eine verschobene Occurrence wandert also mit.
     occurrenceDate: format(startAt, "yyyy-MM-dd"),
