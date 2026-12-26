@@ -52,7 +52,7 @@ import {
   type RecurrenceChanges,
   type RecurrenceOption,
 } from "@/features/calendar";
-import { instantToFloating, zonedDateKey, zonedDayBounds } from "@/features/calendar/timezone";
+import { zonedDateKey, zonedDayBounds, zonedIsoWeekday } from "@/features/calendar/timezone";
 import { useToday } from "@/features/shared";
 
 import { AllDaySwitch } from "./AllDaySwitch";
@@ -375,8 +375,6 @@ export function EventEditScreen() {
   // Änderung der Wiederholung bringt es mit: Bei „Keine“ gilt das Datum
   // wörtlich, bei „Wöchentlich“ wandert der Wochentag der Serie mit — aber nur,
   // wenn das neue Datum auf einem anderen liegt als ihr Regel-Tag.
-  const weekdayInEventZone = (date: Date) =>
-    instantToFloating(date, initial!.occurrence.timezone).getUTCDay();
   const showDateHint =
     initial?.isRecurring === true &&
     startDayChanged &&
@@ -384,7 +382,8 @@ export function EventEditScreen() {
       recurrenceDirty &&
       (recurrence === "none" ||
         (recurrence === "weekly" &&
-          weekdayInEventZone(startAt) !== weekdayInEventZone(initial.ruleAnchor)))
+          zonedIsoWeekday(startAt, initial.occurrence.timezone) !==
+            zonedIsoWeekday(initial.ruleAnchor, initial.occurrence.timezone)))
     );
 
   /**
