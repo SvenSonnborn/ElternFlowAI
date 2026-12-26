@@ -20,7 +20,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(151);
+select plan(173);
 
 -- ── Helfer ──────────────────────────────────────────────────────────────────
 
@@ -93,10 +93,11 @@ begin
   perform pg_temp.clone_event('e1e1e1e1-0000-4000-8000-000000000001', 'e1e1e1e1-0000-4000-8000-100000000001',
     '{"description": "Alte Beschreibung"}');
   perform pg_temp.clone_event('e1e1e1e1-0000-4000-8000-000000000001', 'e1e1e1e1-0000-4000-8000-100000000020');
+  perform pg_temp.clone_event('e1e1e1e1-0000-4000-8000-000000000001', 'e1e1e1e1-0000-4000-8000-100000000049');
 
   -- Wochenserie e2 (Exception 2026-11-09)
   perform pg_temp.clone_event('e2e2e2e2-0000-4000-8000-000000000001', ('e2e2e2e2-0000-4000-8000-1000000000' || n)::uuid)
-  from unnest(array['02','03','04','05','06','07','08','12','13','14','15','16','17','18','19','46','47']) as n;
+  from unnest(array['02','03','04','05','06','07','08','12','13','14','15','16','17','18','19','46','47','50']) as n;
 
   -- Serie mit rrule_count 10 (e3)
   perform pg_temp.clone_event('e3e3e3e3-0000-4000-8000-000000000001', ('e3e3e3e3-0000-4000-8000-1000000000' || n)::uuid)
@@ -114,6 +115,11 @@ begin
   perform pg_temp.clone_event('e2e2e2e2-0000-4000-8000-000000000001', ('e2e2e2e2-0000-4000-8000-1000000000' || n)::uuid,
     '{"location": "Halle 1", "description": "Hallenschuhe"}')
   from unnest(array['38', '39']) as n;
+
+  -- Fälle 51, 52: ganztägige Serie, damit „vom Master" von „Default" zu unterscheiden ist.
+  perform pg_temp.clone_event('e2e2e2e2-0000-4000-8000-000000000001', ('e2e2e2e2-0000-4000-8000-1000000000' || n)::uuid,
+    '{"all_day": true}')
+  from unnest(array['51', '52']) as n;
 
   -- Fall 11: Serie mit UNTIL, damit insert_split_event es übernehmen kann.
   perform pg_temp.clone_event('e2e2e2e2-0000-4000-8000-000000000001', 'e2e2e2e2-0000-4000-8000-100000000011',
@@ -612,6 +618,102 @@ select results_eq(
        and occurrence_date >= '2026-11-17' $$,
   $$ values ('2026-11-17'::date, 'modified'::text, 'Schulprojekt (verschoben)'::text) $$,
   '48 die Exception dahinter ist weg, auf dem Schlüssel liegt genau ein modified mit dem neuen Override'
+);
+
+-- ── Ganztägig und Wochentag (Spec 2026-12-26) ───────────────────────────────
+
+-- 49 update_master mit all_day; ohne den Schlüssel (ältere App-Versionen) bleibt die Spalte stehen
+select is(
+  public.apply_event_change(
+    '0a000000-0000-4000-8000-000000000049', 'e1e1e1e1-0000-4000-8000-100000000049', '2026-11-03',
+    pg_temp.master_version('e1e1e1e1-0000-4000-8000-100000000049'), null,
+    '[{"op":"update_master","changes":{"start_at":"2026-11-02T23:00:00.000Z",
+       "end_at":"2026-11-03T22:59:59.999Z","all_day":true}}]'),
+  'applied',
+  '49 update_master mit all_day true → applied'
+);
+
+select results_eq(
+  $$ select title, start_at, end_at, all_day from public.events
+     where id = 'e1e1e1e1-0000-4000-8000-100000000049' $$,
+  $$ values ('Einzeltermin'::text, '2026-11-02T23:00:00Z'::timestamptz, '2026-11-03T22:59:59.999Z'::timestamptz,
+             true) $$,
+  '49 update_master schreibt all_day in die Spalte'
+);
+
+select is(
+  public.apply_event_change(
+    '0a000000-0000-4000-8000-000000000491', 'e1e1e1e1-0000-4000-8000-100000000049', '2026-11-03',
+    pg_temp.master_version('e1e1e1e1-0000-4000-8000-100000000049'), null,
+    '[{"op":"update_master","changes":{"title":"Ferientag"}}]'),
+  'applied',
+  '49 update_master ohne all_day → applied'
+);
+
+select results_eq(
+  $$ select title, all_day from public.events where id = 'e1e1e1e1-0000-4000-8000-100000000049' $$,
+  $$ values ('Ferientag'::text, true) $$,
+  '49 ohne den Schlüssel bleibt all_day stehen'
+);
+
+-- 50 modify_occurrence speichert all_day wörtlich, als Boolean
+select is(
+  public.apply_event_change(
+    '0a000000-0000-4000-8000-000000000050', 'e2e2e2e2-0000-4000-8000-100000000050', '2026-11-16',
+    pg_temp.master_version('e2e2e2e2-0000-4000-8000-100000000050'), null,
+    '[{"op":"modify_occurrence","override":{"title":"Turnier","start_at":"2026-11-15T23:00:00.000Z",
+       "end_at":"2026-11-16T22:59:59.999Z","location":null,"description":null,"all_day":true}}]'),
+  'applied',
+  '50 modify_occurrence mit all_day → applied'
+);
+
+select results_eq(
+  $$ select x.action::text, x.override, e.all_day
+     from public.event_exceptions x join public.events e on e.id = x.event_id
+     where x.event_id = 'e2e2e2e2-0000-4000-8000-100000000050' and x.occurrence_date = '2026-11-16' $$,
+  $$ values ('modified'::text, '{"title":"Turnier","start_at":"2026-11-15T23:00:00.000Z",
+             "end_at":"2026-11-16T22:59:59.999Z","location":null,"description":null,"all_day":true}'::jsonb,
+             false) $$,
+  '50 der Override trägt all_day wörtlich, die Serie bleibt ein Termin mit Uhrzeit'
+);
+
+-- 51 insert_split_event: mitgeschicktes all_day und rrule_byweekday gelten. Die Tage stehen
+--    absichtlich nicht aufsteigend, damit eine verlorene Reihenfolge auffällt. Dass fehlende
+--    Schlüssel vom Master kommen, prüft Fall 37 an der ganzen Zeile.
+select is(
+  public.apply_event_change(
+    '0a000000-0000-4000-8000-000000000051', 'e2e2e2e2-0000-4000-8000-100000000051', '2026-11-16',
+    pg_temp.master_version('e2e2e2e2-0000-4000-8000-100000000051'), null,
+    '[{"op":"insert_split_event","changes":{"title":"Training (Split 51)","start_at":"2026-11-18T15:00:00.000Z",
+       "end_at":"2026-11-18T16:00:00.000Z","location":null,"description":null,"all_day":false},
+       "rrule_count":null,"rrule_byweekday":[5,3]}]'),
+  'applied',
+  '51 insert_split_event mit all_day und rrule_byweekday → applied'
+);
+
+select results_eq(
+  $$ select title, all_day, rrule_byweekday from public.events
+     where title = 'Training (Split 51)' or id = 'e2e2e2e2-0000-4000-8000-100000000051'
+     order by title $$,
+  $$ values ('Training'::text, true, array[1]), ('Training (Split 51)'::text, false, array[5, 3]) $$,
+  '51 die neue Serie trägt beide Werte aus dem Schritt, die alte ihre eigenen'
+);
+
+-- 52 rrule_byweekday null zählt wie nicht mitgeschickt
+select is(
+  public.apply_event_change(
+    '0a000000-0000-4000-8000-000000000052', 'e2e2e2e2-0000-4000-8000-100000000052', '2026-11-16',
+    pg_temp.master_version('e2e2e2e2-0000-4000-8000-100000000052'), null,
+    '[{"op":"insert_split_event","changes":{"title":"Training (Split 52)"},
+       "rrule_count":null,"rrule_byweekday":null}]'),
+  'applied',
+  '52 insert_split_event mit rrule_byweekday null → applied'
+);
+
+select results_eq(
+  $$ select all_day, rrule_byweekday from public.events where title = 'Training (Split 52)' $$,
+  $$ values (true, array[1]) $$,
+  '52 all_day und rrule_byweekday kommen vom Master'
 );
 
 -- ── Konflikte (EF409) ───────────────────────────────────────────────────────
@@ -1137,6 +1239,74 @@ select unalike(
   'p_event_id null: die Meldung nennt die interne Verbuchungstabelle nicht'
 );
 
+-- all_day ist Boolean, nie Text und nie null, in allen drei Schritten mit Feldsatz.
+select throws_ok(
+  format($$ select public.apply_event_change('0b000000-0000-4000-8000-000000000025',
+       'e2e2e2e2-0000-4000-8000-100000000019', '2026-11-09',
+       pg_temp.master_version('e2e2e2e2-0000-4000-8000-100000000019'),
+       pg_temp.exception_version('e2e2e2e2-0000-4000-8000-100000000019', '2026-11-09'),
+       %L) $$, s.steps),
+  '22023', format('apply_event_change: Schritt 1 (%s): Feld "all_day" muss true oder false sein', s.op),
+  format('all_day als %s in %s → 22023', s.wert, s.op)
+)
+from (values
+  ('update_master', 'Text', '[{"op":"update_master","changes":{"all_day":"true"}}]'),
+  ('update_master', 'null', '[{"op":"update_master","changes":{"all_day":null}}]'),
+  ('modify_occurrence', 'Text', '[{"op":"modify_occurrence","override":{"all_day":"true"}}]'),
+  ('modify_occurrence', 'null', '[{"op":"modify_occurrence","override":{"all_day":null}}]'),
+  ('insert_split_event', 'Text', '[{"op":"insert_split_event","changes":{"all_day":"true"},"rrule_count":null}]'),
+  ('insert_split_event', 'null', '[{"op":"insert_split_event","changes":{"all_day":null},"rrule_count":null}]')
+) as s(op, wert, steps);
+
+select throws_ok(
+  $$ select public.apply_event_change('0b000000-0000-4000-8000-000000000026',
+       'e2e2e2e2-0000-4000-8000-100000000019', '2026-11-09',
+       pg_temp.master_version('e2e2e2e2-0000-4000-8000-100000000019'),
+       pg_temp.exception_version('e2e2e2e2-0000-4000-8000-100000000019', '2026-11-09'),
+       '[{"op":"update_master","changes":{"title":true}}]') $$,
+  '22023', 'apply_event_change: Schritt 1 (update_master): Feld "title" muss Text oder null sein',
+  'title als Boolean → weiterhin 22023'
+);
+
+select throws_ok(
+  $$ select public.apply_event_change('0b000000-0000-4000-8000-000000000027',
+       'e2e2e2e2-0000-4000-8000-100000000019', '2026-11-09',
+       pg_temp.master_version('e2e2e2e2-0000-4000-8000-100000000019'),
+       pg_temp.exception_version('e2e2e2e2-0000-4000-8000-100000000019', '2026-11-09'),
+       '[{"op":"insert_split_event","changes":{},"rrule_count":null,"rrule_byweekday":3}]') $$,
+  '22023', 'apply_event_change: Schritt 1 (insert_split_event): rrule_byweekday muss ein Array oder null sein',
+  'rrule_byweekday als Zahl statt Array → 22023'
+);
+
+select throws_ok(
+  $$ select public.apply_event_change('0b000000-0000-4000-8000-000000000028',
+       'e2e2e2e2-0000-4000-8000-100000000019', '2026-11-09',
+       pg_temp.master_version('e2e2e2e2-0000-4000-8000-100000000019'),
+       pg_temp.exception_version('e2e2e2e2-0000-4000-8000-100000000019', '2026-11-09'),
+       '[{"op":"insert_split_event","changes":{},"rrule_count":null,"rrule_byweekday":[2,"3"]}]') $$,
+  '22023', 'apply_event_change: Schritt 1 (insert_split_event): rrule_byweekday braucht Zahlen',
+  'rrule_byweekday mit Text darin → 22023'
+);
+
+-- Mit veraltetem Stand: Käme die Umwandlung erst nach Sperre und Vergleich, stünde hier EF409.
+select throws_ok(
+  $$ select public.apply_event_change('0b000000-0000-4000-8000-000000000029',
+       'e2e2e2e2-0000-4000-8000-100000000019', '2026-11-09', '2020-01-01T00:00:00Z', null,
+       '[{"op":"insert_split_event","changes":{},"rrule_count":null,"rrule_byweekday":[2.5]}]') $$,
+  '22023', 'apply_event_change: Schritt 1 (insert_split_event) enthält einen unbrauchbaren Wert',
+  'rrule_byweekday mit Kommazahl → 22023, noch vor dem Vergleich des Stands'
+);
+
+select throws_ok(
+  $$ select public.apply_event_change('0b000000-0000-4000-8000-000000000030',
+       'e2e2e2e2-0000-4000-8000-100000000019', '2026-11-09',
+       pg_temp.master_version('e2e2e2e2-0000-4000-8000-100000000019'),
+       pg_temp.exception_version('e2e2e2e2-0000-4000-8000-100000000019', '2026-11-09'),
+       '[{"op":"update_master","changes":{"title":"x"},"rrule_byweekday":[3]}]') $$,
+  '22023', 'apply_event_change: Schritt 1 (update_master) kennt den Schlüssel "rrule_byweekday" nicht',
+  'rrule_byweekday direkt an update_master → weiterhin 22023'
+);
+
 select results_eq(
   $$ select updated_at < now(), (select count(*) from public.event_exceptions x
                                  where x.event_id = e.id)
@@ -1653,6 +1823,58 @@ select is(
   (select count(*) from public.parents where id = 'aaaaaaaa-0000-4000-8000-000000000011'),
   1::bigint,
   '40–44 die Entfernung von A ist mit zurückgerollt'
+);
+
+-- ── Backfill: all_day in Overrides mit eigener Zeit ─────────────────────────
+
+-- 53 Das `update` aus 20261226120000_event_change_all_day.sql, hier wiederholt: eine
+--    ganztägige Serie (53) und eine mit Uhrzeit (54). Vorlage ist e3, weil sie keine
+--    Exception mitbringt; die von e2 trägt je nach Datenbank schon ein all_day.
+do $$ begin
+  perform pg_temp.clone_event('e3e3e3e3-0000-4000-8000-000000000001', 'e3e3e3e3-0000-4000-8000-100000000053',
+    '{"all_day": true}');
+  perform pg_temp.clone_event('e3e3e3e3-0000-4000-8000-000000000001', 'e3e3e3e3-0000-4000-8000-100000000054');
+
+  insert into public.event_exceptions (event_id, occurrence_date, action, override, updated_at)
+  select ('e3e3e3e3-0000-4000-8000-1000000000' || x.n)::uuid, x.d::date,
+         x.action::public.event_exception_action_enum, x.override::jsonb, '2026-10-01T00:00:00Z'
+  from (values
+    ('53', '2026-11-10', 'modified', '{"title":"Beides","start_at":"2026-11-10T09:00:00.000Z","end_at":"2026-11-10T10:00:00.000Z"}'),
+    ('53', '2026-11-17', 'modified', '{"end_at":"2026-11-17T10:00:00.000Z"}'),
+    ('53', '2026-11-24', 'modified', '{"title":"Nur Titel"}'),
+    ('53', '2026-12-01', 'modified', '{"start_at":"2026-12-01T09:00:00.000Z","all_day":false}'),
+    ('53', '2026-12-08', 'cancelled', '{"start_at":"2026-12-08T09:00:00.000Z"}'),
+    ('53', '2026-12-15', 'cancelled', null),
+    ('53', '2026-12-22', 'modified', '["start_at"]'),
+    ('54', '2026-11-10', 'modified', '{"start_at":"2026-11-10T09:00:00.000Z"}')
+  ) as x(n, d, action, override);
+end $$;
+
+update public.event_exceptions x
+set override = x.override || jsonb_build_object('all_day', e.all_day)
+from public.events e
+where e.id = x.event_id
+  and x.action = 'modified'
+  and jsonb_typeof(x.override) = 'object'
+  and x.override ?| array['start_at', 'end_at']
+  and not (x.override ? 'all_day');
+
+select results_eq(
+  $$ select right(event_id::text, 2), occurrence_date, override, updated_at = now()
+     from public.event_exceptions
+     where event_id in ('e3e3e3e3-0000-4000-8000-100000000053', 'e3e3e3e3-0000-4000-8000-100000000054')
+     order by event_id, occurrence_date $$,
+  $$ values
+    ('53'::text, '2026-11-10'::date, '{"title":"Beides","start_at":"2026-11-10T09:00:00.000Z",
+      "end_at":"2026-11-10T10:00:00.000Z","all_day":true}'::jsonb, true),
+    ('53', '2026-11-17', '{"end_at":"2026-11-17T10:00:00.000Z","all_day":true}', true),
+    ('53', '2026-11-24', '{"title":"Nur Titel"}', false),
+    ('53', '2026-12-01', '{"start_at":"2026-12-01T09:00:00.000Z","all_day":false}', false),
+    ('53', '2026-12-08', '{"start_at":"2026-12-08T09:00:00.000Z"}', false),
+    ('53', '2026-12-15', null, false),
+    ('53', '2026-12-22', '["start_at"]', false),
+    ('54', '2026-11-10', '{"start_at":"2026-11-10T09:00:00.000Z","all_day":false}', true) $$,
+  '53 nur geänderte Termine mit eigener Zeit bekommen den Wert ihrer Serie, alles andere bleibt unberührt'
 );
 
 -- ── Account gelöscht: Verbuchungen gehen mit ───────────────────────────────

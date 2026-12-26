@@ -275,6 +275,37 @@ describe("apply_event_change gegen die lokale Instanz", () => {
     expect(afterSecond.updated_at).toBe(afterFirst.updated_at);
   });
 
+  it("insert_split_event mit all_day und rrule_byweekday: beides kommt durch PostgREST in der neuen Serie an", async () => {
+    const { id } = await seedEvent({ recurrence: "weekly" });
+    const key = "2026-11-17";
+    const step = {
+      op: "insert_split_event" as const,
+      changes: {
+        ...changes(`${RUN} Split`, "2026-11-17T23:00:00.000Z", "2026-11-18T22:59:59.999Z"),
+        all_day: true,
+      },
+      rrule_count: null,
+      rrule_byweekday: [3],
+    };
+
+    const result = await createSupabaseApplyEventChange(clientA)({
+      requestId: crypto.randomUUID(),
+      eventId: id,
+      occurrenceKey: key,
+      seen: parseOccurrenceVersion(occurrenceVersion(await load(clientA, id), key)),
+      steps: [step],
+    });
+    expect(result).toBe("applied");
+
+    const split = await admin
+      .from("events")
+      .select("all_day, rrule_byweekday")
+      .eq("title", `${RUN} Split`)
+      .single();
+    if (split.error) throw split.error;
+    expect(split.data).toEqual({ all_day: true, rrule_byweekday: [3] });
+  });
+
   it("Regelwechsel durch A, während B dieselbe Occurrence geändert hat: EventConflictError, Exceptions unverändert", async () => {
     const { id } = await seedEvent({ recurrence: "weekly" });
     await seedException(id, "2026-11-17", "Andere Occurrence");
