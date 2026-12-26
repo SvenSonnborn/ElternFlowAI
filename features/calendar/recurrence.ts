@@ -310,20 +310,23 @@ export function anchorChangesToDate(
 
 /**
  * Ob die verschobene Occurrence die neue Serie bei „dieser und folgende" nicht
- * selbst beginnen kann, weil eine Regel mit gespeicherten Wochentagen sie auf
- * dem neuen Tag nicht trägt:
+ * selbst beginnen kann, weil die Regel sie auf dem neuen Tag nicht trägt:
  *
  * - **Mehrere Wochentage:** Ein verschobener Termin sagt nichts über die
  *   anderen Tage. Das gilt auch, wenn der neue Tag zur Regel passt — Freitag
  *   auf Donnerstag brächte als `dtstart` den alten Freitag gleich wieder mit.
  * - **Hinter `rrule_until`:** Die neue Serie erbt das Ende der alten, hätte
- *   also keinen Termin, und der bearbeitete wäre ohne Meldung weg.
+ *   also keinen Termin, und der bearbeitete wäre ohne Meldung weg. Das trifft
+ *   jede Regel, auch tägliche und monatliche, die sonst `dtstart` folgen. Ein
+ *   Ende trägt die alte Hälfte jeder geteilten Serie ohne Anzahl.
  */
 function movesOffRule(master: EventRow, occurrenceKey: string, changes: EventChanges): boolean {
-  const days = master.rrule_byweekday ?? [];
   const start = new Date(changes.start_at);
-  if (!days.length || zonedDateKey(start, master.timezone) === occurrenceKey) return false;
-  return days.length > 1 || (master.rrule_until !== null && start > new Date(master.rrule_until));
+  if (zonedDateKey(start, master.timezone) === occurrenceKey) return false;
+  return (
+    (master.rrule_byweekday?.length ?? 0) > 1 ||
+    (master.rrule_until !== null && start > new Date(master.rrule_until))
+  );
 }
 
 /**
@@ -336,9 +339,10 @@ function movesOffRule(master: EventRow, occurrenceKey: string, changes: EventCha
  * Exceptions fallen, weil sie an den alten Tagen hängen.
  *
  * Trägt die Occurrence einen Override (`tailChanges` gesetzt, Spec 2026-12-08,
- * Nr. 7) oder trägt die Regel ihren neuen Tag nicht (`movesOffRule`), endet die
- * alte Serie *mit* ihr, die neue beginnt am nächsten Regel-Termin
- * (`nextOccurrenceAfter`), und die Occurrence behält die Formularwerte per
+ * Nr. 7) oder trägt die Regel ihren neuen Tag nicht (`movesOffRule`: mehrere
+ * Wochentage oder hinter dem Serienende), endet die alte Serie *mit* ihr, die
+ * neue beginnt am nächsten Regel-Termin (`nextOccurrenceAfter`), falls es noch
+ * einen gibt, und die Occurrence behält die Formularwerte per
  * `modifyOccurrence`. Das sind höchstens vier Schritte, und es gibt keine
  * `updateMaster`-Abkürzung für die erste Occurrence: Ihr Override oder ihr Tag
  * flösse sonst in die ganze Serie.
