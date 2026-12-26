@@ -80,9 +80,9 @@ export function nextOccurrenceAfter(row: EventRow, occurrenceKey: string): Date 
  * Alle Vorkommen der Serie, als echte Instants.
  *
  * Nur für begrenzte Serien aufrufen (`rrule_count` oder `rrule_until` gesetzt) —
- * bei einer unbegrenzten liefe `all()` gegen `rrule`s interne Obergrenze. Der
- * einzige Aufrufer, `consumedBefore` in `recurrence.ts`, ruft es ausschließlich
- * für gezählte Serien.
+ * bei einer unbegrenzten liefe `all()` gegen `rrule`s interne Obergrenze. Die
+ * Aufrufer, `consumedBefore` und `applyEditScope` in `recurrence.ts`, prüfen das
+ * vorher.
  */
 export function allOccurrences(row: EventRow): Date[] {
   const rule = buildFloatingRule(row);

@@ -169,7 +169,7 @@ function endOfDayInstant(isoDate: string, timeZone: string): string {
  */
 function consumedBefore(master: EventRow, occurrenceKey: string): number {
   if (!master.rrule_freq) return 0;
-  // `allOccurrences` ist hier sicher: nur für zählbegrenzte Serien aufgerufen.
+  // `allOccurrences` ist hier sicher: nur für begrenzte Serien aufgerufen.
   return allOccurrences(master).filter((d) => zonedDateKey(d, master.timezone) < occurrenceKey)
     .length;
 }
@@ -309,48 +309,39 @@ export function anchorChangesToDate(
 }
 
 /**
- * Ob die verschobene Occurrence die neue Serie bei „dieser und folgende" nicht
- * selbst beginnen kann, weil die Regel sie auf dem neuen Tag nicht trägt:
- *
- * - **Mehrere Wochentage:** Ein verschobener Termin sagt nichts über die
- *   anderen Tage. Das gilt auch, wenn der neue Tag zur Regel passt — Freitag
- *   auf Donnerstag brächte als `dtstart` den alten Freitag gleich wieder mit.
- * - **Hinter `rrule_until`:** Die neue Serie erbt das Ende der alten, hätte
- *   also keinen Termin, und der bearbeitete wäre ohne Meldung weg. Das trifft
- *   jede Regel, auch tägliche und monatliche, die sonst `dtstart` folgen. Ein
- *   Ende trägt die alte Hälfte jeder geteilten Serie ohne Anzahl.
- */
-function movesOffRule(master: EventRow, occurrenceKey: string, changes: EventChanges): boolean {
-  const start = new Date(changes.start_at);
-  if (zonedDateKey(start, master.timezone) === occurrenceKey) return false;
-  return (
-    (master.rrule_byweekday?.length ?? 0) > 1 ||
-    (master.rrule_until !== null && start > new Date(master.rrule_until))
-  );
-}
-
-/**
  * Wendet eine Bearbeitung im gewählten Umfang an. „dieser und folgende"
  * schneidet die Serie an `occurrenceKey`, und die neue beginnt mit der
- * bearbeiteten Occurrence. Liegt die auf einem anderen Wochentag als dem einen
- * der Regel, wandert er mit: `dtstart` allein genügt nicht, `rrule` überspränge
- * einen Start, der nicht zu `rrule_byweekday` passt, und der bearbeitete Termin
- * verschwände. Ab der ersten Occurrence gilt das der ganzen Serie, und ihre
+ * bearbeiteten Occurrence. Ist deren Starttag geändert, genügt `dtstart` allein
+ * nicht:
+ *
+ * - **Der Wochentag wandert mit**, wenn die Regel genau einen hat. `rrule`
+ *   überspränge sonst den Start, der nicht zu `rrule_byweekday` passt, und der
+ *   bearbeitete Termin verschwände.
+ * - **Aus `rrule_until` wird eine Anzahl**: so viele Termine, wie die alte
+ *   Regel ab hier noch hatte. Das Ende passt nur zu den alten Tagen; geerbt
+ *   ließe es hinten einen Termin wegfallen oder dazukommen, und ein Termin
+ *   hinter dem Ende verschwände ganz.
+ *
+ * Ab der ersten Occurrence schreibt das die Regel der ganzen Serie um, und ihre
  * Exceptions fallen, weil sie an den alten Tagen hängen.
  *
  * Trägt die Occurrence einen Override (`tailChanges` gesetzt, Spec 2026-12-08,
- * Nr. 7) oder trägt die Regel ihren neuen Tag nicht (`movesOffRule`: mehrere
- * Wochentage oder hinter dem Serienende), endet die alte Serie *mit* ihr, die
- * neue beginnt am nächsten Regel-Termin (`nextOccurrenceAfter`), falls es noch
- * einen gibt, und die Occurrence behält die Formularwerte per
- * `modifyOccurrence`. Das sind höchstens vier Schritte, und es gibt keine
- * `updateMaster`-Abkürzung für die erste Occurrence: Ihr Override oder ihr Tag
- * flösse sonst in die ganze Serie.
+ * Nr. 7), endet die alte Serie *mit* ihr, die neue beginnt am nächsten
+ * Regel-Termin (`nextOccurrenceAfter`), falls es noch einen gibt, und die
+ * Occurrence behält die Formularwerte per `modifyOccurrence`. Genauso, wenn ihr
+ * Tag geändert ist und die Regel **mehrere Wochentage** hat: Ein verschobener
+ * Termin sagt nichts über die anderen Tage. Das gilt auch, wenn der neue Tag
+ * zur Regel passt — Freitag auf Donnerstag brächte als `dtstart` den alten
+ * Freitag gleich wieder mit. Das sind höchstens vier Schritte, und es gibt
+ * keine `updateMaster`-Abkürzung für die erste Occurrence: Ihr Override oder
+ * ihr Tag flösse sonst in die ganze Serie.
  */
 export async function applyEditScope(args: ApplyEditScopeArgs): Promise<void> {
   const { ops, scope, eventId, occurrenceKey, isRecurring, master, changes, recurrence } = args;
+  const newStart = new Date(changes.start_at);
+  const dayMoved = zonedDateKey(newStart, master.timezone) !== occurrenceKey;
   const tailChanges =
-    args.tailChanges ?? (movesOffRule(master, occurrenceKey, changes) ? changes : null);
+    args.tailChanges ?? (dayMoved && (master.rrule_byweekday?.length ?? 0) > 1 ? changes : null);
 
   if (recurrence) {
     // Exceptions are keyed by the occurrence dates the *old* rule produced, so a
@@ -404,13 +395,17 @@ export async function applyEditScope(args: ApplyEditScopeArgs): Promise<void> {
   }
 
   if (scope === "forward" && isRecurring) {
-    const weekday = zonedIsoWeekday(new Date(changes.start_at), master.timezone);
+    const weekday = zonedIsoWeekday(newStart, master.timezone);
     const byweekday =
       master.rrule_byweekday?.length === 1 && master.rrule_byweekday[0] !== weekday
         ? [weekday]
         : undefined;
+    const untilAsCount =
+      dayMoved && master.rrule_until !== null
+        ? allOccurrences(master).length - consumedBefore(master, occurrenceKey)
+        : null;
     const updateWholeSeries = async () => {
-      if (!byweekday) {
+      if (!byweekday && untilAsCount === null) {
         await ops.updateMaster(eventId, changes);
         return;
       }
@@ -418,9 +413,10 @@ export async function applyEditScope(args: ApplyEditScopeArgs): Promise<void> {
       await ops.updateMaster(eventId, changes, {
         rrule_freq: master.rrule_freq,
         rrule_interval: master.rrule_interval,
-        rrule_byweekday: byweekday,
-        rrule_count: master.rrule_count,
-        rrule_until: master.rrule_until,
+        rrule_byweekday: byweekday ?? master.rrule_byweekday,
+        rrule_count: untilAsCount ?? master.rrule_count,
+        // Hatte die Serie ein Enddatum, steht es jetzt in `untilAsCount`.
+        rrule_until: null,
       });
     };
     if (master.rrule_count != null) {
@@ -452,7 +448,7 @@ export async function applyEditScope(args: ApplyEditScopeArgs): Promise<void> {
       return;
     }
     // Tail first — wie im Zählpfad oben.
-    await ops.insertSplitEvent(master, changes, null, byweekday);
+    await ops.insertSplitEvent(master, changes, untilAsCount, byweekday);
     await ops.setRruleUntil(eventId, endOfDayInstant(cutoff, master.timezone));
     await ops.deleteExceptionsFromDate(eventId, occurrenceKey);
     return;
