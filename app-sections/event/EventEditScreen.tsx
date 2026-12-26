@@ -49,7 +49,7 @@ import {
   type RecurrenceChanges,
   type RecurrenceOption,
 } from "@/features/calendar";
-import { zonedDateKey } from "@/features/calendar/timezone";
+import { instantToFloating, zonedDateKey } from "@/features/calendar/timezone";
 import { useToday } from "@/features/shared";
 
 import { findConflicts } from "./eventConflicts";
@@ -351,11 +351,19 @@ export function EventEditScreen() {
 
   // Unter „Alle Termine“ verfällt ein neues Datum (ADR-032). Außer die
   // Änderung der Wiederholung bringt es mit: Bei „Keine“ gilt das Datum
-  // wörtlich, bei „Wöchentlich“ folgt der Wochentag dem Formular.
+  // wörtlich, bei „Wöchentlich“ wandert der Wochentag der Serie mit — aber nur,
+  // wenn das neue Datum auf einem anderen liegt als ihr Regel-Tag.
+  const weekdayInEventZone = (date: Date) =>
+    instantToFloating(date, initial!.occurrence.timezone).getUTCDay();
   const showDateHint =
     initial?.isRecurring === true &&
     startDayChanged &&
-    !(recurrenceDirty && (recurrence === "none" || recurrence === "weekly"));
+    !(
+      recurrenceDirty &&
+      (recurrence === "none" ||
+        (recurrence === "weekly" &&
+          weekdayInEventZone(startAt) !== weekdayInEventZone(initial.ruleAnchor)))
+    );
 
   /**
    * The series rule, rebuilt from the radio. `null` when the user left the
