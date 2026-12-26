@@ -1,7 +1,9 @@
 import type { DateData } from "react-native-calendars";
 
 import { act, screen } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 
+import { touchTarget } from "@/design-system";
 import i18n from "@/features/i18n";
 import { renderScreen } from "@/testing/renderScreen";
 
@@ -44,5 +46,23 @@ describe("CalendarDay", () => {
       <CalendarDay date={{ ...date, timestamp: Date.UTC(2026, 10, 4) - 5 * 3600_000 }} />,
     );
     expect(screen.getByRole("button", { name: "Mittwoch, 4. November" })).toBeTruthy();
+  });
+
+  it("zeigt die Punkte auch heute in ihrer Farbe", async () => {
+    await renderScreen(
+      <CalendarDay
+        date={date}
+        state="today"
+        marking={{ dots: [{ key: "sport", color: "#FF9F1C" }] }}
+      />,
+    );
+    expect(JSON.stringify(screen.toJSON())).toContain('"backgroundColor":"#FF9F1C"');
+  });
+
+  it("füllt die Spalte, damit Balken über Tage hinweg durchlaufen, und bleibt 44 hoch", async () => {
+    await renderScreen(<CalendarDay date={date} />);
+    const cell = screen.getByRole("button");
+    expect(cell).toHaveStyle({ width: "100%" });
+    expect(StyleSheet.flatten(cell.props.style).height).toBeGreaterThanOrEqual(touchTarget.min);
   });
 });

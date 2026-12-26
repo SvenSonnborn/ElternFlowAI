@@ -17,6 +17,9 @@ export function buildCalendarTheme(t: Theme): RNCalendarTheme {
     selectedDayTextColor: t.primaryStrong,
     monthTextColor: t.ink,
     arrowColor: t.primary,
+    // Die Zelle bringt ihre Höhe selbst mit; die 7 der Bibliothek kosteten
+    // Platz für die Tagesliste.
+    weekVerticalMargin: 1,
     // Monatstitel und Wochentage rendert die Bibliothek selbst; ohne Familie
     // fielen sie auf Web in die Systemschrift (-apple-system) zurück.
     textMonthFontFamily: fontFamily.sans,

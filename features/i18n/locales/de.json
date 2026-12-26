@@ -283,11 +283,10 @@
   },
   "cal": {
     "title": {
-      "month": "{{monthName}} {{year}}",
+      "family": "Familien-Kalender",
       "week": "Diese Woche",
       "agenda": "Agenda"
     },
-    "sub": "Familien-Kalender",
     "empty": "Keine Termine an diesem Tag",
     "error": {
       "notAuthenticated": "Bitte erneut anmelden.",

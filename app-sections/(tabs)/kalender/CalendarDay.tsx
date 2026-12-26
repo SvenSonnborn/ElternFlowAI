@@ -69,14 +69,15 @@ export function CalendarDay({ date, state, marking, onPress }: CalendarDayProps)
       // VoiceOver und TalkBack „ausgewählt“.
       aria-selected={isSelected}
       className="items-center justify-start"
-      // Die Zelle ist selbst die Tippfläche: 44 breit, aber nie breiter als
-      // ihre Spalte. Bei 320 pt passen sieben 44er nicht in die Karte; dort
-      // gilt „Boxen überlappen nie" vor der 44 (docs/TODO.md).
-      style={{ width: touchTarget.min, maxWidth: "100%", height: 52, paddingVertical: 4 }}
+      // Die Zelle ist selbst die Tippfläche und füllt ihre Spalte: Nur so stoßen
+      // die Balken benachbarter Tage ohne Lücke aneinander. Bei 320 pt ist die
+      // Spalte schmaler als 44 (docs/TODO.md). Die Höhe ist die 44 plus 2 Luft,
+      // so passen Tageskreis (28), zwei Balken und die Punkte genau hinein.
+      style={{ width: "100%", height: touchTarget.min + 2, paddingVertical: 1 }}
     >
       <View
-        className="h-9 w-9 items-center justify-center rounded-pill"
-        style={{ backgroundColor: pillBg }}
+        className="items-center justify-center rounded-pill"
+        style={{ width: 28, height: 28, backgroundColor: pillBg }}
       >
         <Text
           variant="caption"
@@ -90,7 +91,7 @@ export function CalendarDay({ date, state, marking, onPress }: CalendarDayProps)
         </Text>
       </View>
       {bars.length > 0 ? (
-        <View className="mt-1 w-full gap-0.5">
+        <View className="mt-0.5 w-full gap-0.5">
           {bars.map((bar, lane) => (
             <View
               // A hole renders as an empty row of the same height so the lanes
@@ -107,7 +108,7 @@ export function CalendarDay({ date, state, marking, onPress }: CalendarDayProps)
                 borderBottomLeftRadius: bar?.isStart ? 2 : 0,
                 borderTopRightRadius: bar?.isEnd ? 2 : 0,
                 borderBottomRightRadius: bar?.isEnd ? 2 : 0,
-                opacity: isDisabled ? 0.4 : isToday ? 0.9 : 1,
+                opacity: isDisabled ? 0.4 : 1,
               }}
             />
           ))}
@@ -122,7 +123,7 @@ export function CalendarDay({ date, state, marking, onPress }: CalendarDayProps)
                 width: 4,
                 height: 4,
                 borderRadius: 2,
-                backgroundColor: isToday ? "rgba(255,255,255,0.9)" : dot.color,
+                backgroundColor: dot.color,
               }}
             />
           ))}
