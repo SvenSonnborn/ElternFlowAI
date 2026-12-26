@@ -22,6 +22,8 @@ export { setCalendarLocale } from "./locale";
 export { deviceTimeZone } from "./deviceTimeZone";
 export { useFamilyEvents, useEvent, useEventTypes, useMarkedDates } from "./hooks";
 export { eventLookupWindow, pickOccurrence, pickRuleOccurrence } from "./eventWindow";
+export { eventRowOf } from "./createMutation";
+export { previewSeries, seriesCheckEnd } from "./seriesPreview";
 export { buildCalendarTheme } from "./calendarTheme";
 export { eventColorFor, eventIconFor, typeLabelsForSlug } from "./palette";
 export {

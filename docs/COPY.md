@@ -338,6 +338,8 @@ and the `hw.*` form labels.
 | `cal.create.save` | Hinzufügen | Add |
 | `cal.create.conflict_one` | Kollision mit {{title}} · {{from}}–{{to}} | Conflicts with {{title}} · {{from}}–{{to}} |
 | `cal.create.conflict_other` | {{count}} Kollisionen — {{title}} · {{from}}–{{to}} u.a. | {{count}} conflicts — {{title}} · {{from}}–{{to}} and more |
+| `cal.create.seriesConflict_one` | {{count}} Termin der Serie überschneidet sich, am {{date}} | {{count}} event in the series clashes, on {{date}} |
+| `cal.create.seriesConflict_other` | {{count}} Termine der Serie überschneiden sich, zuerst am {{date}} | {{count}} events in the series clash, first on {{date}} |
 | `cal.create.error.typeRequired` | Bitte einen Typ wählen | Pick a type |
 | `cal.create.error.invalidCount` | Bitte eine Zahl ab 1 eingeben oder leer lassen | Enter a number of 1 or more, or leave it empty |
 | `cal.create.error.noFamily` | Familie noch nicht eingerichtet | Family not set up yet |

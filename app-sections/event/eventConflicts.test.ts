@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import type { CalendarOccurrence } from "@/features/calendar";
 
-import { findConflicts } from "./eventConflicts";
+import { findConflicts, findSeriesConflicts, type ConflictPerson } from "./eventConflicts";
 
 /** 2026-10-01 17:00–18:30 Z, familienweit; die Tests überschreiben nur die Person. */
 function occ(over: Partial<CalendarOccurrence> = {}): CalendarOccurrence {
@@ -32,7 +32,7 @@ const overlapping = {
   startAt: new Date("2026-10-01T17:30:00.000Z"),
   endAt: new Date("2026-10-01T18:00:00.000Z"),
 };
-const nobody = { childId: null, parentId: null };
+const nobody: ConflictPerson = { childId: null, parentId: null };
 const child = (id: string) => ({ childId: id, parentId: null });
 
 describe("findConflicts", () => {
@@ -82,5 +82,45 @@ describe("findConflicts", () => {
       endAt: new Date("2026-10-01T21:59:00.000Z"),
     };
     expect(findConflicts([occ()], allDay, nobody)).toHaveLength(1);
+  });
+});
+
+describe("findSeriesConflicts", () => {
+  /** Ein Termin am `day`. Oktober, 17:00–18:30 Z. */
+  const on = (day: string, over: Partial<CalendarOccurrence> = {}) =>
+    occ({
+      occurrenceKey: `2026-10-${day}`,
+      startAt: new Date(`2026-10-${day}T17:00:00.000Z`),
+      endAt: new Date(`2026-10-${day}T18:30:00.000Z`),
+      ...over,
+    });
+  const series = [on("01"), on("08"), on("15")];
+  const keys = (occurrences: CalendarOccurrence[], person = nobody, firstKey = "2026-10-01") =>
+    findSeriesConflicts(series, occurrences, person, firstKey).map((o) => o.occurrenceKey);
+
+  test("meldet die Folgetermine, die mit einem anderen Termin kollidieren", () => {
+    expect(keys([on("15", { eventId: "e2" })])).toEqual(["2026-10-15"]);
+  });
+
+  test("der erste Termin zählt nicht mit, auch keiner davor", () => {
+    const others = series.map((o) => ({ ...o, eventId: "e2" }));
+    expect(keys(others)).toEqual(["2026-10-08", "2026-10-15"]);
+    expect(keys(others, nobody, "2026-10-08")).toEqual(["2026-10-15"]);
+  });
+
+  test("Termine derselben Serie sind keine Kollision", () => {
+    expect(keys(series)).toEqual([]);
+  });
+
+  test("nur dieselbe Person oder familienweit", () => {
+    expect(keys([on("08", { eventId: "e2", childId: "c1" })], child("c1"))).toEqual(["2026-10-08"]);
+    expect(keys([on("08", { eventId: "e2" })], child("c1"))).toEqual(["2026-10-08"]);
+    expect(keys([on("08", { eventId: "e2", childId: "c2" })], child("c1"))).toEqual([]);
+  });
+
+  test("ein Folgetermin mit zwei Kollisionen zählt einmal", () => {
+    expect(keys([on("08", { eventId: "e2" }), on("08", { eventId: "e3" })])).toEqual([
+      "2026-10-08",
+    ]);
   });
 });

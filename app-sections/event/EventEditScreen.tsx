@@ -34,7 +34,9 @@ import {
   parseRecurrenceCount,
   pickOccurrence,
   pickRuleOccurrence,
+  previewSeries,
   rangeFieldLabelKey,
+  seriesCheckEnd,
   toAllDayRange,
   toTimedRange,
   recurrenceToRrule,
@@ -54,7 +56,8 @@ import { instantToFloating, zonedDateKey } from "@/features/calendar/timezone";
 import { useToday } from "@/features/shared";
 
 import { AllDaySwitch } from "./AllDaySwitch";
-import { findConflicts } from "./eventConflicts";
+import { ConflictNotice } from "./ConflictNotice";
+import { findConflicts, findSeriesConflicts } from "./eventConflicts";
 import { eventFormChanged } from "./eventFormChanged";
 import { formatFieldDate } from "./formatFieldDate";
 import {
@@ -88,7 +91,7 @@ export function EventEditScreen() {
   const dateLocale = lang === "de" ? deLocale : enLocale;
   const today = useToday();
 
-  const { data: occurrence, ruleOccurrence, isLoading } = useEvent(id ?? "", occ);
+  const { data: occurrence, ruleOccurrence, row, isLoading } = useEvent(id ?? "", occ);
   const navigation = useNavigation();
   const { show } = useToast();
   const conflict = useConflict();
@@ -418,6 +421,96 @@ export function EventEditScreen() {
       rrule_until: parsedCount == null ? (initial.rruleUntil ?? null) : null,
     };
   }
+
+  /**
+   * Was unter „Alle Termine“ geschrieben würde (`seriesChanges`): für `onSave`
+   * und für die Kollisionsprüfung der Serie, damit sie dasselbe prüft. Ein
+   * Einzeltermin übernimmt das Formular wörtlich.
+   */
+  function changesForAll(
+    form: EventChanges,
+    recurrenceChanges: RecurrenceChanges | null,
+  ): EventChanges {
+    const rule = initial?.ruleOccurrence;
+    if (!initial?.isRecurring || !rule) return form;
+    return seriesChanges({
+      form,
+      // `openedRange` ist normalisiert wie `finalRange`, sonst zählte schon das
+      // Schnappen eines ganztägigen Termins als Änderung.
+      opened: {
+        title: initial.title.trim(),
+        start_at: initial.openedRange.startAt.toISOString(),
+        end_at: initial.openedRange.endAt.toISOString(),
+        location: initial.location.trim() || null,
+        description: initial.notes.trim() || null,
+        all_day: initial.allDay,
+      },
+      rule: {
+        title: rule.title,
+        start_at: rule.startAt.toISOString(),
+        end_at: rule.endAt.toISOString(),
+        location: rule.location,
+        description: rule.description,
+        all_day: rule.allDay,
+      },
+      timeZone: initial.occurrence.timezone,
+      literal: recurrenceChanges?.rrule_freq === null,
+    });
+  }
+
+  // Die Serie wird geprüft, wie „Alle Termine“ sie schriebe, weil der Umfang erst
+  // beim Speichern gewählt wird. Sie beginnt am Regel-Tag des bearbeiteten
+  // Termins; am neuen Datum nur, wenn es auch unter „Alle Termine“ gilt.
+  const staysSeries = recurrenceDirty ? recurrence !== "none" : initial?.isRecurring === true;
+  const seriesStart = initial && (!startDayChanged || showDateHint) ? initial.ruleAnchor : startAt;
+  const timeZone = initial?.occurrence.timezone;
+  const seriesEnd = useMemo(
+    () => (timeZone ? seriesCheckEnd(seriesStart, timeZone) : seriesStart),
+    [seriesStart, timeZone],
+  );
+  // Ein eigenes, längeres Fenster statt `occurrences`: Solange es lädt, bleibt die
+  // Warnung zum bearbeiteten Termin stehen. Ohne Serie ist es dasselbe Fenster
+  // und lädt nichts dazu.
+  const seriesOccurrences = useFamilyEvents(
+    staysSeries ? seriesStart : startAt,
+    staysSeries ? seriesEnd : endAt > startAt ? endAt : startAt,
+  ).data;
+  const seriesConflicts = useMemo(
+    () => {
+      if (!initial || !row || !staysSeries || parsedCount === "invalid") return [];
+      const recurrenceChanges = buildRecurrenceChanges();
+      const form = {
+        // Die Texte vom Öffnen, nicht aus dem Formular: Sie ändern keine
+        // Kollision, und so rechnet die Prüfung nicht bei jedem Buchstaben neu.
+        title: initial.title,
+        location: initial.location,
+        description: initial.notes,
+        start_at: finalRange.startAt.toISOString(),
+        end_at: finalRange.endAt.toISOString(),
+        all_day: allDay,
+      };
+      // `row` lebt, anders als `initial`: Sie wird nur gelesen, und was dieses
+      // Formular nicht schreibt (fremde Absagen, eine fremde Regel), gilt auch
+      // nach dem Speichern so, wie es jetzt auf dem Server steht.
+      return findSeriesConflicts(
+        previewSeries(
+          row,
+          changesForAll(form, recurrenceChanges),
+          recurrenceChanges,
+          seriesStart,
+          seriesEnd,
+          theme,
+        ),
+        seriesOccurrences,
+        { childId: initial.occurrence.childId, parentId: initial.occurrence.parentId },
+        zonedDateKey(seriesStart, initial.occurrence.timezone),
+      );
+    },
+    // `finalRange` und die beiden Funktionen entstehen je Render neu; ihre Quellen
+    // stehen in der Liste.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [row, initial, seriesOccurrences, range, allDay, recurrence, countText, theme],
+  );
 
   /**
    * Ein Feldwert, wie er im Vergleich lesbar ist. `—` für „nicht gesetzt".
@@ -839,50 +932,22 @@ export function EventEditScreen() {
     };
     // Unter „Alle" geht in die Serie nur, was gegenüber dem geöffneten Stand
     // geändert ist, auch wenn eine Regeländerung „Alle" erzwungen hat
-    // (`seriesChanges`). `openedRange` ist normalisiert wie `finalRange`, sonst
-    // zählte schon das Schnappen eines ganztägigen Termins als Änderung. Hier
-    // und nicht später: Retry, stilles Nachspeichern und „Deine Fassung
-    // speichern" schicken `{ ...vars }` weiter.
+    // (`changesForAll`). Hier und nicht später: Retry, stilles Nachspeichern und
+    // „Deine Fassung speichern" schicken `{ ...vars }` weiter.
     // „Dieser und folgende" auf einem Override (Spec 2026-12-08, Nr. 7): Die
     // Occurrence bleibt wörtlich das Formular (`changes`, sie behält ihren
     // Override samt Änderungen), die neue Serie folgt derselben Regel wie unter
     // „Alle" (`tailChanges`): nur Geändertes gilt, der Rest kommt aus der Serie,
     // nicht aus dem Override.
-    let changes = formChanges;
-    let tailChanges: EventChanges | undefined;
-    const rule = initial.ruleOccurrence;
+    const forSeries = changesForAll(formChanges, recurrenceChanges);
+    const changes = scope === "all" ? forSeries : formChanges;
     // Eine Exception-Occurrence hat immer `ruleOccurrence`: `movedExceptionOccurrences`
     // blendet Exceptions aus, deren Schlüssel die Regel nicht erzeugt. Fehlte sie
     // doch, fiele „dieser und folgende“ still auf den alten Vorwärtspfad zurück.
-    if (
-      isRecurring &&
-      rule &&
-      (scope === "all" || (scope === "forward" && initial.occurrence.isException))
-    ) {
-      const forSeries = seriesChanges({
-        form: formChanges,
-        opened: {
-          title: initial.title.trim(),
-          start_at: initial.openedRange.startAt.toISOString(),
-          end_at: initial.openedRange.endAt.toISOString(),
-          location: initial.location.trim() || null,
-          description: initial.notes.trim() || null,
-          all_day: initial.allDay,
-        },
-        rule: {
-          title: rule.title,
-          start_at: rule.startAt.toISOString(),
-          end_at: rule.endAt.toISOString(),
-          location: rule.location,
-          description: rule.description,
-          all_day: rule.allDay,
-        },
-        timeZone: initial.occurrence.timezone,
-        literal: scope === "all" && recurrenceChanges?.rrule_freq === null,
-      });
-      if (scope === "all") changes = forSeries;
-      else tailChanges = forSeries;
-    }
+    const tailChanges =
+      scope === "forward" && initial.occurrence.isException && initial.ruleOccurrence
+        ? forSeries
+        : undefined;
     const vars = {
       scope,
       eventId: initial.eventId,
@@ -1035,19 +1100,11 @@ export function EventEditScreen() {
               </View>
             </View>
 
-            {conflicts.length > 0 ? (
-              <View className="rounded-xl bg-warning-soft px-3 py-2">
-                <Text variant="caption" tone="accentStrong">
-                  {t("cal.create.conflict", {
-                    count: conflicts.length,
-                    // `conflicts[0]` existiert: Länge oben auf > 0 geprüft.
-                    title: conflicts[0]!.title,
-                    from: format(conflicts[0]!.startAt, "HH:mm"),
-                    to: format(conflicts[0]!.endAt, "HH:mm"),
-                  })}
-                </Text>
-              </View>
-            ) : null}
+            <ConflictNotice
+              conflicts={conflicts}
+              seriesConflicts={seriesConflicts}
+              startAt={startAt}
+            />
 
             <Field
               label={t("cal.edit.fieldLocation")}

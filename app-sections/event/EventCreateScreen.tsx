@@ -26,11 +26,14 @@ import {
   applyRangePick,
   deviceTimeZone,
   eventColorFor,
+  eventRowOf,
+  expandEvents,
   isDateRangeInvalid,
   isTimeRangeInvalid,
   mapEventError,
   parseRecurrenceCount,
   rangeFieldLabelKey,
+  seriesCheckEnd,
   toAllDayRange,
   typeLabelsForSlug,
   useCreateEvent,
@@ -41,10 +44,12 @@ import {
   type RangeField,
   type RecurrenceOption,
 } from "@/features/calendar";
+import { zonedDateKey } from "@/features/calendar/timezone";
 import { useToday } from "@/features/shared";
 
 import { AllDaySwitch } from "./AllDaySwitch";
-import { findConflicts } from "./eventConflicts";
+import { ConflictNotice } from "./ConflictNotice";
+import { findConflicts, findSeriesConflicts } from "./eventConflicts";
 import { eventFormChanged } from "./eventFormChanged";
 import { formatFieldDate } from "./formatFieldDate";
 import { RecurrenceCountField } from "./RecurrenceCountField";
@@ -111,15 +116,16 @@ export function EventCreateScreen() {
   // Starts, statt das Fenster umzukehren. Eines der vorhandenen `Date`-Objekte,
   // kein neues: Das Memo in `useFamilyEvents` hängt an der Referenz.
   const occurrences = useFamilyEvents(startAt, endAt > startAt ? endAt : startAt).data;
-  const conflicts = useMemo(() => {
-    const checked = allDay
-      ? toAllDayRange({ startAt, endAt }, deviceTimeZone())
-      : { startAt, endAt };
-    return findConflicts(occurrences, checked, {
-      childId: member?.kind === "child" ? member.id : null,
-      parentId: member?.kind === "parent" ? member.id : null,
-    });
-  }, [occurrences, startAt, endAt, member, allDay]);
+  const childId = member?.kind === "child" ? member.id : null;
+  const parentId = member?.kind === "parent" ? member.id : null;
+  const finalRange = useMemo(
+    () => (allDay ? toAllDayRange(range, deviceTimeZone()) : range),
+    [range, allDay],
+  );
+  const conflicts = useMemo(
+    () => findConflicts(occurrences, finalRange, { childId, parentId }),
+    [occurrences, finalRange, childId, parentId],
+  );
 
   const titleMissing = !title.trim();
   const titleError = titleTouched && titleMissing ? t("cal.edit.error.titleRequired") : "";
@@ -129,6 +135,62 @@ export function EventCreateScreen() {
   const typeError = !typeId ? t("cal.create.error.typeRequired") : "";
   const parsedCount = recurrence === "none" ? null : parseRecurrenceCount(countText);
   const countError = parsedCount === "invalid" ? t("cal.create.error.invalidCount") : "";
+
+  // Die Folgetermine einer Serie kommen aus einem eigenen, längeren Fenster statt
+  // aus `occurrences`: Solange es lädt, bleibt die Warnung zum ersten Termin
+  // stehen. Ohne Wiederholung ist es dasselbe Fenster und lädt nichts dazu.
+  const seriesEnd = useMemo(() => seriesCheckEnd(startAt, deviceTimeZone()), [startAt]);
+  const seriesOccurrences = useFamilyEvents(
+    startAt,
+    recurrence !== "none" ? seriesEnd : endAt > startAt ? endAt : startAt,
+  ).data;
+  const eventType = eventTypes.data?.find((row) => row.id === typeId);
+  const seriesConflicts = useMemo(() => {
+    if (recurrence === "none" || parsedCount === "invalid" || !familyId || !eventType) return [];
+    const timezone = deviceTimeZone();
+    // Ohne Titel, Ort und Notizen: Sie ändern keine Kollision, und so rechnet die
+    // Prüfung nicht bei jedem Buchstaben neu.
+    const row = eventRowOf(
+      {
+        id: "",
+        familyId,
+        typeId: eventType.id,
+        childId,
+        parentId,
+        title: "",
+        startAt: finalRange.startAt.toISOString(),
+        endAt: finalRange.endAt.toISOString(),
+        allDay,
+        timezone,
+        location: null,
+        description: null,
+        recurrence,
+        recurrenceCount: parsedCount,
+        createdBy: null,
+      },
+      eventType,
+      "",
+    );
+    return findSeriesConflicts(
+      expandEvents([row], finalRange.startAt, seriesEnd, theme),
+      seriesOccurrences,
+      { childId, parentId },
+      zonedDateKey(finalRange.startAt, timezone),
+    );
+  }, [
+    seriesOccurrences,
+    finalRange,
+    seriesEnd,
+    allDay,
+    childId,
+    parentId,
+    recurrence,
+    parsedCount,
+    familyId,
+    eventType,
+    theme,
+  ]);
+
   const canSave =
     !titleMissing && !dateError && !timeError && !typeError && !countError && !!familyId;
 
@@ -208,9 +270,6 @@ export function EventCreateScreen() {
     // identischen Termin angelegt. `tryLock()` prüft synchron, ob bereits ein
     // Speichern läuft, und bricht in diesem Fall folgenlos ab.
     if (!submitLock.tryLock()) return;
-    const final = allDay ? toAllDayRange(range, deviceTimeZone()) : range;
-    const childId = member?.kind === "child" ? member.id : null;
-    const parentId = member?.kind === "parent" ? member.id : null;
     const vars: CreateEventVars = {
       // Einmal pro Speichern vergeben und mit den `vars` eingefroren: Die
       // Retry-Aktion im Fehler-Toast schickt dieselben `vars` und damit
@@ -221,8 +280,8 @@ export function EventCreateScreen() {
       childId,
       parentId,
       title: title.trim(),
-      startAt: final.startAt.toISOString(),
-      endAt: final.endAt.toISOString(),
+      startAt: finalRange.startAt.toISOString(),
+      endAt: finalRange.endAt.toISOString(),
       allDay,
       timezone: deviceTimeZone(),
       location: location.trim() || null,
@@ -382,19 +441,7 @@ export function EventCreateScreen() {
           </View>
         </View>
 
-        {conflicts.length > 0 ? (
-          <View className="rounded-xl bg-warning-soft px-3 py-2">
-            <Text variant="caption" tone="accentStrong">
-              {t("cal.create.conflict", {
-                count: conflicts.length,
-                // `conflicts[0]` existiert: Länge oben auf > 0 geprüft.
-                title: conflicts[0]!.title,
-                from: format(conflicts[0]!.startAt, "HH:mm"),
-                to: format(conflicts[0]!.endAt, "HH:mm"),
-              })}
-            </Text>
-          </View>
-        ) : null}
+        <ConflictNotice conflicts={conflicts} seriesConflicts={seriesConflicts} startAt={startAt} />
 
         <Field
           label={t("cal.edit.fieldLocation")}

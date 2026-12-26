@@ -7,6 +7,7 @@ import type { Database } from "@/features/supabase/database.types";
 import { useTheme } from "@/design-system/ThemeProvider";
 import { useIsSignedIn } from "@/features/auth/session";
 
+import type { EventWithRelations } from "./expand";
 import type { DaySegment } from "./spans";
 import type { CalendarOccurrence, MarkedDates } from "./types";
 
@@ -41,7 +42,11 @@ interface UseFamilyEventsResult {
 /**
  * Alle Termine vom Anfang von `firstMonth` bis zum Ende von `lastMonth`, mit
  * jeweils 7 Tagen Puffer. Kalender-Tab und Dashboard rufen mit einem Monat auf;
- * die Kollisionsprüfung beim Anlegen reicht den Monat des Terminendes nach.
+ * die Kollisionsprüfung im Termin-Formular reicht den Monat des Terminendes nach,
+ * bei einer Serie den Monat, in dem ihr Prüffenster endet (`seriesCheckEnd`).
+ *
+ * Das Fenster hängt an den Referenzen der beiden `Date`s. Wer eines berechnet,
+ * memoisiert es, sonst rechnet jeder Render das ganze Fenster neu.
  *
  * Das Fenster folgt Monatsgrenzen, nicht der geprüften Spanne: Endet ein Termin
  * im Monat seines Starts, ist der Key genau der des Kalender-Tabs und trifft
@@ -145,6 +150,11 @@ interface UseEventResult {
    * fehlenden Schlüssel ihre erste, einen anderen Tag.
    */
   ruleOccurrence: CalendarOccurrence | null;
+  /**
+   * Die geladene Master-Zeile mit ihren Exceptions, für die Vorschau der ganzen
+   * Serie (`previewSeries`): Eine Occurrence kennt ihre Geschwister nicht.
+   */
+  row: EventWithRelations | null;
   isLoading: boolean;
   error: unknown;
 }
@@ -182,6 +192,7 @@ export function useEvent(id: string, occurrenceKey?: string): UseEventResult {
   return {
     data: occurrence,
     ruleOccurrence,
+    row: query.data ?? null,
     isLoading: query.isLoading,
     error: query.error,
   };

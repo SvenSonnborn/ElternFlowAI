@@ -197,7 +197,7 @@ export async function createEvent(
         rrule_byweekday: rrule.rrule_byweekday,
         // Zum Anlegezeitpunkt gibt es nie ein UNTIL (das entsteht erst beim
         // Forward-Löschen). Explizit `null` statt ausgelassen, damit die beiden
-        // Event-Schreiber im Client — hier und `optimisticEventRow` darunter —
+        // Event-Schreiber im Client — hier und `eventRowOf` darunter —
         // dieselbe Spaltenmenge führen; `eventColumns.test.ts` hält sie darauf
         // fest. Der dritte, die abgespaltene Hälfte eines Forward-Splits, lebt
         // seit Block 7 in `apply_event_change` (`insert_split_event`).
@@ -242,26 +242,24 @@ let sequence = 0;
 /**
  * Baut aus den Mutations-Variablen eine Master-Zeile in der Form, die
  * `fetchEventsInRange` liefert — damit sie durch dasselbe `expandEvents` laufen
- * kann wie die echten.
+ * kann wie die echten. Gebraucht für die sofortige Anzeige
+ * (`optimisticEventRow`) und für die Kollisionsprüfung vor dem Speichern.
  *
- * Erfunden werden nur die `id` und die beiden Zeitstempel; alles andere kommt
- * aus dem Formular oder aus der bereits geladenen Typ-Zeile. Die Feldliste
- * spiegelt bewusst den `upsert` in `createEvent` direkt darüber: Weicht sie ab,
- * zeigt der Kalender etwas anderes an, als gleich gespeichert wird.
- *
- * **Warum nicht `vars.id`**, obwohl die echte Zeile genau diese Id bekommt:
- * Eine echte UUID verlöre den Präfix `optimistic-`, an dem
- * `isOptimisticEventId` die Zeile erkennt und die Navigation zum noch nicht
- * gespeicherten Termin sperrt. Die echte Id trägt der Eintrag daneben als
- * `serverId`; darüber ordnen `appliesToView` und `visibleOccurrences` ihn der
- * Serverzeile zu.
+ * Rein, damit das Formular sie bei jeder Änderung rufen kann, ohne die laufende
+ * Id von `optimisticEventRow` zu verbrauchen. Erfunden sind darum nur die beiden
+ * Zeitstempel (der Terminstart als Platzhalter); alles andere kommt aus dem
+ * Formular oder aus der bereits geladenen Typ-Zeile. Die Feldliste spiegelt
+ * bewusst den `upsert` in `createEvent` direkt darüber: Weicht sie ab, zeigt der
+ * Kalender etwas anderes an, als gleich gespeichert wird.
  */
-export function optimisticEventRow(vars: CreateEventVars, type: EventTypeRow): EventWithRelations {
+export function eventRowOf(
+  vars: CreateEventVars,
+  type: EventTypeRow,
+  id: string,
+): EventWithRelations {
   const rrule = recurrenceToRrule(vars.recurrence, new Date(vars.startAt), vars.timezone);
-  const now = new Date().toISOString();
-  sequence += 1;
   return {
-    id: `${OPTIMISTIC_EVENT_ID_PREFIX}${sequence}`,
+    id,
     family_id: vars.familyId,
     type_id: vars.typeId,
     child_id: vars.childId,
@@ -279,10 +277,31 @@ export function optimisticEventRow(vars: CreateEventVars, type: EventTypeRow): E
     rrule_count: vars.recurrence === "none" ? null : vars.recurrenceCount,
     rrule_until: null,
     created_by: vars.createdBy,
-    created_at: now,
-    updated_at: now,
+    created_at: vars.startAt,
+    updated_at: vars.startAt,
     event_types: type,
     event_exceptions: [],
+  };
+}
+
+/**
+ * Die Zeile aus `eventRowOf` für den Overlay-Store, mit eigener laufender Id und
+ * der Uhrzeit des Speicherns.
+ *
+ * **Warum nicht `vars.id`**, obwohl die echte Zeile genau diese Id bekommt:
+ * Eine echte UUID verlöre den Präfix `optimistic-`, an dem
+ * `isOptimisticEventId` die Zeile erkennt und die Navigation zum noch nicht
+ * gespeicherten Termin sperrt. Die echte Id trägt der Eintrag daneben als
+ * `serverId`; darüber ordnen `appliesToView` und `visibleOccurrences` ihn der
+ * Serverzeile zu.
+ */
+export function optimisticEventRow(vars: CreateEventVars, type: EventTypeRow): EventWithRelations {
+  const now = new Date().toISOString();
+  sequence += 1;
+  return {
+    ...eventRowOf(vars, type, `${OPTIMISTIC_EVENT_ID_PREFIX}${sequence}`),
+    created_at: now,
+    updated_at: now,
   };
 }
 

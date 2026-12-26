@@ -8,6 +8,7 @@ import type { CreateEventVars } from "./createMutation";
 
 import {
   createEvent,
+  eventRowOf,
   optimisticEventRow,
   parseRecurrenceCount,
   recurrenceToRrule,
@@ -271,6 +272,19 @@ describe("optimisticEventRow", () => {
   });
 });
 
+describe("eventRowOf", () => {
+  test("ist rein: gleiche Eingaben, gleiche Zeile, mit der übergebenen Id", () => {
+    const row = eventRowOf(vars(), type(), "vorschau");
+    expect(row.id).toBe("vorschau");
+    expect(eventRowOf(vars(), type(), "vorschau")).toEqual(row);
+  });
+
+  test("trägt dieselben Werte wie die optimistische Zeile", () => {
+    const { id: _id, created_at: _c, updated_at: _u, ...row } = optimisticEventRow(vars(), type());
+    expect(eventRowOf(vars(), type(), "vorschau")).toMatchObject(row);
+  });
+});
+
 /**
  * Doppelgänger für die beiden Ketten, die `createEvent` durchläuft:
  * `.from().upsert().select()` (das Anlegen) und, nur bei leerer Antwort,
@@ -359,7 +373,6 @@ describe("createEvent — Anlegen über die vom Client vergebene id", () => {
     // nichts, und ein Erfolg wäre gelogen.
     const { client } = fakeCreateClient({ upserted: [], visible: null });
 
-    // eslint-disable-next-line @typescript-eslint/await-thenable -- bun:test .rejects chain is not typed as Promise in @types/bun
     await expect(createEvent(vars(), client)).rejects.toThrow(Error);
   });
 
@@ -371,7 +384,6 @@ describe("createEvent — Anlegen über die vom Client vergebene id", () => {
     });
     const { client, calls } = fakeCreateClient({ upserted: [], visible: null, upsertError });
 
-    // eslint-disable-next-line @typescript-eslint/await-thenable -- bun:test .rejects chain is not typed as Promise in @types/bun
     await expect(createEvent(vars(), client)).rejects.toBe(upsertError);
     expect(calls.lookupColumns).toBeNull();
   });
@@ -382,7 +394,6 @@ describe("createEvent — Anlegen über die vom Client vergebene id", () => {
     const lookupError = Object.assign(new Error("TypeError: Network request failed"), { code: "" });
     const { client, calls } = fakeCreateClient({ upserted: [], visible: null, lookupError });
 
-    // eslint-disable-next-line @typescript-eslint/await-thenable -- bun:test .rejects chain is not typed as Promise in @types/bun
     await expect(createEvent(vars(), client)).rejects.toBe(lookupError);
     expect(calls.lookupColumns).toBe("id");
   });

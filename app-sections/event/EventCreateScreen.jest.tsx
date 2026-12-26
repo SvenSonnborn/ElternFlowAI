@@ -3,6 +3,7 @@ import { addMonths, format } from "date-fns";
 import { router } from "expo-router";
 
 import type { DateTimePickerSheetProps } from "@/app-sections/shared";
+import type { CalendarOccurrence } from "@/features/calendar";
 
 import i18n from "@/features/i18n";
 import { renderScreen } from "@/testing/renderScreen";
@@ -11,8 +12,14 @@ import { EventCreateScreen } from "./EventCreateScreen";
 
 const mockCreateEvent = jest.fn();
 const mockShowToast = jest.fn();
+/** Was `useFamilyEvents` an Occurrences liefert; die Kollisionsprüfung liest daraus. */
+let mockFamilyOccurrences: CalendarOccurrence[] = [];
+/** Ab diesem Ende lädt ein Fenster noch und liefert nichts; `null`: alles ist geladen. */
+let mockLoadingFrom: Date | null = null;
 /** Zeichnet die Monate auf, mit denen der Screen die Kollisionsdaten lädt. */
-const mockUseFamilyEvents = jest.fn((..._args: Date[]) => ({ data: [] }));
+const mockUseFamilyEvents = jest.fn((...args: Date[]) => ({
+  data: mockLoadingFrom && args[1]! >= mockLoadingFrom ? [] : mockFamilyOccurrences,
+}));
 /** Die Props des zuletzt gerenderten Pickers; über sein `onPick` wählt ein Test den Tag. */
 let mockPickerProps: DateTimePickerSheetProps | null = null;
 
@@ -193,6 +200,119 @@ describe("EventCreateScreen: Kollisionsprüfung lädt bis zum Ende", () => {
     expect(screen.getByText(i18n.t("cal.edit.error.invalidDateRange"))).toBeTruthy();
     const [first, last] = mockUseFamilyEvents.mock.calls.at(-1)!;
     expect(last!.getTime()).toBe(first!.getTime());
+  });
+});
+
+/** „Zahnarzt" am `day`. Oktober 2026, 09:30–10:00 — mitten im neuen Termin (09:00–10:00). */
+function dentist(day: number): CalendarOccurrence {
+  return {
+    eventId: `dentist-${day}`,
+    occurrenceKey: `2026-10-${String(day).padStart(2, "0")}`,
+    occurrenceDate: `2026-10-${String(day).padStart(2, "0")}`,
+    timezone: "Europe/Berlin",
+    startAt: new Date(2026, 9, day, 9, 30),
+    endAt: new Date(2026, 9, day, 10),
+    title: "Zahnarzt",
+    description: null,
+    location: null,
+    allDay: false,
+    childId: null,
+    parentId: null,
+    isException: false,
+    isRecurring: false,
+    version: "v",
+    rrule: { freq: null, interval: 1, byweekday: null, count: null, until: null },
+    type: { slug: "family", color: "#000", iconName: "calendar", labelDe: "", labelEn: "" },
+  };
+}
+
+describe("EventCreateScreen: Kollisionen der Serie", () => {
+  beforeEach(() => {
+    // Do 01.10.2026: der neue Termin beginnt um 09:00.
+    jest.useFakeTimers({ now: new Date(2026, 9, 1, 12), advanceTimers: true });
+    mockUseFamilyEvents.mockClear();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    mockFamilyOccurrences = [];
+    mockLoadingFrom = null;
+  });
+
+  async function renderWith(occurrences: CalendarOccurrence[], language?: "en") {
+    mockFamilyOccurrences = occurrences;
+    await renderScreen(<EventCreateScreen />, { language });
+  }
+  const repeat = (option: string) =>
+    fireEvent.press(screen.getByRole("radio", { name: i18n.t(`cal.recur.${option}`) }));
+
+  it("wöchentlich, erster und dritter Termin kollidieren: Anzahl und Datum des ersten", async () => {
+    await renderWith([dentist(1), dentist(15)]);
+    await repeat("weekly");
+
+    expect(
+      screen.getByText("2 Termine der Serie überschneiden sich, zuerst am 1. Oktober"),
+    ).toBeTruthy();
+    expect(screen.queryByText(/Kollision/)).toBeNull();
+  });
+
+  it("Englisch: Monat vor dem Tag", async () => {
+    await renderWith([dentist(1), dentist(15)], "en");
+    await repeat("weekly");
+
+    expect(screen.getByText("2 events in the series clash, first on October 1")).toBeTruthy();
+  });
+
+  it("wöchentlich, nur ein Folgetermin kollidiert: Einzahl und sein Datum", async () => {
+    await renderWith([dentist(15)]);
+    expect(screen.queryByText(/Serie überschneide/)).toBeNull();
+    await repeat("weekly");
+
+    expect(screen.getByText("1 Termin der Serie überschneidet sich, am 15. Oktober")).toBeTruthy();
+  });
+
+  it("wöchentlich, nur der erste kollidiert: heutiger Text", async () => {
+    await renderWith([dentist(1)]);
+    await repeat("weekly");
+
+    expect(screen.getByText("Kollision mit Zahnarzt · 09:30–10:00")).toBeTruthy();
+  });
+
+  it("Einzeltermin: ein Termin zwei Wochen später zählt nicht", async () => {
+    await renderWith([dentist(1), dentist(15)]);
+
+    expect(screen.getByText("Kollision mit Zahnarzt · 09:30–10:00")).toBeTruthy();
+  });
+
+  it("Anzahl 2: der dritte Termin gehört nicht mehr zur Serie", async () => {
+    await renderWith([dentist(15)]);
+    await repeat("weekly");
+    await fireEvent.changeText(
+      screen.getByLabelText(i18n.t("cal.create.fieldRecurrenceCount")),
+      "2",
+    );
+
+    expect(screen.queryByText(/überschneide/)).toBeNull();
+  });
+
+  it("solange die drei Monate laden, bleibt die Warnung zum ersten Termin stehen", async () => {
+    mockLoadingFrom = new Date(2026, 11, 1);
+    await renderWith([dentist(1), dentist(15)]);
+    await repeat("weekly");
+
+    expect(screen.getByText("Kollision mit Zahnarzt · 09:30–10:00")).toBeTruthy();
+  });
+
+  it("lädt drei Monate und behält beim Tippen dasselbe Date", async () => {
+    await renderWith([]);
+    await repeat("weekly");
+    const before = mockUseFamilyEvents.mock.calls.at(-1)!;
+    expect(before[1]).toEqual(new Date(2027, 0, 1, 9));
+
+    await fireEvent.changeText(screen.getByLabelText(i18n.t("cal.edit.fieldTitle")), "Yoga");
+
+    const after = mockUseFamilyEvents.mock.calls.at(-1)!;
+    expect(after[0]).toBe(before[0]);
+    expect(after[1]).toBe(before[1]);
   });
 });
 

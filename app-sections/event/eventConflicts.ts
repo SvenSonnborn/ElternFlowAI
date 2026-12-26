@@ -42,3 +42,24 @@ export function findConflicts(
     );
   });
 }
+
+/**
+ * Die Folgetermine einer Serie, die mit einem anderen Termin kollidieren.
+ * `series` ist die Vorschau (`previewSeries`), nicht das Gespeicherte.
+ *
+ * Nur Termine **nach** `firstKey`: Den ersten bzw. bearbeiteten prüft
+ * `findConflicts` mit den Zeiten aus dem Formular. Die Occurrences derselben
+ * Serie fallen hier ganz heraus, anders als dort: In `occurrences` stehen sie
+ * noch mit den alten Zeiten, die Vorschau träfe also auf sich selbst.
+ */
+export function findSeriesConflicts(
+  series: readonly CalendarOccurrence[],
+  occurrences: readonly CalendarOccurrence[],
+  person: ConflictPerson,
+  firstKey: string,
+): CalendarOccurrence[] {
+  const others = occurrences.filter((o) => o.eventId !== series[0]?.eventId);
+  return series.filter(
+    (o) => o.occurrenceKey > firstKey && findConflicts(others, o, person).length > 0,
+  );
+}
