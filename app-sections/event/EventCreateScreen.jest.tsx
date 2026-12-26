@@ -283,6 +283,30 @@ describe("EventCreateScreen: Kollisionen der Serie", () => {
     expect(screen.getByText("Kollision mit Zahnarzt · 09:30–10:00")).toBeTruthy();
   });
 
+  /** Wählt Samstag, den 3. Oktober, und „Werktags“: Die Serie beginnt am Montag, dem 5. */
+  async function weekdaysFromSaturday() {
+    const label = i18n.t("cal.edit.fieldStartDate").replace(/[()]/g, "\\$&");
+    await fireEvent.press(screen.getByRole("button", { name: new RegExp(`^${label},`) }));
+    await act(() => {
+      mockPickerProps?.onPick(new Date(2026, 9, 3));
+    });
+    await repeat("weekdays");
+  }
+
+  it("„Werktags“ ab Samstag: Der Samstag gehört nicht zur Serie", async () => {
+    await renderWith([dentist(3), dentist(5)]);
+    await weekdaysFromSaturday();
+
+    expect(screen.getByText("1 Termin der Serie überschneidet sich, am 5. Oktober")).toBeTruthy();
+  });
+
+  it("„Werktags“ ab Samstag, Kollision nur am Samstag: heutiger Text", async () => {
+    await renderWith([dentist(3)]);
+    await weekdaysFromSaturday();
+
+    expect(screen.getByText("Kollision mit Zahnarzt · 09:30–10:00")).toBeTruthy();
+  });
+
   it("Anzahl 2: der dritte Termin gehört nicht mehr zur Serie", async () => {
     await renderWith([dentist(15)]);
     await repeat("weekly");

@@ -779,6 +779,77 @@ describe("EventEditScreen: Kollisionen der Serie", () => {
     expect(screen.getByText(/Kollision mit Zahnarzt/)).toBeTruthy();
   });
 
+  describe("der Tag aus dem Formular zählt nur einmal und nur als Teil der Serie", () => {
+    const dailyA: EventWithRelations = { ...versionA, rrule_freq: "daily" };
+    const single = "Kollision mit Zahnarzt · 19:30–20:00";
+
+    it("täglich, 1. auf 2. Oktober, ein Termin dort: heutiger Text", async () => {
+      await renderRow(dailyA, [dentist("2026-10-02")]);
+      await pick("cal.edit.fieldStartDate", "2026-10-02T17:00:00.000Z");
+
+      expect(screen.getByText(single)).toBeTruthy();
+    });
+
+    it("wöchentlich, um eine Woche verschoben, ein Termin dort: heutiger Text", async () => {
+      await renderRow(seriesA, [dentist("2026-10-08")]);
+      await pick("cal.edit.fieldStartDate", "2026-10-08T17:00:00.000Z");
+
+      expect(screen.getByText(single)).toBeTruthy();
+    });
+
+    it("täglich, auf dem 2. Oktober liegt nur der eigene Folgetermin: zählt nicht", async () => {
+      await renderRow(dailyA, [
+        occurrenceOf({
+          occurrenceKey: "2026-10-02",
+          startAt: new Date("2026-10-02T17:00:00.000Z"),
+          endAt: new Date("2026-10-02T18:30:00.000Z"),
+        }),
+        dentist("2026-10-20"),
+      ]);
+      await pick("cal.edit.fieldStartDate", "2026-10-02T17:00:00.000Z");
+
+      expect(
+        screen.getByText("1 Termin der Serie überschneidet sich, am 20. Oktober"),
+      ).toBeTruthy();
+    });
+
+    it("Einzeltermin auf Samstag und „Werktags“: Der Samstag gehört nicht zur Serie", async () => {
+      await renderRow(versionA, [dentist("2026-10-03"), dentist("2026-10-05")]);
+      await pick("cal.edit.fieldStartDate", "2026-10-03T17:00:00.000Z");
+      await repeat("weekdays");
+
+      expect(screen.getByText("1 Termin der Serie überschneidet sich, am 5. Oktober")).toBeTruthy();
+    });
+
+    it("donnerstags, einer auf Freitag verschoben: Freitag und späterer Donnerstag zählen", async () => {
+      await renderRow(seriesA, [dentist("2026-10-02"), dentist("2026-10-15")]);
+      await pick("cal.edit.fieldStartDate", "2026-10-02T17:00:00.000Z");
+
+      expect(
+        screen.getByText("2 Termine der Serie überschneiden sich, zuerst am 2. Oktober"),
+      ).toBeTruthy();
+    });
+
+    it("neue Anzahl und eine frühere Uhrzeit: Der bearbeitete Tag bleibt Teil der Serie", async () => {
+      const early = (date: string): CalendarOccurrence => ({
+        ...dentist(date),
+        startAt: new Date(`${date}T14:15:00.000Z`),
+        endAt: new Date(`${date}T14:45:00.000Z`),
+      });
+      await renderRow(seriesA, [early("2026-10-01"), early("2026-10-15")]);
+      await fireEvent.changeText(
+        screen.getByLabelText(i18n.t("cal.create.fieldRecurrenceCount")),
+        "12",
+      );
+      await pick("cal.edit.fieldStart", "2026-10-01T14:00:00.000Z");
+      await pick("cal.edit.fieldEnd", "2026-10-01T15:00:00.000Z");
+
+      expect(
+        screen.getByText("2 Termine der Serie überschneiden sich, zuerst am 1. Oktober"),
+      ).toBeTruthy();
+    });
+  });
+
   it("Tippen in Titel und Notizen rechnet nicht neu", async () => {
     await renderRow(seriesA, [dentist("2026-10-15")]);
     mockSeriesCheck.mockClear();
