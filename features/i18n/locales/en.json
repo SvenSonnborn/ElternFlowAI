@@ -381,6 +381,8 @@
       "save": "Add",
       "conflict_one": "Conflicts with {{title}} · {{from}}–{{to}}",
       "conflict_other": "{{count}} conflicts — {{title}} · {{from}}–{{to}} and more",
+      "seriesConflict_one": "{{count}} event in the series clashes, on {{date}}",
+      "seriesConflict_other": "{{count}} events in the series clash, first on {{date}}",
       "error": {
         "typeRequired": "Pick a type",
         "invalidCount": "Enter a number of 1 or more, or leave it empty",

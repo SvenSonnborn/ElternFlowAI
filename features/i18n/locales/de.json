@@ -381,6 +381,8 @@
       "save": "Hinzufügen",
       "conflict_one": "Kollision mit {{title}} · {{from}}–{{to}}",
       "conflict_other": "{{count}} Kollisionen — {{title}} · {{from}}–{{to}} u.a.",
+      "seriesConflict_one": "{{count}} Termin der Serie überschneidet sich, am {{date}}",
+      "seriesConflict_other": "{{count}} Termine der Serie überschneiden sich, zuerst am {{date}}",
       "error": {
         "typeRequired": "Bitte einen Typ wählen",
         "invalidCount": "Bitte eine Zahl ab 1 eingeben oder leer lassen",

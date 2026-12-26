@@ -19,6 +19,19 @@ const mockShowToast = jest.fn();
 let mockPickerProps: DateTimePickerSheetProps | null = null;
 /** Was `useFamilyEvents` an Occurrences liefert; die Kollisionsprüfung liest daraus. */
 let mockFamilyOccurrences: CalendarOccurrence[] = [];
+/** Zählt die Läufe der Serienprüfung. */
+const mockSeriesCheck = jest.fn();
+
+jest.mock("./eventConflicts", () => {
+  const actual = jest.requireActual<typeof import("./eventConflicts")>("./eventConflicts");
+  return {
+    ...actual,
+    findSeriesConflicts: (...args: Parameters<typeof actual.findSeriesConflicts>) => {
+      mockSeriesCheck();
+      return actual.findSeriesConflicts(...args);
+    },
+  };
+});
 
 jest.mock("@/app-sections/shared", () => ({
   ...jest.requireActual<typeof import("@/app-sections/shared")>("@/app-sections/shared"),
@@ -649,6 +662,134 @@ describe("EventEditScreen: Wiederholung auf einer verschobenen Occurrence", () =
     await waitFor(() => expect(mockUpdateEvent).toHaveBeenCalledTimes(1));
 
     expect(savedVars().recurrence?.rrule_byweekday).toEqual([2]);
+  });
+});
+
+describe("EventEditScreen: Kollisionen der Serie", () => {
+  /** „Zahnarzt" 17:30–18:00 Z an `date`, mitten in den Terminen von `seriesA` (17:00–18:30 Z). */
+  const dentist = (date: string) =>
+    occurrenceOf({
+      eventId: `dentist-${date}`,
+      occurrenceKey: date,
+      title: "Zahnarzt",
+      startAt: new Date(`${date}T17:30:00.000Z`),
+      endAt: new Date(`${date}T18:00:00.000Z`),
+    });
+
+  async function renderRow(row: EventWithRelations, others: CalendarOccurrence[]) {
+    mockFamilyOccurrences = others;
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(calendarKeys.one("e1"), row);
+    await renderScreen(<EventEditScreen />, { queryClient });
+  }
+
+  /** Öffnet den Picker hinter dem Feld `labelKey` und wählt `iso`. */
+  async function pick(labelKey: string, iso: string) {
+    const label = i18n.t(labelKey).replace(/[()]/g, "\\$&");
+    await fireEvent.press(screen.getByRole("button", { name: new RegExp(`^${label},`) }));
+    await act(() => {
+      mockPickerProps?.onPick(new Date(iso));
+    });
+  }
+
+  const repeat = (option: string) =>
+    fireEvent.press(screen.getByRole("radio", { name: i18n.t(`cal.recur.${option}`) }));
+
+  it("Kollision nur zwei Wochen später", async () => {
+    await renderRow(seriesA, [dentist("2026-10-15")]);
+
+    expect(screen.getByText("1 Termin der Serie überschneidet sich, am 15. Oktober")).toBeTruthy();
+  });
+
+  it("der bearbeitete und ein späterer: zusammen gezählt, Datum des bearbeiteten", async () => {
+    mockSearchParams = { id: "e1", occ: "2026-10-08" };
+    await renderRow(seriesA, [dentist("2026-10-01"), dentist("2026-10-08"), dentist("2026-10-22")]);
+
+    expect(
+      screen.getByText("2 Termine der Serie überschneiden sich, zuerst am 8. Oktober"),
+    ).toBeTruthy();
+  });
+
+  it("nur der bearbeitete: heutiger Text", async () => {
+    await renderRow(seriesA, [dentist("2026-10-01")]);
+
+    expect(screen.getByText(/Kollision mit Zahnarzt/)).toBeTruthy();
+  });
+
+  it("die eigenen Folgetermine sind keine Kollision", async () => {
+    await renderRow(seriesA, [
+      occurrenceOf({}),
+      occurrenceOf({
+        occurrenceKey: "2026-10-08",
+        startAt: new Date("2026-10-08T17:00:00.000Z"),
+        endAt: new Date("2026-10-08T18:30:00.000Z"),
+      }),
+    ]);
+
+    expect(screen.queryByText(/Kollision|überschneide/)).toBeNull();
+  });
+
+  it("geprüft wird die neue Uhrzeit", async () => {
+    await renderRow(seriesA, [dentist("2026-10-15")]);
+    // Eine Stunde früher zu Ende: 17:00–17:30 Z berührt den Zahnarzt nur noch.
+    await pick("cal.edit.fieldEnd", "2026-10-01T17:30:00.000Z");
+
+    expect(screen.queryByText(/überschneide/)).toBeNull();
+  });
+
+  it("neues Datum: Die Serie bleibt auf ihren Tagen, geprüft wird ab dem bearbeiteten Termin", async () => {
+    await renderRow(seriesA, [dentist("2026-10-15")]);
+    await pick("cal.edit.fieldStartDate", "2026-12-01T17:00:00.000Z");
+
+    expect(screen.getByText("1 Termin der Serie überschneidet sich, am 15. Oktober")).toBeTruthy();
+  });
+
+  it("Serie wird Einzeltermin: nur der bearbeitete zählt", async () => {
+    await renderRow(seriesA, [dentist("2026-10-15")]);
+    await repeat("none");
+
+    expect(screen.queryByText(/überschneide/)).toBeNull();
+  });
+
+  it("verschobener Termin wird Einzeltermin mit neuer Uhrzeit: zählt nicht als eigener Folgetermin", async () => {
+    // Regel-Tag 22.06., liegt am 23.06.: Der Einzeltermin steht danach am 23.06., also hinter dem
+    // Regel-Tag, von dem aus die Serie sonst geprüft würde.
+    mockSearchParams = { id: "e1", occ: "2026-06-22" };
+    await renderRow(klavier, [
+      { ...dentist("2026-06-23"), startAt: new Date("2026-06-23T15:30:00.000Z") },
+    ]);
+    await repeat("none");
+    await pick("cal.edit.fieldStart", "2026-06-23T15:00:00.000Z");
+
+    expect(screen.getByText(/Kollision mit Zahnarzt/)).toBeTruthy();
+    expect(screen.queryByText(/überschneide/)).toBeNull();
+  });
+
+  it("Einzeltermin: ein Termin zwei Wochen später zählt nicht", async () => {
+    await renderRow(versionA, [dentist("2026-10-15")]);
+
+    expect(screen.queryByText(/Kollision|überschneide/)).toBeNull();
+  });
+
+  it("Einzeltermin wird auf neuem Datum zur Serie: Sein eigener Tag zählt nicht doppelt", async () => {
+    await renderRow(versionA, [dentist("2026-10-08")]);
+    await pick("cal.edit.fieldStartDate", "2026-10-08T17:00:00.000Z");
+    await repeat("weekly");
+
+    expect(screen.getByText(/Kollision mit Zahnarzt/)).toBeTruthy();
+  });
+
+  it("Tippen in Titel und Notizen rechnet nicht neu", async () => {
+    await renderRow(seriesA, [dentist("2026-10-15")]);
+    mockSeriesCheck.mockClear();
+
+    await fireEvent.changeText(screen.getByDisplayValue("Elternabend"), "Elternabend 2");
+    await fireEvent.changeText(screen.getByLabelText(i18n.t("cal.edit.fieldNotes")), "Raum 12");
+
+    expect(mockSeriesCheck).not.toHaveBeenCalled();
+    // Gegen einen leeren Test: Eine neue Uhrzeit rechnet neu.
+    await pick("cal.edit.fieldEnd", "2026-10-01T19:00:00.000Z");
+    expect(mockSeriesCheck).toHaveBeenCalled();
   });
 });
 
