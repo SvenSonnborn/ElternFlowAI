@@ -17,9 +17,11 @@
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it, setDefaultTimeout } from "bun:test";
 
+import { lightTheme } from "@/design-system/themes";
 import { createEvent, type CreateEventVars } from "@/features/calendar/createMutation";
 import { EventConflictError } from "@/features/calendar/errors";
 import { createSupabaseApplyEventChange } from "@/features/calendar/eventChange";
+import { expandEvents } from "@/features/calendar/expand";
 import { updateEvent, type UpdateEventDeps } from "@/features/calendar/mutations";
 import { EVENT_SELECT, fetchEventById, fetchEventsInRange } from "@/features/calendar/queries";
 import { occurrenceVersion, parseOccurrenceVersion } from "@/features/calendar/version";
@@ -153,12 +155,13 @@ function depsFor(client: Client): UpdateEventDeps {
   };
 }
 
-const changes = (title: string, start = START, end = END) => ({
+const changes = (title: string, start = START, end = END, all_day = false) => ({
   title,
   start_at: start,
   end_at: end,
   location: null,
   description: null,
+  all_day,
 });
 
 describe("apply_event_change gegen die lokale Instanz", () => {
@@ -280,10 +283,12 @@ describe("apply_event_change gegen die lokale Instanz", () => {
     const key = "2026-11-17";
     const step = {
       op: "insert_split_event" as const,
-      changes: {
-        ...changes(`${RUN} Split`, "2026-11-17T23:00:00.000Z", "2026-11-18T22:59:59.999Z"),
-        all_day: true,
-      },
+      changes: changes(
+        `${RUN} Split`,
+        "2026-11-17T23:00:00.000Z",
+        "2026-11-18T22:59:59.999Z",
+        true,
+      ),
       rrule_count: null,
       rrule_byweekday: [3],
     };
@@ -357,6 +362,88 @@ describe("apply_event_change gegen die lokale Instanz", () => {
 
     expect(await exceptionsOf(id)).toEqual(afterB);
     expect((await load(clientA, id)).rrule_freq).toBe("weekly");
+  });
+});
+
+describe("Ganztägig umschalten über updateEvent", () => {
+  /** Speichert als A die Occurrence `key` der Serie `id` im Umfang `scope`. */
+  async function save(
+    id: string,
+    key: string,
+    scope: "this" | "all",
+    next: ReturnType<typeof changes>,
+  ) {
+    await updateEvent(
+      {
+        scope,
+        eventId: id,
+        occurrenceKey: key,
+        isRecurring: true,
+        baseVersion: occurrenceVersion(await load(clientA, id), key),
+        requestId: crypto.randomUUID(),
+        changes: next,
+        timezone: "Europe/Berlin",
+      },
+      depsFor(clientA),
+    );
+  }
+
+  /** Was B im November sieht: `allDay` je Occurrence. */
+  async function allDayByKey(id: string) {
+    const out = expandEvents(
+      [await load(clientB, id)],
+      new Date("2026-11-01T00:00:00.000Z"),
+      new Date("2026-11-19T00:00:00.000Z"),
+      lightTheme,
+    );
+    return Object.fromEntries(out.map((o) => [o.occurrenceKey, o.allDay]));
+  }
+
+  it("„Nur diesen“ auf ganztägig: der Override trägt es, die Serie behält ihre Uhrzeit", async () => {
+    const { id, title } = await seedEvent({ recurrence: "weekly" });
+    const before = await load(clientA, id);
+    const next = changes(title, "2026-11-09T23:00:00.000Z", "2026-11-10T22:59:00.000Z", true);
+
+    await save(id, "2026-11-10", "this", next);
+
+    const [exception] = await exceptionsOf(id);
+    expect(exception!.override).toEqual(next);
+    const { event_exceptions: _before, ...masterBefore } = before;
+    const { event_exceptions: _after, ...masterAfter } = await load(clientA, id);
+    expect(masterAfter).toEqual(masterBefore);
+    expect(await allDayByKey(id)).toEqual({
+      "2026-11-03": false,
+      "2026-11-10": true,
+      "2026-11-17": false,
+    });
+  });
+
+  it("„Alle“ auf ganztägig: die Spalte ist gesetzt, ein einzeln geänderter Termin behält seine Uhrzeit", async () => {
+    const { id, title } = await seedEvent({ recurrence: "weekly" });
+    await save(
+      id,
+      "2026-11-10",
+      "this",
+      changes(title, "2026-11-10T09:00:00.000Z", "2026-11-10T10:00:00.000Z"),
+    );
+
+    await save(
+      id,
+      "2026-11-17",
+      "all",
+      changes(title, "2026-11-16T23:00:00.000Z", "2026-11-17T22:59:00.000Z", true),
+    );
+
+    const master = await load(clientA, id);
+    expect(master.all_day).toBe(true);
+    // Der Anker bleibt der 03.11., jetzt 00:00–23:59 Berlin.
+    expect(new Date(master.start_at).toISOString()).toBe("2026-11-02T23:00:00.000Z");
+    expect(new Date(master.end_at).toISOString()).toBe("2026-11-03T22:59:00.000Z");
+    expect(await allDayByKey(id)).toEqual({
+      "2026-11-03": true,
+      "2026-11-10": false,
+      "2026-11-17": true,
+    });
   });
 });
 

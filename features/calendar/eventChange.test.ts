@@ -54,6 +54,7 @@ const CHANGES: EventChanges = {
   end_at: "2026-06-15T16:00:00.000Z",
   location: "Sportplatz Nord",
   description: null,
+  all_day: false,
 };
 
 /** `CHANGES` am Datum des Masters verankert — siehe `CHANGES_ANCHORED` in `recurrence.test.ts`. */
@@ -363,7 +364,7 @@ describe("createRecordingEventOps — explizite null im JSON", () => {
     expect(split?.rrule_count).toBeNull();
   });
 
-  test("insert_split_event schickt alle fünf Felder, auch die leeren", async () => {
+  test("insert_split_event schickt alle sechs Felder, auch die leeren", async () => {
     // Ein fehlender Schlüssel ist für den Server kein Fehler: Er nähme den Wert
     // des Masters. Ginge `description: null` unterwegs verloren, erbte die
     // abgespaltene Hälfte still die Beschreibung der alten Serie.
@@ -379,6 +380,7 @@ describe("createRecordingEventOps — explizite null im JSON", () => {
       end_at: "2026-06-15T16:00:00.000Z",
       location: "Sportplatz Nord",
       description: null,
+      all_day: false,
     });
   });
 
@@ -406,14 +408,12 @@ describe("createRecordingEventOps — fremder Termin oder fremder Schlüssel", (
 
   test("cancelOccurrence mit anderem Schlüssel wirft", async () => {
     const { ops, steps } = createRecordingEventOps(target);
-    // eslint-disable-next-line @typescript-eslint/await-thenable -- bun:test .rejects chain is not typed as Promise in @types/bun
     await expect(ops.cancelOccurrence("evt-1", "2026-06-22")).rejects.toThrow(/2026-06-22/);
     expect(steps).toEqual([]);
   });
 
   test("modifyOccurrence mit anderem Schlüssel wirft", async () => {
     const { ops } = createRecordingEventOps(target);
-    // eslint-disable-next-line @typescript-eslint/await-thenable -- bun:test .rejects chain is not typed as Promise in @types/bun
     await expect(ops.modifyOccurrence("evt-1", "2026-06-22", CHANGES)).rejects.toThrow(Error);
   });
 
@@ -421,19 +421,14 @@ describe("createRecordingEventOps — fremder Termin oder fremder Schlüssel", (
     // Der Server löscht ab `p_occurrence_key` — ein anderes Datum still durch
     // den Schlüssel zu ersetzen, löschte einen anderen Ausschnitt.
     const { ops } = createRecordingEventOps(target);
-    // eslint-disable-next-line @typescript-eslint/await-thenable -- bun:test .rejects chain is not typed as Promise in @types/bun
     await expect(ops.deleteExceptionsFromDate("evt-1", "2026-06-08")).rejects.toThrow(Error);
   });
 
   test("eine Op auf einem anderen Termin wirft", async () => {
     const { ops, steps } = createRecordingEventOps(target);
-    // eslint-disable-next-line @typescript-eslint/await-thenable -- bun:test .rejects chain is not typed as Promise in @types/bun
     await expect(ops.deleteMaster("evt-2")).rejects.toThrow(/evt-2/);
-    // eslint-disable-next-line @typescript-eslint/await-thenable -- bun:test .rejects chain is not typed as Promise in @types/bun
     await expect(ops.updateMaster("evt-2", CHANGES)).rejects.toThrow(Error);
-    // eslint-disable-next-line @typescript-eslint/await-thenable -- bun:test .rejects chain is not typed as Promise in @types/bun
     await expect(ops.setRruleCount("evt-2", 3)).rejects.toThrow(Error);
-    // eslint-disable-next-line @typescript-eslint/await-thenable -- bun:test .rejects chain is not typed as Promise in @types/bun
     await expect(ops.insertSplitEvent(makeMaster({ id: "evt-2" }), CHANGES, null)).rejects.toThrow(
       Error,
     );
@@ -506,7 +501,6 @@ describe("createSupabaseApplyEventChange", () => {
 
   test("eine unbekannte Antwort ist ein Fehler, kein stiller Erfolg", async () => {
     const { client } = fakeRpcClient({ data: "something", error: null });
-    // eslint-disable-next-line @typescript-eslint/await-thenable -- bun:test .rejects chain is not typed as Promise in @types/bun
     await expect(createSupabaseApplyEventChange(client)(APPLY_ARGS)).rejects.toThrow(Error);
   });
 });

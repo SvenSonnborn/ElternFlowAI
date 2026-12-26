@@ -42,6 +42,7 @@ export {
   isTimeRangeInvalid,
   rangeFieldLabelKey,
   toAllDayRange,
+  toTimedRange,
   type DateRange,
   type RangeField,
 } from "./dateRange";

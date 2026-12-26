@@ -61,6 +61,7 @@ function changes(partial: Partial<EventChanges> = {}): EventChanges {
     end_at: new Date("2026-09-10T19:30:00").toISOString(),
     location: "Sportplatz",
     description: "Trikot einpacken",
+    all_day: false,
     ...partial,
   };
 }
@@ -228,6 +229,32 @@ describe("applyOptimisticChanges · Serie mit Scope `all` über eine Zeitumstell
     );
     expect(out.startAt.toISOString()).toBe("2026-04-04T23:00:00.000Z");
     expect(out.endAt.toISOString()).toBe("2026-04-05T02:00:00.000Z");
+  });
+});
+
+describe("applyOptimisticChanges · Ganztägig", () => {
+  const allDay = changes({
+    start_at: "2026-09-09T22:00:00.000Z", // 10.09., 00:00 Europe/Berlin
+    end_at: "2026-09-10T21:59:00.000Z", // 10.09., 23:59 Europe/Berlin
+    all_day: true,
+  });
+
+  test.each(["this", "forward", "all"] as const)("`%s` übernimmt `all_day`", (scope) => {
+    expect(applyOptimisticChanges(occ(), scope, allDay).allDay).toBe(true);
+    expect(applyOptimisticChanges(occ({ allDay: true }), scope, changes()).allDay).toBe(false);
+  });
+
+  test("eine spätere Occurrence der Serie wird an ihrem eigenen Tag ganztägig", () => {
+    const later = occ({
+      occurrenceKey: "2026-09-17",
+      occurrenceDate: "2026-09-17",
+      startAt: new Date("2026-09-17T14:00:00.000Z"),
+      endAt: new Date("2026-09-17T15:30:00.000Z"),
+    });
+    const out = applyOptimisticChanges(later, "all", allDay);
+    expect(out.startAt.toISOString()).toBe("2026-09-16T22:00:00.000Z");
+    expect(out.endAt.toISOString()).toBe("2026-09-17T21:59:00.000Z");
+    expect(out.allDay).toBe(true);
   });
 });
 
@@ -1036,6 +1063,7 @@ describe("Serie vorausrechnen", () => {
     end_at: "2026-10-01T18:30:00.000Z", // 20:30 Europe/Berlin
     location: null,
     description: null,
+    all_day: false,
     ...partial,
   });
   // Die Regel von `seriesMaster()`, unverändert.

@@ -205,6 +205,7 @@ const CHANGES: EventChanges = {
   end_at: "2026-06-15T16:00:00.000Z",
   location: "Sportplatz Nord",
   description: null,
+  all_day: false,
 };
 
 /**
@@ -645,6 +646,7 @@ const ANCHOR_CHANGES: EventChanges = {
   end_at: new Date("2026-06-15T16:00:00.000Z").toISOString(), // 18:00 Europe/Berlin
   location: "Sportplatz Nord",
   description: null,
+  all_day: false,
 };
 
 /** Datum des Masters, Uhrzeit aus der Eingabe, Dauer aus der Eingabe. */
@@ -772,6 +774,7 @@ describe("applyEditScope — Schreibpfad rechnet in der Zone des Termins (ADR-03
       end_at: "2026-10-27T18:00:00.000Z",
       location: master.location,
       description: master.description,
+      all_day: master.all_day,
     };
 
     await applyEditScope({
@@ -825,6 +828,7 @@ describe("applyEditScope — Serienanker rechnet die Dauer in Wandzeit, nicht ab
       end_at: "2026-10-26T19:00:00.000Z", // 20:00 Europe/Berlin (CET, +1 h)
       location: null,
       description: null,
+      all_day: false,
     };
 
     await applyEditScope({
@@ -987,6 +991,7 @@ describe("applyEditScope — dieser und folgende auf einer Occurrence mit Overri
     end_at: "2026-06-23T17:00:00.000Z",
     location: "Raum 5",
     description: null,
+    all_day: false,
   };
   // Die Regel-Seite, am Regel-Tag der Occurrence verankert.
   const tailChanges: EventChanges = {
@@ -995,6 +1000,7 @@ describe("applyEditScope — dieser und folgende auf einer Occurrence mit Overri
     end_at: "2026-06-22T15:00:00.000Z",
     location: "Raum 5",
     description: null,
+    all_day: false,
   };
 
   async function run(
@@ -1043,6 +1049,7 @@ describe("applyEditScope — dieser und folgende auf einer Occurrence mit Overri
         end_at: "2026-06-29T15:00:00.000Z",
         location: "Raum 5",
         description: null,
+        all_day: false,
       },
       6,
     );

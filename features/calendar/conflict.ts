@@ -4,9 +4,10 @@ import type { CalendarOccurrence, OccurrenceRrule } from "./types";
 import { ruleOf, sameRule } from "./rule";
 
 /**
- * Was das Bearbeiten-Formular schreibt und ein Konflikt sein kann: die fünf
- * Felder aus `EventChanges` — und seit ADR-038 die Regel, die nicht in
- * `EventChanges` steckt, sondern daneben in `RecurrenceChanges`.
+ * Was das Bearbeiten-Formular schreibt und ein Konflikt sein kann: die Felder
+ * aus `EventChanges` — und seit ADR-038 die Regel, die nicht in `EventChanges`
+ * steckt, sondern daneben in `RecurrenceChanges`. `all_day` hat kein eigenes
+ * Feld, es zählt zu `start_at` und `end_at` (siehe `differingEventFields`).
  */
 export type EventConflictField =
   "title" | "start_at" | "end_at" | "location" | "description" | "recurrence";
@@ -84,6 +85,12 @@ export function ruleConflicts(
  * durch. Sie ist jetzt nur wieder das, was sie sein sollte — der Normalfall,
  * wenn niemand ins Gehege kommt (ADR-031).
  *
+ * **Uhrzeit und Ganztägig sind eine Einheit:** `start_at` und `end_at` werden
+ * je als Paar aus Zeitpunkt und `all_day` verglichen. Eine abweichende
+ * Ganztägig-Angabe zählt deshalb als Abweichung beider Felder, auch bei
+ * gleichen Zeitpunkten — sonst überschriebe das stille Nachspeichern eine
+ * fremde Umstellung auf „Ganztägig".
+ *
  * `mineRecurrence` ist die Regel, die dieser Schreibvorgang mitführt
  * (`vars.recurrence`). Fehlt sie, stehen die `rrule_*`-Spalten gar nicht im
  * UPDATE (`updateMaster` schreibt sie nur mit, wenn sie da ist) — eine fremde
@@ -103,13 +110,18 @@ export function differingEventFields(
   if (!sameText(theirs.title, base.title) && !sameText(theirs.title, mine.title)) {
     out.push("title");
   }
+  const allDayChanged = theirs.allDay !== base.allDay;
+  const allDayDiffers = theirs.allDay !== mine.all_day;
   if (
-    theirs.startAt.getTime() !== base.startAt.getTime() &&
-    !sameInstant(theirs.startAt, mine.start_at)
+    (allDayChanged || theirs.startAt.getTime() !== base.startAt.getTime()) &&
+    (allDayDiffers || !sameInstant(theirs.startAt, mine.start_at))
   ) {
     out.push("start_at");
   }
-  if (theirs.endAt.getTime() !== base.endAt.getTime() && !sameInstant(theirs.endAt, mine.end_at)) {
+  if (
+    (allDayChanged || theirs.endAt.getTime() !== base.endAt.getTime()) &&
+    (allDayDiffers || !sameInstant(theirs.endAt, mine.end_at))
+  ) {
     out.push("end_at");
   }
   if (!sameText(theirs.location, base.location) && !sameText(theirs.location, mine.location)) {

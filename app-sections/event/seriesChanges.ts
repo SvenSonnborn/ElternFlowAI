@@ -17,8 +17,11 @@ const DAY_MS = 86_400_000;
  *   Masters am Tag dieser Occurrence. Auf einer Occurrence ohne Override
  *   gleicht sie `opened`, und es ändert sich nichts gegenüber früher.
  *
- * Die Uhrzeit ist **eine** Einheit aus Start-Tageszeit und Wandzeit-Dauer in
- * `timeZone`; eine reine Datumsänderung zählt nicht, das Datum hält
+ * Die Uhrzeit ist **eine** Einheit aus Start-Tageszeit, Wandzeit-Dauer in
+ * `timeZone` und `all_day`: Ist eines davon geändert, gehen alle aus dem
+ * Formular in die Serie, sonst bleiben alle bei der Regel. Einzeln übernommen
+ * entstünde ein ganztägiger Termin mit Uhrzeiten oder umgekehrt. Eine reine
+ * Datumsänderung zählt nicht, das Datum hält
  * `anchoredChanges` (`recurrence.ts`) ohnehin am Master fest. Eine geänderte
  * Uhrzeit wird am Tag der Regel-Occurrence verankert, nicht am Master: Dann
  * liegt `start_at` weiter auf dem `occurrenceKey`, `canApplyOptimistically`
@@ -53,6 +56,7 @@ export function seriesChanges(input: {
     end_at: times.end_at,
     location: pick("location"),
     description: pick("description"),
+    all_day: times.all_day,
   };
 }
 
@@ -76,6 +80,7 @@ function timeChanged(
   timeZone: string,
   literal: boolean,
 ): boolean {
+  if (form.all_day !== opened.all_day) return true;
   if (literal) return form.start_at !== opened.start_at || form.end_at !== opened.end_at;
   const a = wallClock(form, timeZone);
   const b = wallClock(opened, timeZone);

@@ -185,6 +185,7 @@ function updateVars(event: EventWithRelations): UpdateEventVars {
       end_at: event.end_at,
       location: null,
       description: null,
+      all_day: event.all_day,
     },
     timezone: event.timezone,
   };
@@ -529,6 +530,7 @@ describe("Kalender-Mutationen: Overlay bis zur bestätigten Serverprojektion", (
             end_at: "2026-06-23T17:00:00.000Z",
             location: "Raum 5",
             description: null,
+            all_day: false,
           },
           tailChanges: {
             title: "Musikschule",
@@ -536,6 +538,7 @@ describe("Kalender-Mutationen: Overlay bis zur bestätigten Serverprojektion", (
             end_at: "2026-06-22T15:00:00.000Z",
             location: "Raum 5",
             description: null,
+            all_day: false,
           },
         }),
       );

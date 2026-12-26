@@ -38,6 +38,7 @@ function mine(overrides: Partial<EventChanges> = {}): EventChanges {
     end_at: END.toISOString(),
     location: "Praxis Dr. Weiß",
     description: null,
+    all_day: false,
     ...overrides,
   };
 }
@@ -149,6 +150,43 @@ describe("differingEventFields — Drei-Wege", () => {
     // Dasselbe für end_at.
     const fremd = theirs({ endAt: new Date("2026-06-15T19:00:00.000Z") });
     expect(differingEventFields(fremd, mine(), theirs())).toEqual(["end_at"]);
+  });
+});
+
+describe("differingEventFields — Ganztägig", () => {
+  // Der 15.06. ganztägig in Berlin, 00:00–23:59.
+  const DAY_START = new Date("2026-06-14T22:00:00.000Z");
+  const DAY_END = new Date("2026-06-15T21:59:00.000Z");
+  const theirsAllDay = () => theirs({ startAt: DAY_START, endAt: DAY_END, allDay: true });
+  const mineAllDay = () =>
+    mine({ start_at: DAY_START.toISOString(), end_at: DAY_END.toISOString(), all_day: true });
+
+  test("die andere Seite hat auf ganztägig gestellt, ich nicht → Start und Ende", () => {
+    expect(differingEventFields(theirsAllDay(), mine(), theirs())).toEqual(["start_at", "end_at"]);
+  });
+
+  test("beide haben gleich umgestellt → kein Konflikt", () => {
+    expect(differingEventFields(theirsAllDay(), mineAllDay(), theirs())).toEqual([]);
+  });
+
+  test("niemand hat umgestellt → kein Konflikt", () => {
+    expect(differingEventFields(theirsAllDay(), mineAllDay(), theirsAllDay())).toEqual([]);
+  });
+
+  test("nur ich habe umgestellt → meine eigene Bearbeitung, kein Konflikt", () => {
+    expect(differingEventFields(theirs(), mineAllDay(), theirs())).toEqual([]);
+  });
+
+  test("gleiche Zeiten, nur die fremde Seite ist ganztägig → trotzdem Start und Ende", () => {
+    const timed = theirs({ startAt: DAY_START, endAt: DAY_END });
+    const mineTimed = { ...mineAllDay(), all_day: false };
+    expect(differingEventFields(theirsAllDay(), mineTimed, timed)).toEqual(["start_at", "end_at"]);
+  });
+
+  test("fremd auf 00:00–23:59 verschoben, ich habe ganztägig gewählt → Start und Ende", () => {
+    // Dieselben Zeitpunkte, aber mein Speichern macht aus der fremden Uhrzeit „Ganztägig“.
+    const timed = theirs({ startAt: DAY_START, endAt: DAY_END });
+    expect(differingEventFields(timed, mineAllDay(), theirs())).toEqual(["start_at", "end_at"]);
   });
 });
 

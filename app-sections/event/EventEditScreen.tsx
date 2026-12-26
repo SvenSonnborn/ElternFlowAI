@@ -809,6 +809,7 @@ export function EventEditScreen() {
       end_at: finalRange.endAt.toISOString(),
       location: location.trim() || null,
       description: notes.trim() || null,
+      all_day: allDay,
     };
     // Unter „Alle" geht in die Serie nur, was gegenüber dem geöffneten Stand
     // geändert ist, auch wenn eine Regeländerung „Alle" erzwungen hat
@@ -842,6 +843,7 @@ export function EventEditScreen() {
           end_at: opened.endAt.toISOString(),
           location: initial.location.trim() || null,
           description: initial.notes.trim() || null,
+          all_day: initial.allDay,
         },
         rule: {
           title: rule.title,
@@ -849,6 +851,7 @@ export function EventEditScreen() {
           end_at: rule.endAt.toISOString(),
           location: rule.location,
           description: rule.description,
+          all_day: rule.allDay,
         },
         timeZone: initial.occurrence.timezone,
         literal: scope === "all" && recurrenceChanges?.rrule_freq === null,

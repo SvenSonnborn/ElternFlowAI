@@ -54,7 +54,7 @@ function master(partial: Partial<EventWithRelations> = {}): EventWithRelations {
 }
 
 /**
- * Ein `changes` mit nur einem Teil der Felder. Der Typ verlangt alle fünf, der
+ * Ein `changes` mit nur einem Teil der Felder. Der Typ verlangt alle sechs, der
  * Server übernimmt aber nur die mitgeschickten Schlüssel — genau das prüft der
  * Test, der diesen Helfer benutzt.
  */
@@ -78,6 +78,15 @@ describe("projectSeriesRow", () => {
     ]);
     // Ort, Start, Regel, `updated_at` und `event_types` bleiben, wie sie sind.
     expect(out).toEqual({ ...m, title: "Neu" });
+  });
+
+  test("`update_master` übernimmt `all_day` in beide Richtungen", () => {
+    for (const all_day of [true, false]) {
+      const out = projectSeriesRow(master({ all_day: !all_day }), [
+        { op: "update_master", changes: partialChanges({ all_day }) },
+      ]);
+      expect(out?.all_day).toBe(all_day);
+    }
   });
 
   test("ein explizites `null` in `changes` schreibt `null`", () => {

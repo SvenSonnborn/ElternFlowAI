@@ -81,6 +81,7 @@ const CHANGES: EventChanges = {
   end_at: "2026-06-15T16:00:00.000Z",
   location: null,
   description: null,
+  all_day: false,
 };
 
 const BASE_VARS: UpdateEventVars = {
@@ -143,7 +144,6 @@ describe("updateEvent", () => {
 
   test("already_applied ist ein Erfolg", async () => {
     const applyChange = makeApply("already_applied");
-    // eslint-disable-next-line @typescript-eslint/await-thenable -- bun:test .rejects chain is not typed as Promise in @types/bun
     await expect(
       updateEvent(BASE_VARS, { fetchMaster: makeFetch(makeRelations()), applyChange }),
     ).resolves.toBeUndefined();
@@ -226,7 +226,6 @@ describe("updateEvent", () => {
   test("fehlender Master → EventNotFoundError, kein applyChange", async () => {
     const applyChange = makeApply();
 
-    // eslint-disable-next-line @typescript-eslint/await-thenable -- bun:test .rejects chain is not typed as Promise in @types/bun
     await expect(
       updateEvent(BASE_VARS, { fetchMaster: makeFetch(null), applyChange }),
     ).rejects.toBeInstanceOf(EventNotFoundError);
@@ -250,7 +249,6 @@ describe("updateEvent", () => {
   test("EF409 und der Master ist danach weg → EventNotFoundError", async () => {
     const fetchMaster = makeFetch(makeRelations(), null);
 
-    // eslint-disable-next-line @typescript-eslint/await-thenable -- bun:test .rejects chain is not typed as Promise in @types/bun
     await expect(
       updateEvent(BASE_VARS, {
         fetchMaster,
@@ -262,7 +260,6 @@ describe("updateEvent", () => {
   test("EF404 → EventNotFoundError ohne Nachlese", async () => {
     const fetchMaster = makeFetch(makeRelations());
 
-    // eslint-disable-next-line @typescript-eslint/await-thenable -- bun:test .rejects chain is not typed as Promise in @types/bun
     await expect(
       updateEvent(BASE_VARS, { fetchMaster, applyChange: makeApply(pgError("EF404")) }),
     ).rejects.toBeInstanceOf(EventNotFoundError);
@@ -270,7 +267,6 @@ describe("updateEvent", () => {
   });
 
   test("42501 mitten im Aufruf (Familie verloren) → EventNotFoundError", async () => {
-    // eslint-disable-next-line @typescript-eslint/await-thenable -- bun:test .rejects chain is not typed as Promise in @types/bun
     await expect(
       updateEvent(BASE_VARS, {
         fetchMaster: makeFetch(makeRelations()),
@@ -361,7 +357,6 @@ describe("deleteEvent", () => {
   test("fehlender Master → EventNotFoundError, kein applyChange", async () => {
     const applyChange = makeApply();
 
-    // eslint-disable-next-line @typescript-eslint/await-thenable -- bun:test .rejects chain is not typed as Promise in @types/bun
     await expect(
       deleteEvent(DELETE_VARS, { fetchMaster: makeFetch(null), applyChange }),
     ).rejects.toBeInstanceOf(EventNotFoundError);
@@ -381,7 +376,6 @@ describe("deleteEvent", () => {
   });
 
   test("EF404 → EventNotFoundError", async () => {
-    // eslint-disable-next-line @typescript-eslint/await-thenable -- bun:test .rejects chain is not typed as Promise in @types/bun
     await expect(
       deleteEvent(DELETE_VARS, {
         fetchMaster: makeFetch(makeRelations()),

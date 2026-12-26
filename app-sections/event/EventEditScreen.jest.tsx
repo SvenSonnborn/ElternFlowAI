@@ -555,6 +555,18 @@ const klavier: EventWithRelations = {
   ],
 };
 
+/** `klavier` als ganztägige Serie; der 22.06. behält als Override seine eigene Uhrzeit. */
+const klavierGanztag: EventWithRelations = {
+  ...klavier,
+  all_day: true,
+  start_at: "2026-05-31T22:00:00.000Z",
+  end_at: "2026-06-01T21:59:00.000Z",
+  event_exceptions: klavier.event_exceptions!.map((ex) => ({
+    ...ex,
+    override: { ...(ex.override as Record<string, string>), all_day: false },
+  })),
+};
+
 describe("EventEditScreen: Wiederholung auf einer verschobenen Occurrence", () => {
   beforeEach(() => {
     mockUpdateEvent.mockReset();
@@ -688,6 +700,7 @@ describe("EventEditScreen: unter „Alle“ nur Geändertes in die Serie", () =>
       end_at: "2026-06-22T15:00:00.000Z",
       location: null,
       description: null,
+      all_day: false,
     });
   });
 
@@ -700,6 +713,32 @@ describe("EventEditScreen: unter „Alle“ nur Geändertes in die Serie", () =>
     expect(changes.title).toBe("Klavier");
     expect(changes.start_at).toBe("2026-06-22T14:00:00.000Z");
     expect(changes.end_at).toBe("2026-06-22T15:00:00.000Z");
+  });
+
+  it.each([
+    ["mit Uhrzeit", klavier, false],
+    ["ganztägig", klavierGanztag, true],
+  ])("Serie %s, Occurrence ohne Override: der geladene Wert geht mit", async (_name, row, want) => {
+    await renderRow(row, "2026-06-29");
+    await fireEvent.changeText(screen.getByDisplayValue("Musikschule"), "Klavier");
+    await save("this");
+
+    expect(savedVars().changes.all_day).toBe(want);
+  });
+
+  it("Override mit Uhrzeit in einer ganztägigen Serie, nur der Titel unter Alle: Zeiten und Ganztägig der Serie", async () => {
+    await renderRow(klavierGanztag, "2026-06-22");
+    await fireEvent.changeText(screen.getByDisplayValue("Musikschule Raum 2"), "Klavier");
+    await save("all");
+
+    expect(savedVars().changes).toEqual({
+      title: "Klavier",
+      start_at: "2026-06-21T22:00:00.000Z",
+      end_at: "2026-06-22T21:59:00.000Z",
+      location: null,
+      description: null,
+      all_day: true,
+    });
   });
 
   it("Zeit 17–18 Uhr unter Alle", async () => {
@@ -729,6 +768,7 @@ describe("EventEditScreen: unter „Alle“ nur Geändertes in die Serie", () =>
       end_at: "2026-06-22T15:00:00.000Z",
       location: null,
       description: null,
+      all_day: false,
     });
     expect(vars.recurrence).toMatchObject({ rrule_freq: null });
   });
@@ -769,6 +809,7 @@ describe("EventEditScreen: unter „Alle“ nur Geändertes in die Serie", () =>
       end_at: "2026-10-01T18:30:00.000Z",
       location: null,
       description: null,
+      all_day: false,
     });
   });
 
