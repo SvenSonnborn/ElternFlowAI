@@ -1397,14 +1397,58 @@ describe("applyEditScope — dieser und folgende auf einen anderen Tag", () => {
     });
   });
 
-  test("letzter Termin hinter das Serienende: er bleibt als einzelner geänderter Termin", async () => {
-    // Die neue Serie erbt das Ende der alten. Begänne sie dahinter, hätte sie
-    // keinen einzigen Termin, und der bearbeitete wäre weg.
-    const master = dienstags({ rrule_until: "2026-12-15T22:59:59.999Z" });
-    expect(await save(master, "2026-12-15", movedTo("2026-12-16T17:00:00.000Z"))).toEqual({
-      old: ["12-01 18:00", "12-08 18:00", "12-16 18:00 (geändert)"],
-      split: [],
+  const taeglich = (overrides: Partial<EventRow> = {}) =>
+    dienstags({
+      rrule_freq: "daily",
+      rrule_byweekday: null,
+      start_at: "2026-12-13T17:00:00.000Z",
+      end_at: "2026-12-13T18:00:00.000Z",
+      ...overrides,
     });
+  const monatlich = (overrides: Partial<EventRow> = {}) =>
+    dienstags({
+      rrule_freq: "monthly",
+      rrule_byweekday: null,
+      start_at: "2026-11-15T17:00:00.000Z",
+      end_at: "2026-11-15T18:00:00.000Z",
+      ...overrides,
+    });
+
+  test.each([
+    { name: "wöchentlich", rule: dienstags, before: ["12-01 18:00", "12-08 18:00"] },
+    { name: "täglich", rule: taeglich, before: ["12-13 18:00", "12-14 18:00"] },
+    { name: "monatlich", rule: monatlich, before: ["11-15 18:00"] },
+  ])(
+    "letzter Termin hinter das Serienende, $name: er bleibt als einzelner geänderter Termin",
+    async ({ rule, before }) => {
+      // Die neue Serie erbt das Ende der alten. Begänne sie dahinter, hätte sie
+      // keinen einzigen Termin, und der bearbeitete wäre weg.
+      const master = rule({ rrule_until: "2026-12-15T22:59:59.999Z" });
+      const changes = movedTo("2026-12-16T17:00:00.000Z");
+      expect(await save(master, "2026-12-15", changes)).toEqual({
+        old: [...before, "12-16 18:00 (geändert)"],
+        split: [],
+      });
+      // `save` zeigt eine leere neue Serie genauso wie gar keine.
+      expect((await record(master, "2026-12-15", changes)).map((step) => step.op)).toEqual([
+        "set_rrule_until",
+        "delete_exceptions_from",
+        "modify_occurrence",
+      ]);
+    },
+  );
+
+  test.each([
+    { name: "täglich", rule: taeglich },
+    { name: "monatlich", rule: monatlich },
+  ])("neuer Tag vor dem Serienende, $name: Schritte wie bisher", async ({ rule }) => {
+    const changes = movedTo("2026-12-16T17:00:00.000Z");
+    const master = rule({ rrule_until: "2027-03-31T21:59:59.999Z" });
+    expect(await record(master, "2026-12-15", changes)).toEqual([
+      { op: "insert_split_event", changes, rrule_count: null },
+      { op: "set_rrule_until", until: "2026-12-14T22:59:59.999Z" },
+      { op: "delete_exceptions_from" },
+    ]);
   });
 
   test.each([
