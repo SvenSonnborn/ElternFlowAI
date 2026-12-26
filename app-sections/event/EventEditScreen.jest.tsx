@@ -1226,6 +1226,36 @@ describe("EventEditScreen: Hinweis zum Datum einer Serie", () => {
     expect(hint()).toBeNull();
   });
 
+  async function changeCount(count: string) {
+    await fireEvent.changeText(
+      screen.getByLabelText(i18n.t("cal.create.fieldRecurrenceCount")),
+      count,
+    );
+  }
+
+  it("Anzahl geändert, Startdatum um eine Woche verschoben: sichtbar", async () => {
+    await renderRow(seriesA);
+    await changeCount("12");
+    await pick("cal.edit.fieldStartDate", "2026-10-08T17:00:00.000Z");
+    expect(hint()).toBeTruthy();
+  });
+
+  it("Anzahl geändert, Startdatum auf einen anderen Wochentag: nicht sichtbar", async () => {
+    await renderRow(seriesA);
+    await changeCount("12");
+    await pick("cal.edit.fieldStartDate", nextDay);
+    expect(hint()).toBeNull();
+  });
+
+  it("verschobene Occurrence zurück auf den Wochentag der Serie: sichtbar", async () => {
+    mockSearchParams = { id: "e1", occ: "2026-06-22" };
+    await renderRow(klavier);
+    await changeCount("12");
+    // Die Serie läuft montags, die Occurrence liegt am Dienstag; gewählt ist Montag, 29.06.
+    await pick("cal.edit.fieldStartDate", "2026-06-29T16:00:00.000Z");
+    expect(hint()).toBeTruthy();
+  });
+
   it("Datum geändert und Wiederholung auf Keine: nicht sichtbar", async () => {
     await renderRow(seriesA);
     await pick("cal.edit.fieldStartDate", nextDay);
