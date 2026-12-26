@@ -36,6 +36,7 @@ import {
   pickRuleOccurrence,
   rangeFieldLabelKey,
   toAllDayRange,
+  toTimedRange,
   recurrenceToRrule,
   rruleToRecurrence,
   useEvent,
@@ -52,6 +53,7 @@ import {
 import { instantToFloating, zonedDateKey } from "@/features/calendar/timezone";
 import { useToday } from "@/features/shared";
 
+import { AllDaySwitch } from "./AllDaySwitch";
 import { findConflicts } from "./eventConflicts";
 import { eventFormChanged } from "./eventFormChanged";
 import { formatFieldDate } from "./formatFieldDate";
@@ -99,6 +101,10 @@ export function EventEditScreen() {
 
   const [title, setTitle] = useState("");
   const [range, setRange] = useState<DateRange>(() => ({ startAt: new Date(), endAt: new Date() }));
+  const [allDay, setAllDay] = useState(false);
+  // Wahr, solange `range` noch die 00:00–23:59 eines ganztägig geladenen Termins
+  // trägt: Dann braucht das erste Ausschalten Uhrzeiten (`onAllDayChange`).
+  const [timesMissing, setTimesMissing] = useState(false);
   const [location, setLocation] = useState("");
   const [notes, setNotes] = useState("");
   const [recurrence, setRecurrence] = useState<RecurrenceOption>("none");
@@ -213,6 +219,11 @@ export function EventEditScreen() {
       title: source.title,
       startAt: source.startAt,
       endAt: source.endAt,
+      // Normalisiert wie `finalRange` unten: der Stand, gegen den „geändert?"
+      // und `seriesChanges` vergleichen.
+      openedRange: source.allDay
+        ? toAllDayRange(source, source.timezone)
+        : { startAt: source.startAt, endAt: source.endAt },
       location: source.location ?? "",
       notes: source.description ?? "",
       recurrence: rruleToRecurrence(
@@ -235,6 +246,8 @@ export function EventEditScreen() {
   if (initial && !hydrated) {
     setTitle(initial.title);
     setRange({ startAt: initial.startAt, endAt: initial.endAt });
+    setAllDay(initial.allDay);
+    setTimesMissing(initial.allDay);
     setLocation(initial.location);
     setNotes(initial.notes);
     setRecurrence(initial.recurrence ?? "none");
@@ -254,11 +267,15 @@ export function EventEditScreen() {
     (recurrence !== initial.recurrence ||
       (recurrence !== "none" && countText.trim() !== initial.countText));
 
-  // All-day is not editable here (the create form owns that switch), but it must
-  // still be respected: an all-day event carries synthetic 00:00/23:59 times, so
-  // editing them freely would desync `start_at`/`end_at` from `all_day`.
-  // Aus `initial`, nicht aus `occurrence`: siehe `source` oben.
-  const allDay = initial?.allDay ?? false;
+  // Einschalten lässt `range` stehen, damit Ausschalten die alten Uhrzeiten
+  // zurückbringt; auf ganze Tage schnappt erst `finalRange`.
+  function onAllDayChange(next: boolean) {
+    setAllDay(next);
+    if (!next && timesMissing && initial) {
+      setRange(toTimedRange(range, initial.occurrence.timezone));
+      setTimesMissing(false);
+    }
+  }
 
   // Re-snap rather than trust the state: the date pickers can move an all-day
   // event across days, and its times must stay 00:00 → 23:59 in the event's
@@ -299,8 +316,10 @@ export function EventEditScreen() {
   const canSave = hydrated && !titleError && !dateError && !timeError && !countError;
 
   // Der Ausgangsstand ist `initial` (eingefroren, siehe `source`): Weder die
-  // Hydration noch ein Refetch danach zählt als Änderung. Ganztägig, Typ und
-  // Person ändert dieses Formular nicht, sie stehen auf beiden Seiten gleich.
+  // Hydration noch ein Refetch danach zählt als Änderung. Verglichen wird, was
+  // gespeichert würde (`finalRange`): „Ganztägig" aus und wieder an ist keine
+  // Änderung, obwohl `range` danach andere Uhrzeiten trägt. Typ und Person
+  // ändert dieses Formular nicht, sie stehen auf beiden Seiten gleich.
   // `occurrence != null`: Nach einem Remote-Löschen zeigt der Screen das
   // Nicht-gefunden-Panel, `initial` bleibt aber eingefroren, und „Schließen“
   // soll dort nicht nach Änderungen fragen.
@@ -311,8 +330,8 @@ export function EventEditScreen() {
       eventFormChanged(
         {
           title,
-          startAt,
-          endAt,
+          startAt: finalRange.startAt,
+          endAt: finalRange.endAt,
           allDay,
           location,
           notes,
@@ -323,9 +342,9 @@ export function EventEditScreen() {
         },
         {
           title: initial.title,
-          startAt: initial.startAt,
-          endAt: initial.endAt,
-          allDay,
+          startAt: initial.openedRange.startAt,
+          endAt: initial.openedRange.endAt,
+          allDay: initial.allDay,
           location: initial.location,
           notes: initial.notes,
           typeId: null,
@@ -405,8 +424,9 @@ export function EventEditScreen() {
    *
    * `source` deckt sowohl eine fremde `CalendarOccurrence` als auch das aus
    * `vars.changes` gebaute Objekt der eigenen Eingabe ab — beide tragen
-   * dieselben fünf Felder, nur unter anderen Typen (`Date` vs. ISO-String für
-   * die Zeiten kommt hier schon aufgelöst als `Date` an).
+   * dieselben sechs Felder, nur unter anderen Typen (`Date` vs. ISO-String für
+   * die Zeiten kommt hier schon aufgelöst als `Date` an). `allDay` hat keine
+   * eigene Zeile: „Von" und „Bis" zeigen dann „Ganztägig" statt der Uhrzeit.
    */
   function formatField(
     field: Exclude<EventConflictField, "recurrence">,
@@ -414,18 +434,23 @@ export function EventEditScreen() {
       title: string;
       startAt: Date;
       endAt: Date;
+      allDay: boolean;
       location: string | null;
       description: string | null;
     },
   ): string {
-    const dateTimePattern = lang === "de" ? "E, d. MMM yyyy, HH:mm" : "E, MMM d, yyyy, HH:mm";
+    const datePattern = lang === "de" ? "E, d. MMM yyyy" : "E, MMM d, yyyy";
+    const dateTime = (at: Date) =>
+      `${format(at, datePattern, { locale: dateLocale })}, ${
+        source.allDay ? t("cal.span.allDay") : format(at, "HH:mm")
+      }`;
     switch (field) {
       case "title":
         return source.title || "—";
       case "start_at":
-        return format(source.startAt, dateTimePattern, { locale: dateLocale });
+        return dateTime(source.startAt);
       case "end_at":
-        return format(source.endAt, dateTimePattern, { locale: dateLocale });
+        return dateTime(source.endAt);
       case "location":
         return source.location?.trim() || "—";
       case "description":
@@ -598,6 +623,7 @@ export function EventEditScreen() {
         title: changes.title,
         startAt: new Date(changes.start_at),
         endAt: new Date(changes.end_at),
+        allDay: changes.all_day,
         location: changes.location,
         description: changes.description,
       });
@@ -813,10 +839,10 @@ export function EventEditScreen() {
     };
     // Unter „Alle" geht in die Serie nur, was gegenüber dem geöffneten Stand
     // geändert ist, auch wenn eine Regeländerung „Alle" erzwungen hat
-    // (`seriesChanges`). `opened` normalisiert `initial` wie `formChanges` das
-    // Formular, sonst zählte schon das Schnappen eines ganztägigen Termins als
-    // Änderung. Hier und nicht später: Retry, stilles Nachspeichern und „Deine
-    // Fassung speichern" schicken `{ ...vars }` weiter.
+    // (`seriesChanges`). `openedRange` ist normalisiert wie `finalRange`, sonst
+    // zählte schon das Schnappen eines ganztägigen Termins als Änderung. Hier
+    // und nicht später: Retry, stilles Nachspeichern und „Deine Fassung
+    // speichern" schicken `{ ...vars }` weiter.
     // „Dieser und folgende" auf einem Override (Spec 2026-12-08, Nr. 7): Die
     // Occurrence bleibt wörtlich das Formular (`changes`, sie behält ihren
     // Override samt Änderungen), die neue Serie folgt derselben Regel wie unter
@@ -833,14 +859,12 @@ export function EventEditScreen() {
       rule &&
       (scope === "all" || (scope === "forward" && initial.occurrence.isException))
     ) {
-      const openedRange = { startAt: initial.startAt, endAt: initial.endAt };
-      const opened = allDay ? toAllDayRange(openedRange, initial.occurrence.timezone) : openedRange;
       const forSeries = seriesChanges({
         form: formChanges,
         opened: {
           title: initial.title.trim(),
-          start_at: opened.startAt.toISOString(),
-          end_at: opened.endAt.toISOString(),
+          start_at: initial.openedRange.startAt.toISOString(),
+          end_at: initial.openedRange.endAt.toISOString(),
           location: initial.location.trim() || null,
           description: initial.notes.trim() || null,
           all_day: initial.allDay,
@@ -984,6 +1008,8 @@ export function EventEditScreen() {
                 </Text>
               </View>
             ) : null}
+
+            <AllDaySwitch value={allDay} onChange={onAllDayChange} />
 
             <View
               className="flex-row gap-3"

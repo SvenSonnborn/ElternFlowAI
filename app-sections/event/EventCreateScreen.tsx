@@ -8,12 +8,9 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import {
   DateTimePickerSheet,
   Field,
-  Icon,
   MemberPicker,
   createSubmitLock,
-  DecorativeSwitch,
   newRequestId,
-  SelectionPressable,
   TypePicker,
   useDiscardGuard,
   useToast,
@@ -46,6 +43,7 @@ import {
 } from "@/features/calendar";
 import { useToday } from "@/features/shared";
 
+import { AllDaySwitch } from "./AllDaySwitch";
 import { findConflicts } from "./eventConflicts";
 import { eventFormChanged } from "./eventFormChanged";
 import { formatFieldDate } from "./formatFieldDate";
@@ -358,31 +356,7 @@ export function EventCreateScreen() {
           </View>
         </View>
 
-        <SelectionPressable
-          accessibilityRole="switch"
-          aria-checked={allDay}
-          accessibilityLabel={t("cal.create.fieldAllDay")}
-          onPress={() => setAllDay(!allDay)}
-          className="flex-row items-center justify-between rounded-xl border px-3.5 active:opacity-70"
-          style={{
-            minHeight: 52,
-            borderColor: allDay ? theme.primary : theme.line,
-            backgroundColor: allDay ? theme.primarySoft : theme.card,
-          }}
-        >
-          <View className="flex-row items-center gap-2.5">
-            <Icon name="clock" size={18} color={allDay ? theme.primaryStrong : theme.inkTertiary} />
-            <Text variant="body" tone={allDay ? "primaryStrong" : "ink"}>
-              {t("cal.create.fieldAllDay")}
-            </Text>
-          </View>
-          <DecorativeSwitch
-            value={allDay}
-            trackColor={{ false: theme.line, true: theme.primary }}
-            ios_backgroundColor={theme.line}
-            style={{ alignSelf: "center" }}
-          />
-        </SelectionPressable>
+        <AllDaySwitch value={allDay} onChange={setAllDay} />
 
         <View
           className="flex-row gap-3"

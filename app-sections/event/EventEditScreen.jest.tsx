@@ -1304,3 +1304,190 @@ describe("EventEditScreen: Hinweis zum Datum einer Serie", () => {
     expect(hint()).toBeNull();
   });
 });
+
+describe("EventEditScreen: Schalter „Ganztägig“", () => {
+  /** 1. Oktober, ganztägig in Berlin. */
+  const allDayBerlin: EventWithRelations = {
+    ...versionA,
+    all_day: true,
+    start_at: "2026-09-30T22:00:00.000Z",
+    end_at: "2026-10-01T21:59:00.000Z",
+  };
+  /** Mit Uhrzeit: 16:00–17:00 in Berlin. */
+  const timed: EventWithRelations = {
+    ...versionA,
+    start_at: "2026-10-01T14:00:00.000Z",
+    end_at: "2026-10-01T15:00:00.000Z",
+  };
+
+  beforeEach(() => {
+    mockUpdateEvent.mockReset();
+    mockUpdateEvent.mockResolvedValue(undefined);
+    mockPickScope.mockReset();
+    mockNavState = stackedOverDetail();
+    mockPrevent = undefined;
+    useConflictStore.setState({ queue: [] });
+  });
+
+  async function renderRow(row: EventWithRelations) {
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(calendarKeys.one("e1"), row);
+    await renderScreen(<EventEditScreen />, { queryClient });
+  }
+
+  const allDaySwitch = () => screen.getByRole("switch", { name: i18n.t("cal.create.fieldAllDay") });
+  const toggle = () => fireEvent.press(allDaySwitch());
+  const pressSave = () =>
+    fireEvent.press(screen.getByRole("button", { name: i18n.t("cal.edit.save") }));
+
+  /** Erwartet die beiden Zeitfelder mit diesen Werten; der Name trägt sie hinter dem Label. */
+  function expectTimes(start: string, end: string) {
+    expect(screen.getByLabelText(`${i18n.t("cal.edit.fieldStart")}, ${start}`)).toBeTruthy();
+    expect(screen.getByLabelText(`${i18n.t("cal.edit.fieldEnd")}, ${end}`)).toBeTruthy();
+  }
+
+  it("Termin mit Uhrzeit, an: ganze Tage in der Zone des Termins, nicht des Geräts", async () => {
+    // 06:00–07:30 am 2. Oktober in Auckland, auf dem Gerät noch der 1. Oktober.
+    await renderRow({ ...versionA, timezone: "Pacific/Auckland" });
+    expect(allDaySwitch()).not.toBeChecked();
+    await toggle();
+
+    expect(allDaySwitch()).toBeChecked();
+    // Wie beim Anlegen: Die Zeitfelder bleiben stehen, zeigen „—“ und sind keine Knöpfe mehr.
+    for (const key of ["cal.edit.fieldStart", "cal.edit.fieldEnd"]) {
+      expect(screen.getByLabelText(i18n.t(key))).toHaveDisplayValue("—");
+      expect(screen.queryByRole("button", { name: new RegExp(`^${i18n.t(key)},`) })).toBeNull();
+    }
+    await pressSave();
+    expect(savedVars().changes).toMatchObject({
+      all_day: true,
+      start_at: "2026-10-01T11:00:00.000Z",
+      end_at: "2026-10-02T10:59:00.000Z",
+    });
+  });
+
+  it("ganztägiger Termin, aus: 09:00 und 10:00", async () => {
+    await renderRow(allDayBerlin);
+    expect(allDaySwitch()).toBeChecked();
+    await toggle();
+
+    expectTimes("09:00", "10:00");
+    await pressSave();
+    expect(savedVars().changes).toMatchObject({
+      all_day: false,
+      start_at: "2026-10-01T07:00:00.000Z",
+      end_at: "2026-10-01T08:00:00.000Z",
+    });
+  });
+
+  it("ganztägiger Termin in einer anderen Zone, aus: 09:00 und 10:00 dort", async () => {
+    await renderRow(allDayAuckland);
+    await toggle();
+    await pressSave();
+
+    expect(savedVars().changes).toMatchObject({
+      all_day: false,
+      start_at: "2026-10-27T20:00:00.000Z",
+      end_at: "2026-10-27T21:00:00.000Z",
+    });
+  });
+
+  it("an und wieder aus bei 16:00–17:00: alte Zeiten, Schließen fragt nicht nach", async () => {
+    await renderRow(timed);
+    await toggle();
+    expect(mockPrevent).toBe(true);
+    await toggle();
+
+    expectTimes("16:00", "17:00");
+    expect(mockPrevent).toBe(false);
+  });
+
+  it("ganztägiger Termin, aus und wieder an: Schließen fragt nicht nach", async () => {
+    await renderRow(allDayBerlin);
+    expect(mockPrevent).toBe(false);
+    await toggle();
+    expect(mockPrevent).toBe(true);
+    await toggle();
+
+    expect(mockPrevent).toBe(false);
+  });
+
+  it("ganztägiger Termin: eine eingetragene Uhrzeit übersteht an und wieder aus", async () => {
+    await renderRow(allDayBerlin);
+    await toggle();
+    await fireEvent.press(
+      screen.getByLabelText(new RegExp(`^${i18n.t("cal.edit.fieldEnd")}, 10:00`)),
+    );
+    await act(() => {
+      mockPickerProps?.onPick(new Date("2026-10-01T13:00:00.000Z"));
+    });
+    expectTimes("09:00", "15:00");
+    await toggle();
+    await toggle();
+
+    expectTimes("09:00", "15:00");
+  });
+
+  it.each<EditScope>(["this", "forward", "all"])(
+    "Serie mit Uhrzeit, an, Umfang „%s“: der ganze Tag geht mit",
+    async (scope) => {
+      mockSearchParams = { id: "e1", occ: "2026-06-29" };
+      mockPickScope.mockResolvedValue(scope);
+      await renderRow(klavier);
+      await toggle();
+      await pressSave();
+      await waitFor(() => expect(mockUpdateEvent).toHaveBeenCalledTimes(1));
+
+      const vars = savedVars();
+      expect(vars.scope).toBe(scope);
+      expect(vars.changes).toMatchObject({
+        all_day: true,
+        start_at: "2026-06-28T22:00:00.000Z",
+        end_at: "2026-06-29T21:59:00.000Z",
+      });
+    },
+  );
+
+  /** Die Zeilen „Von“ und „Bis“ des Konflikt-Dialogs. */
+  async function timeRows() {
+    await waitFor(() => expect(useConflictStore.getState().queue).toHaveLength(1));
+    const { rows } = useConflictStore.getState().queue[0]!;
+    expect(rows.map((row) => row.label)).toEqual([
+      i18n.t("cal.edit.fieldStart"),
+      i18n.t("cal.edit.fieldEnd"),
+    ]);
+    return rows;
+  }
+
+  it("Konflikt, fremd auf ganztägig gestellt: „Ganztägig“ statt Uhrzeit, auch bei gleichen Zeitpunkten", async () => {
+    const theirs = { ...allDayBerlin, updated_at: "2026-10-01T09:00:00.000Z" };
+    mockUpdateEvent.mockRejectedValueOnce(new EventConflictError(theirs));
+    // Von 00:00 bis 23:59 mit Uhrzeit: Beide Seiten unterscheiden sich nur in `all_day`.
+    await renderRow({ ...allDayBerlin, all_day: false });
+    await pressSave();
+
+    const [start, end] = await timeRows();
+    expect(start!.theirs).toBe(`${i18n.t("conflict.theirs")}: Do., 1. Okt. 2026, Ganztägig`);
+    expect(start!.mine).toBe(`${i18n.t("conflict.mine")}: Do., 1. Okt. 2026, 00:00`);
+    expect(end!.theirs).toBe(`${i18n.t("conflict.theirs")}: Do., 1. Okt. 2026, Ganztägig`);
+    expect(end!.mine).toBe(`${i18n.t("conflict.mine")}: Do., 1. Okt. 2026, 23:59`);
+  });
+
+  it("Konflikt, selbst auf ganztägig gestellt: „Ganztägig“ steht auf der eigenen Seite", async () => {
+    const theirs: EventWithRelations = {
+      ...timed,
+      start_at: "2026-10-01T16:00:00.000Z",
+      end_at: "2026-10-01T17:00:00.000Z",
+      updated_at: "2026-10-01T09:00:00.000Z",
+    };
+    mockUpdateEvent.mockRejectedValueOnce(new EventConflictError(theirs));
+    await renderRow(timed);
+    await toggle();
+    await pressSave();
+
+    const [start, end] = await timeRows();
+    expect(start!.theirs).toBe(`${i18n.t("conflict.theirs")}: Do., 1. Okt. 2026, 18:00`);
+    expect(start!.mine).toBe(`${i18n.t("conflict.mine")}: Do., 1. Okt. 2026, Ganztägig`);
+    expect(end!.mine).toBe(`${i18n.t("conflict.mine")}: Do., 1. Okt. 2026, Ganztägig`);
+  });
+});
