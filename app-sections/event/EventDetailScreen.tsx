@@ -353,9 +353,7 @@ export function EventDetailScreen() {
             style={{ backgroundColor: `${data.type.color}26` }}
           >
             <Icon name={data.type.iconName} size={11} color={data.type.color} />
-            <Text variant="pill" style={{ color: data.type.color }}>
-              {lang === "de" ? data.type.labelDe : data.type.labelEn}
-            </Text>
+            <Text variant="pill">{lang === "de" ? data.type.labelDe : data.type.labelEn}</Text>
           </View>
           <Text variant="h2" className="mt-2" numberOfLines={3}>
             {data.title}

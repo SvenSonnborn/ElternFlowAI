@@ -75,10 +75,7 @@ export function TypePicker({
                 <View
                   style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: item.color }}
                 />
-                <Text
-                  variant="pill"
-                  style={{ color: isSelected ? item.color : theme.inkSecondary }}
-                >
+                <Text variant="pill" style={{ color: isSelected ? theme.ink : theme.inkSecondary }}>
                   {item.label}
                 </Text>
               </View>

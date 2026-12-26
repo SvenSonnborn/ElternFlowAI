@@ -131,7 +131,8 @@ plugins/                 Expo-Config-Plugins (in `app.json` eingetragen)
 testing/                 Jest-Setup + renderScreen für Komponenten-Tests (*.jest.tsx, ADR-042)
 ├─ timeZone.{test,jest}.ts Wächter der festen Testzone `Europe/Berlin`, je Runner einer (ADR-066)
 ├─ tapTwice.ts           zwei Taps im selben Tick, für die Doppeltipp-Tests (ADR-071)
-└─ focusEffect.ts        Mock von `useFocusEffect` für Jest, wiederholt den Effekt auf Abruf (ADR-071)
+├─ focusEffect.ts        Mock von `useFocusEffect` für Jest, wiederholt den Effekt auf Abruf (ADR-071)
+└─ wcag.ts               Kontrast und Farbabstand für Token-Tests
 
 supabase/                Schema + lokale Supabase (ADR-044; Ablauf in SETUP.md)
 ├─ migrations/           Schema mit RLS — Dateinamen tragen die Versionen von live

@@ -46,6 +46,13 @@ type Theme = {
   allergenCheck: string;
   allergenCheckSoft: string;
 
+  // Termintypen im Kalender: Punkte, Balken, Symbole. Nie als Textfarbe.
+  eventSchule: string;
+  eventArzt: string;
+  eventSport: string;
+  eventFamily: string;
+  eventMeal: string;
+
   // Hairlines
   line: string;
   lineStrong: string;
@@ -91,6 +98,12 @@ export const lightTheme: Theme = {
   allergenCheck: palette.allergen.check,
   allergenCheckSoft: palette.allergen.checkSoft,
 
+  eventSchule: palette.event.schule,
+  eventArzt: palette.event.arzt,
+  eventSport: palette.event.sport,
+  eventFamily: palette.event.family,
+  eventMeal: palette.event.meal,
+
   line: "rgba(44, 62, 80, 0.08)",
   lineStrong: "rgba(44, 62, 80, 0.14)",
 
@@ -133,6 +146,12 @@ export const darkTheme: Theme = {
   allergenTracesSoft: palette.allergen.tracesSoftDark,
   allergenCheck: palette.allergen.checkDark,
   allergenCheckSoft: palette.allergen.checkSoftDark,
+
+  eventSchule: palette.event.schuleDark,
+  eventArzt: palette.event.arztDark,
+  eventSport: palette.event.sportDark,
+  eventFamily: palette.event.familyDark,
+  eventMeal: palette.event.mealDark,
 
   line: "rgba(255,255,255,0.07)",
   lineStrong: "rgba(255,255,255,0.13)",

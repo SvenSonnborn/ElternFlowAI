@@ -120,9 +120,9 @@ export function CalendarDay({ date, state, marking, onPress }: CalendarDayProps)
             <View
               key={dot.key ?? `${date?.dateString}-${i}`}
               style={{
-                width: 4,
-                height: 4,
-                borderRadius: 2,
+                width: 5,
+                height: 5,
+                borderRadius: 3,
                 backgroundColor: dot.color,
               }}
             />
