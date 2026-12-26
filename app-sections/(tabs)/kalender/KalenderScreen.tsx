@@ -1,4 +1,4 @@
-import { format, parseISO } from "date-fns";
+import { format, parseISO, startOfMonth } from "date-fns";
 import { de as deLocale, enUS as enLocale } from "date-fns/locale";
 import { useRouter } from "expo-router";
 import { type TFunction } from "i18next";
@@ -35,6 +35,7 @@ import {
 } from "@/features/calendar";
 
 import { CalendarDay } from "./CalendarDay";
+import { MonthHeader } from "./MonthHeader";
 
 const LEGEND = ["arzt", "schule", "sport", "family", "meal"] as const;
 
@@ -95,9 +96,14 @@ export function KalenderScreen() {
       <SyncNotice />
 
       <Card className="p-2">
+        <MonthHeader month={visibleMonth} onChange={setVisibleMonth} />
         <Calendar
           key={`${themeName}-${lang}`}
-          current={format(visibleMonth, "yyyy-MM-dd")}
+          // Nicht `current`: Das liest die Bibliothek nur beim ersten Rendern,
+          // die Pfeile in `MonthHeader` blätterten das Raster dann nicht.
+          initialDate={format(startOfMonth(visibleMonth), "yyyy-MM-dd")}
+          // Ausgeblendet statt ersetzt, weil das Wischen über ihn läuft (`MonthHeader`).
+          headerStyle={{ display: "none" }}
           markingType="multi-dot"
           markedDates={markedDates}
           dayComponent={CalendarDay}

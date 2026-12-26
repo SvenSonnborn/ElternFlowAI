@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react-native";
+import { fireEvent, screen } from "@testing-library/react-native";
 
 import {
   setCalendarLocale,
@@ -69,8 +69,18 @@ describe("KalenderScreen Kopf", () => {
   it("heißt „Familien-Kalender“ und nennt den Monat nur im Kalender", async () => {
     await renderScreen(<KalenderScreen />, { language: "de" });
     expect(screen.getByText("Familien-Kalender")).toBeTruthy();
-    // `includeHiddenElements`: Die Bibliothek versteckt ihren Kopf vor Screenreadern.
-    expect(screen.getAllByText("Oktober 2026", { includeHiddenElements: true })).toHaveLength(1);
+    expect(screen.getAllByText("Oktober 2026")).toHaveLength(1);
+  });
+
+  it.each([
+    ["Nächster Monat", "November 2026", "Sonntag, 15. November"],
+    ["Vorheriger Monat", "September 2026", "Dienstag, 15. September"],
+  ])("„%s“ blättert Titel und Raster", async (button, title, day) => {
+    await renderScreen(<KalenderScreen />, { language: "de" });
+    expect(screen.queryByRole("button", { name: day })).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: button }));
+    expect(screen.getByText(title)).toBeTruthy();
+    expect(screen.getByRole("button", { name: day })).toBeTruthy();
   });
 });
 

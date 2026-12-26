@@ -287,6 +287,10 @@
       "week": "Diese Woche",
       "agenda": "Agenda"
     },
+    "month": {
+      "prev": "Vorheriger Monat",
+      "next": "Nächster Monat"
+    },
     "empty": "Keine Termine an diesem Tag",
     "error": {
       "notAuthenticated": "Bitte erneut anmelden.",

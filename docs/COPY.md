@@ -269,6 +269,8 @@ and the `hw.*` form labels.
 | `cal.title.family` | Familien-Kalender | Family calendar |
 | `cal.title.week`    | Diese Woche        | This week          |
 | `cal.title.agenda`  | Agenda             | Agenda             |
+| `cal.month.prev` | Vorheriger Monat | Previous month |
+| `cal.month.next` | Nächster Monat | Next month |
 | `cal.add.new` | Termin hinzufügen | Add event |
 | `cal.add.requiresAuth` | Melde dich an, um Termine hinzuzufügen. | Sign in to add events. |
 | `cal.legend.arzt`   | Arzt               | Doctor             |
