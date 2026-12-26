@@ -2,7 +2,10 @@ import { describe, expect, mock, test } from "bun:test";
 
 import type { Database } from "@/features/supabase/database.types";
 
+import { lightTheme } from "@/design-system/themes";
+
 import { createRecordingEventOps } from "./eventChange";
+import { expandEvents } from "./expand";
 import {
   applyDeleteScope,
   applyEditScope,
@@ -12,9 +15,11 @@ import {
   type RecurrenceChanges,
 } from "./recurrence";
 import { allOccurrences, occurrencesBetween } from "./rrule";
+import { projectSeriesRow } from "./seriesProjection";
 import { instantToFloating, zonedDateKey } from "./timezone";
 
 type EventRow = Database["public"]["Tables"]["events"]["Row"];
+type Master = ApplyEditScopeArgs["master"];
 
 function makeOps(): EventOps {
   return {
@@ -49,7 +54,7 @@ function makeRecordingOps(): { ops: EventOps; calls: string[] } {
 const MASTER_START = new Date("2026-05-04T16:30:00.000Z");
 const MASTER_UPDATED_AT = "2026-05-01T00:00:00.000Z";
 
-function makeMaster(overrides: Partial<EventRow> = {}): EventRow {
+function makeMaster(overrides: Partial<Master> = {}): Master {
   return {
     id: "evt-1",
     family_id: "fam-1",
@@ -71,6 +76,7 @@ function makeMaster(overrides: Partial<EventRow> = {}): EventRow {
     created_by: null,
     created_at: "2026-04-20T00:00:00.000Z",
     updated_at: MASTER_UPDATED_AT,
+    event_exceptions: [],
     ...overrides,
   };
 }
@@ -633,7 +639,7 @@ describe("applyEditScope", () => {
 /** Montag, 04.05.2026, 18:30 Europe/Berlin (CEST, +2 h → 16:30 UTC). */
 const ANCHOR_MASTER_START = new Date("2026-05-04T16:30:00.000Z");
 
-function anchorMaster(overrides: Partial<EventRow> = {}): EventRow {
+function anchorMaster(overrides: Partial<Master> = {}): Master {
   return makeMaster({
     start_at: ANCHOR_MASTER_START.toISOString(),
     end_at: new Date("2026-05-04T17:30:00.000Z").toISOString(), // 19:30 Europe/Berlin
@@ -978,7 +984,7 @@ describe("Zonenfeste `dateOnly` → `zonedDateKey`-Vergleiche (ADR-034)", () => 
 
 describe("applyEditScope — dieser und folgende auf einer Occurrence mit Override (Spec 2026-12-08, Nr. 7)", () => {
   // Montags 16:00 Berlin ab 2026-06-01, zehn Mal: 06-01 … 08-03.
-  const klavier = (overrides: Partial<EventRow> = {}) =>
+  const klavier = (overrides: Partial<Master> = {}) =>
     makeMaster({
       title: "Musikschule",
       start_at: "2026-06-01T14:00:00.000Z",
@@ -1006,7 +1012,7 @@ describe("applyEditScope — dieser und folgende auf einer Occurrence mit Overri
   };
 
   async function run(
-    master: EventRow,
+    master: Master,
     occurrenceKey: string,
     extra: Partial<Parameters<typeof applyEditScope>[0]> = { tailChanges },
   ) {
@@ -1208,7 +1214,7 @@ describe("applyEditScope — dieser und folgende auf einer Occurrence mit Overri
 
 describe("applyEditScope — dieser und folgende auf einen anderen Tag", () => {
   // Dienstags 18:00 Berlin ab 01.12.2026.
-  const dienstags = (overrides: Partial<EventRow> = {}) =>
+  const dienstags = (overrides: Partial<Master> = {}) =>
     makeMaster({
       start_at: "2026-12-01T17:00:00.000Z",
       end_at: "2026-12-01T18:00:00.000Z",
@@ -1216,7 +1222,7 @@ describe("applyEditScope — dieser und folgende auf einen anderen Tag", () => {
       ...overrides,
     });
   // Montag bis Freitag 18:00 Berlin ab Montag, 14.12.2026.
-  const werktags = (overrides: Partial<EventRow> = {}) =>
+  const werktags = (overrides: Partial<Master> = {}) =>
     makeMaster({
       start_at: "2026-12-14T17:00:00.000Z",
       end_at: "2026-12-14T18:00:00.000Z",
@@ -1238,7 +1244,7 @@ describe("applyEditScope — dieser und folgende auf einen anderen Tag", () => {
   type Tail = Pick<ApplyEditScopeArgs, "tailChanges" | "tailFollowsDay">;
 
   async function record(
-    master: EventRow,
+    master: Master,
     occurrenceKey: string,
     changes: EventChanges,
     tail: Tail = {},
@@ -1263,13 +1269,13 @@ describe("applyEditScope — dieser und folgende auf einen anderen Tag", () => {
    * über `occurrencesBetween` ausgewertet.
    */
   async function save(
-    master: EventRow,
+    master: Master,
     occurrenceKey: string,
     changes: EventChanges,
     to = "2026-12-31T22:59:59.999Z",
     tail: Tail = {},
   ) {
-    let old = master;
+    let old: EventRow = master;
     let split: EventRow | null = null;
     let override: Partial<EventChanges> | null = null;
     for (const step of await record(master, occurrenceKey, changes, tail)) {
@@ -1434,7 +1440,7 @@ describe("applyEditScope — dieser und folgende auf einen anderen Tag", () => {
     });
   });
 
-  const taeglich = (overrides: Partial<EventRow> = {}) =>
+  const taeglich = (overrides: Partial<Master> = {}) =>
     dienstags({
       rrule_freq: "daily",
       rrule_byweekday: null,
@@ -1442,7 +1448,7 @@ describe("applyEditScope — dieser und folgende auf einen anderen Tag", () => {
       end_at: "2026-12-13T18:00:00.000Z",
       ...overrides,
     });
-  const monatlich = (overrides: Partial<EventRow> = {}) =>
+  const monatlich = (overrides: Partial<Master> = {}) =>
     dienstags({
       rrule_freq: "monthly",
       rrule_byweekday: null,
@@ -1764,6 +1770,77 @@ describe("applyEditScope — dieser und folgende auf einen anderen Tag", () => {
         old: ["12-01 18:00", "12-08 18:00", "12-16 18:00 (geändert)"],
         split: ["12-22 18:00", "12-29 18:00"],
       });
+    });
+  });
+
+  describe("erster Termin auf einen Tag mit Exception", () => {
+    /** Eine Zeile aus `event_exceptions`: abgesagt, oder mit `title` einzeln geändert. */
+    const exceptionOn = (day: string, title?: string) => ({
+      id: `x-${day}`,
+      event_id: "evt-1",
+      occurrence_date: day,
+      action: title ? ("modified" as const) : ("cancelled" as const),
+      override: title ? { title } : null,
+      created_at: MASTER_UPDATED_AT,
+      updated_at: MASTER_UPDATED_AT,
+    });
+    // Der 1.12. auf Dienstag, 8.12.
+    const changes = { ...movedTo("2026-12-08T17:00:00.000Z"), title: "Verschoben" };
+
+    /** Die Serie nach dem Speichern, wie der Kalender sie bis zum 5.1. zeigt. */
+    async function shown(master: Master) {
+      const steps = await record(master, "2026-12-01", changes);
+      const row = projectSeriesRow({ ...master, event_types: null }, steps);
+      const to = new Date("2027-01-05T22:59:59.999Z");
+      return expandEvents([row!], new Date("2026-11-30T23:00:00.000Z"), to, lightTheme).map(
+        (o) => `${o.occurrenceKey.slice(5)} ${o.title}`,
+      );
+    }
+
+    const ends = [
+      {
+        name: "mit Enddatum",
+        end: { rrule_until: "2027-01-04T22:59:59.999Z" },
+        days: ["12-08", "12-15", "12-22", "12-29"],
+      },
+      {
+        name: "mit Anzahl",
+        end: { rrule_count: 4 },
+        days: ["12-08", "12-15", "12-22", "12-29"],
+      },
+      { name: "ohne Ende", end: {}, days: ["12-08", "12-15", "12-22", "12-29", "01-05"] },
+    ];
+
+    test.each(ends)("der 8.12. war abgesagt, $name: Er ist da", async ({ end, days }) => {
+      const master = dienstags({ ...end, event_exceptions: [exceptionOn("2026-12-08")] });
+      expect(await shown(master)).toEqual(days.map((day) => `${day} Verschoben`));
+    });
+
+    test("der 8.12. war einzeln geändert: Er trägt die neuen Werte", async () => {
+      const master = dienstags({ event_exceptions: [exceptionOn("2026-12-08", "Einzeln")] });
+      expect((await shown(master))[0]).toBe("12-08 Verschoben");
+      expect(await record(master, "2026-12-01", changes)).toEqual([
+        { op: "delete_all_exceptions" },
+        { op: "update_master", changes },
+      ]);
+    });
+
+    test.each(ends)("nur der 15.12. ist abgesagt, $name: Er bleibt es", async ({ end, days }) => {
+      const master = dienstags({ ...end, event_exceptions: [exceptionOn("2026-12-15")] });
+      expect(await shown(master)).toEqual(
+        days.filter((day) => day !== "12-15").map((day) => `${day} Verschoben`),
+      );
+    });
+
+    test("der Tag bleibt: Eine Exception auf ihm löscht nichts", async () => {
+      // Jemand hat ihn einzeln geändert, während das Formular ohne Override offen war.
+      const master = dienstags({
+        event_exceptions: [exceptionOn("2026-12-01", "Fremd"), exceptionOn("2026-12-15")],
+      });
+      const renamed = { ...movedTo(master.start_at), title: "Neu" };
+      expect(await record(master, "2026-12-01", renamed)).toEqual([
+        { op: "update_master", changes: renamed },
+      ]);
     });
   });
 });

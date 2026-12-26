@@ -2,6 +2,8 @@ import { addDays, format, parseISO } from "date-fns";
 
 import type { Database } from "@/features/supabase/database.types";
 
+import type { EventWithRelations } from "./expand";
+
 import { allOccurrences, nextOccurrenceAfter } from "./rrule";
 import { ruleOf, sameRule } from "./rule";
 import {
@@ -105,7 +107,8 @@ export interface ApplyEditScopeArgs {
   /** Der Schlüssel der bearbeiteten Occurrence (ADR-034). */
   occurrenceKey: string;
   isRecurring: boolean;
-  master: EventRow;
+  /** Mit Exceptions: Liegt eine am neuen Tag, verdeckte sie den Termin. */
+  master: EventRow & Pick<EventWithRelations, "event_exceptions">;
   changes: EventChanges;
   /**
    * Set only when the user edited the series rule. A rule change redefines the
@@ -362,7 +365,9 @@ function ruleOnNewDay(
  * bearbeiteten Occurrence. Ist deren Starttag geändert, macht die neue Serie ihn
  * mit (`ruleOnNewDay`). Ab der ersten Occurrence schreibt das die Regel der
  * ganzen Serie um, und ihre Exceptions fallen, weil sie an den alten Tagen
- * hängen. Bleibt die Regel, bleiben auch sie.
+ * hängen. Bleibt die Regel, bleiben auch sie, außer eine liegt am neuen Tag:
+ * Sie träfe den bearbeiteten Termin selbst. Eine einzelne löschen kann
+ * `apply_event_change` nicht, deshalb fallen dann alle.
  *
  * Trägt die Occurrence einen Override (`tailChanges` gesetzt, Spec 2026-12-08,
  * Nr. 7), endet die alte Serie *mit* ihr, die neue beginnt am nächsten
@@ -457,6 +462,8 @@ export async function applyEditScope(args: ApplyEditScopeArgs): Promise<void> {
     const { byweekday, untilAsCount } = ruleOnNewDay(master, occurrenceKey, newStart);
     const updateWholeSeries = async () => {
       if (!byweekday && untilAsCount === null) {
+        const onNewDay = master.event_exceptions?.some((ex) => ex.occurrence_date === newDay);
+        if (newDay !== occurrenceKey && onNewDay) await ops.deleteAllExceptions(eventId);
         await ops.updateMaster(eventId, changes);
         return;
       }
