@@ -2,7 +2,12 @@ import { describe, expect, test } from "bun:test";
 
 import type { CalendarOccurrence } from "@/features/calendar";
 
-import { findConflicts, findSeriesConflicts, type ConflictPerson } from "./eventConflicts";
+import {
+  findConflicts,
+  findSeriesConflicts,
+  seriesClashStarts,
+  type ConflictPerson,
+} from "./eventConflicts";
 
 /** 2026-10-01 17:00–18:30 Z, familienweit; die Tests überschreiben nur die Person. */
 function occ(over: Partial<CalendarOccurrence> = {}): CalendarOccurrence {
@@ -122,5 +127,61 @@ describe("findSeriesConflicts", () => {
     expect(keys([on("08", { eventId: "e2" }), on("08", { eventId: "e3" })])).toEqual([
       "2026-10-08",
     ]);
+  });
+});
+
+describe("seriesClashStarts", () => {
+  /** Ein Termin der Serie (`e1`) bzw. mit `eventId` ein anderer, am `day`. Oktober, 17:00 Z. */
+  const on = (day: string, eventId = "e1") =>
+    occ({ eventId, startAt: new Date(`2026-10-${day}T17:00:00.000Z`) });
+  /** Die Tage im Serientext für ein Formular am `form`. Oktober. */
+  const days = (
+    form: string,
+    over: Partial<Parameters<typeof seriesClashStarts>[0]> = {},
+  ): number[] =>
+    seriesClashStarts({
+      series: [on("01"), on("08"), on("15")],
+      followers: [on("15")],
+      conflicts: [on(form, "e2")],
+      startAt: on(form).startAt,
+      ruleKept: false,
+      ...over,
+    }).map((at) => at.getUTCDate());
+
+  test("der Tag aus dem Formular zählt neben einem Folgetermin mit", () => {
+    expect(days("01")).toEqual([1, 15]);
+  });
+
+  test("ohne Folgetermin an einem anderen Tag gibt es keinen Serientext", () => {
+    expect(days("01", { followers: [] })).toEqual([]);
+    expect(days("15")).toEqual([]);
+  });
+
+  test("kollidiert an seinem Tag schon ein Folgetermin, zählt er nicht noch einmal", () => {
+    expect(days("08", { followers: [on("08"), on("15")] })).toEqual([8, 15]);
+  });
+
+  test("eine Kollision nur mit der eigenen Serie zählt nicht", () => {
+    expect(days("08", { conflicts: [on("08")] })).toEqual([15]);
+    expect(days("08", { conflicts: [] })).toEqual([15]);
+  });
+
+  test("ein Tag außerhalb der Serie zählt nur, solange ihre Regel unverändert ist", () => {
+    expect(days("02")).toEqual([15]);
+    expect(days("02", { ruleKept: true })).toEqual([2, 15]);
+  });
+
+  test("der Tag gilt in der Zone des Termins, nicht in der des Geräts", () => {
+    // 11:30 Z ist in Auckland (UTC+13) der 2. Oktober, 10:30 Z noch der 1.; in Berlin beide der 1.
+    const auckland = (at: string) =>
+      occ({ timezone: "Pacific/Auckland", startAt: new Date(`2026-10-01T${at}:00.000Z`) });
+    const starts = seriesClashStarts({
+      series: [],
+      followers: [auckland("11:30")],
+      conflicts: [occ({ eventId: "e2" })],
+      startAt: new Date("2026-10-01T10:30:00.000Z"),
+      ruleKept: true,
+    });
+    expect(starts).toHaveLength(2);
   });
 });

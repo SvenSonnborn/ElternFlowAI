@@ -52,12 +52,12 @@ import {
   type RecurrenceChanges,
   type RecurrenceOption,
 } from "@/features/calendar";
-import { instantToFloating, zonedDateKey } from "@/features/calendar/timezone";
+import { instantToFloating, zonedDateKey, zonedDayBounds } from "@/features/calendar/timezone";
 import { useToday } from "@/features/shared";
 
 import { AllDaySwitch } from "./AllDaySwitch";
 import { ConflictNotice } from "./ConflictNotice";
-import { findConflicts, findSeriesConflicts } from "./eventConflicts";
+import { findConflicts, findSeriesConflicts, seriesClashStarts } from "./eventConflicts";
 import { eventFormChanged } from "./eventFormChanged";
 import { formatFieldDate } from "./formatFieldDate";
 import {
@@ -475,7 +475,7 @@ export function EventEditScreen() {
     staysSeries ? seriesStart : startAt,
     staysSeries ? seriesEnd : endAt > startAt ? endAt : startAt,
   ).data;
-  const seriesConflicts = useMemo(
+  const seriesClashes = useMemo(
     () => {
       if (!initial || !row || !staysSeries || parsedCount === "invalid") return [];
       const recurrenceChanges = buildRecurrenceChanges();
@@ -492,24 +492,34 @@ export function EventEditScreen() {
       // `row` lebt, anders als `initial`: Sie wird nur gelesen, und was dieses
       // Formular nicht schreibt (fremde Absagen, eine fremde Regel), gilt auch
       // nach dem Speichern so, wie es jetzt auf dem Server steht.
-      return findSeriesConflicts(
-        previewSeries(
-          row,
-          changesForAll(form, recurrenceChanges),
-          recurrenceChanges,
-          seriesStart,
-          seriesEnd,
-          theme,
-        ),
-        seriesOccurrences,
-        { childId: initial.occurrence.childId, parentId: initial.occurrence.parentId },
-        zonedDateKey(seriesStart, initial.occurrence.timezone),
+      const firstKey = zonedDateKey(seriesStart, initial.occurrence.timezone);
+      const series = previewSeries(
+        row,
+        changesForAll(form, recurrenceChanges),
+        recurrenceChanges,
+        // Ab Tagesbeginn: Mit einer früheren Uhrzeit läge der bearbeitete Termin
+        // sonst vor dem Fenster. `zonedDateKey` liefert immer einen gültigen Tag.
+        zonedDayBounds(firstKey, initial.occurrence.timezone)!.start,
+        seriesEnd,
+        theme,
       );
+      return seriesClashStarts({
+        series,
+        followers: findSeriesConflicts(
+          series,
+          seriesOccurrences,
+          { childId: initial.occurrence.childId, parentId: initial.occurrence.parentId },
+          firstKey,
+        ),
+        conflicts,
+        startAt,
+        ruleKept: initial.isRecurring && !recurrenceChanges,
+      });
     },
     // `finalRange` und die beiden Funktionen entstehen je Render neu; ihre Quellen
     // stehen in der Liste.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [row, initial, seriesOccurrences, range, allDay, recurrence, countText, theme],
+    [row, initial, conflicts, seriesOccurrences, range, allDay, recurrence, countText, theme],
   );
 
   /**
@@ -1100,11 +1110,7 @@ export function EventEditScreen() {
               </View>
             </View>
 
-            <ConflictNotice
-              conflicts={conflicts}
-              seriesConflicts={seriesConflicts}
-              startAt={startAt}
-            />
+            <ConflictNotice conflicts={conflicts} seriesClashes={seriesClashes} />
 
             <Field
               label={t("cal.edit.fieldLocation")}

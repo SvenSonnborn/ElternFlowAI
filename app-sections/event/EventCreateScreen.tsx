@@ -49,7 +49,7 @@ import { useToday } from "@/features/shared";
 
 import { AllDaySwitch } from "./AllDaySwitch";
 import { ConflictNotice } from "./ConflictNotice";
-import { findConflicts, findSeriesConflicts } from "./eventConflicts";
+import { findConflicts, findSeriesConflicts, seriesClashStarts } from "./eventConflicts";
 import { eventFormChanged } from "./eventFormChanged";
 import { formatFieldDate } from "./formatFieldDate";
 import { RecurrenceCountField } from "./RecurrenceCountField";
@@ -145,7 +145,7 @@ export function EventCreateScreen() {
     recurrence !== "none" ? seriesEnd : endAt > startAt ? endAt : startAt,
   ).data;
   const eventType = eventTypes.data?.find((row) => row.id === typeId);
-  const seriesConflicts = useMemo(() => {
+  const seriesClashes = useMemo(() => {
     if (recurrence === "none" || parsedCount === "invalid" || !familyId || !eventType) return [];
     const timezone = deviceTimeZone();
     // Ohne Titel, Ort und Notizen: Sie ändern keine Kollision, und so rechnet die
@@ -171,14 +171,23 @@ export function EventCreateScreen() {
       eventType,
       "",
     );
-    return findSeriesConflicts(
-      expandEvents([row], finalRange.startAt, seriesEnd, theme),
-      seriesOccurrences,
-      { childId, parentId },
-      zonedDateKey(finalRange.startAt, timezone),
-    );
+    const series = expandEvents([row], finalRange.startAt, seriesEnd, theme);
+    return seriesClashStarts({
+      series,
+      followers: findSeriesConflicts(
+        series,
+        seriesOccurrences,
+        { childId, parentId },
+        zonedDateKey(finalRange.startAt, timezone),
+      ),
+      conflicts,
+      startAt,
+      ruleKept: false,
+    });
   }, [
+    conflicts,
     seriesOccurrences,
+    startAt,
     finalRange,
     seriesEnd,
     allDay,
@@ -441,7 +450,7 @@ export function EventCreateScreen() {
           </View>
         </View>
 
-        <ConflictNotice conflicts={conflicts} seriesConflicts={seriesConflicts} startAt={startAt} />
+        <ConflictNotice conflicts={conflicts} seriesClashes={seriesClashes} />
 
         <Field
           label={t("cal.edit.fieldLocation")}

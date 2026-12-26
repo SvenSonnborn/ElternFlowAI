@@ -10,31 +10,28 @@ import { Text } from "@/design-system/ui";
 interface ConflictNoticeProps {
   /** Womit der erste bzw. bearbeitete Termin kollidiert (`findConflicts`). */
   conflicts: readonly CalendarOccurrence[];
-  /** Welche Folgetermine der Serie kollidieren (`findSeriesConflicts`). */
-  seriesConflicts: readonly CalendarOccurrence[];
-  /** Beginn des ersten bzw. bearbeiteten Termins, wie das Formular ihn zeigt. */
-  startAt: Date;
+  /** Beginne der kollidierenden Termine der Serie (`seriesClashStarts`), leer ohne Serientext. */
+  seriesClashes: readonly Date[];
 }
 
 /**
  * Die Kollisionswarnung für Anlegen und Bearbeiten; ohne Kollision nichts.
  *
- * Titel und Uhrzeit des anderen Termins nennt sie nur, solange kein Folgetermin
- * betroffen ist. Danach zählt, wie viele Termine der Serie es trifft und wann
- * zum ersten Mal. Das früheste Datum wird gesucht, nicht das erste genommen: Ein
- * einzeln verschobener Folgetermin kann vor den anderen liegen.
+ * Titel und Uhrzeit des anderen Termins nennt sie nur für einen einzelnen Termin.
+ * Trifft es die Serie, zählt sie deren Termine und nennt den frühesten. Der wird
+ * gesucht, nicht als erster genommen: Ein einzeln verschobener Folgetermin kann
+ * vor den anderen liegen.
  */
-export function ConflictNotice({ conflicts, seriesConflicts, startAt }: ConflictNoticeProps) {
+export function ConflictNotice({ conflicts, seriesClashes }: ConflictNoticeProps) {
   const { t, i18n } = useTranslation();
   const isGerman = i18n.language.startsWith("de");
   const first = conflicts[0];
-  if (!first && seriesConflicts.length === 0) return null;
+  if (!first && seriesClashes.length === 0) return null;
 
-  const clashes = [...(first ? [startAt] : []), ...seriesConflicts.map((o) => o.startAt)];
   return (
     <View className="rounded-xl bg-warning-soft px-3 py-2">
       <Text variant="caption" tone="accentStrong">
-        {first && seriesConflicts.length === 0
+        {first && seriesClashes.length === 0
           ? t("cal.create.conflict", {
               count: conflicts.length,
               title: first.title,
@@ -42,8 +39,8 @@ export function ConflictNotice({ conflicts, seriesConflicts, startAt }: Conflict
               to: format(first.endAt, "HH:mm"),
             })
           : t("cal.create.seriesConflict", {
-              count: clashes.length,
-              date: format(min(clashes), isGerman ? "d. MMMM" : "MMMM d", {
+              count: seriesClashes.length,
+              date: format(min([...seriesClashes]), isGerman ? "d. MMMM" : "MMMM d", {
                 locale: isGerman ? de : enUS,
               }),
             })}
