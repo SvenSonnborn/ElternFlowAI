@@ -31,7 +31,7 @@ export function DateTimePickerSheet({
   onPick,
   onClose,
 }: DateTimePickerSheetProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
 
@@ -92,6 +92,10 @@ export function DateTimePickerSheet({
               display={isDateMode ? "inline" : "spinner"}
               maximumDate={maximumDate}
               onChange={onChange}
+              // Without it iOS uses the device language. British, not American
+              // English: the app shows 24-hour times in both languages.
+              locale={i18n.language.startsWith("de") ? "de-DE" : "en-GB"}
+              accentColor={theme.primary}
               themeVariant={theme.card === "#FFFFFF" ? "light" : "dark"}
             />
           ) : null}
