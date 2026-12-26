@@ -403,6 +403,37 @@ describe("apply_event_change gegen die lokale Instanz", () => {
     ]);
   });
 
+  it("„Dieser und folgende“ vom ersten Dienstag auf einen abgesagten: Der Termin ist da", async () => {
+    const { id, title } = await seedEvent({ recurrence: "weekly", recurrenceCount: 3 });
+    const cancelled = await admin
+      .from("event_exceptions")
+      .insert({ event_id: id, occurrence_date: "2026-11-10", action: "cancelled" });
+    if (cancelled.error) throw cancelled.error;
+    const key = "2026-11-03";
+
+    await updateEvent(
+      {
+        scope: "forward",
+        eventId: id,
+        occurrenceKey: key,
+        isRecurring: true,
+        baseVersion: occurrenceVersion(await load(clientA, id), key),
+        requestId: crypto.randomUUID(),
+        changes: changes(title, "2026-11-10T07:00:00.000Z", "2026-11-10T08:00:00.000Z"),
+        timezone: "Europe/Berlin",
+      },
+      depsFor(clientA),
+    );
+
+    const shown = expandEvents(
+      [await load(clientB, id)],
+      new Date("2026-11-01T00:00:00.000Z"),
+      new Date("2027-01-31T00:00:00.000Z"),
+      lightTheme,
+    );
+    expect(shown.map((o) => o.occurrenceKey)).toEqual(["2026-11-10", "2026-11-17", "2026-11-24"]);
+  });
+
   it("Regelwechsel durch A, während B dieselbe Occurrence geändert hat: EventConflictError, Exceptions unverändert", async () => {
     const { id } = await seedEvent({ recurrence: "weekly" });
     await seedException(id, "2026-11-17", "Andere Occurrence");

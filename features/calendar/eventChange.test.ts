@@ -12,17 +12,18 @@ import {
 import {
   applyDeleteScope,
   applyEditScope,
+  type ApplyEditScopeArgs,
   type EventChanges,
   type RecurrenceChanges,
 } from "./recurrence";
 
-type EventRow = Database["public"]["Tables"]["events"]["Row"];
+type Master = ApplyEditScopeArgs["master"];
 
 // Dieselbe Serie wie in `recurrence.test.ts`: 2026-05-04 ist ein Montag, die
 // Wochenserie läuft 05-04, 05-11, 05-18, 05-25, 06-01, 06-08, 06-15, …
 const MASTER_START = new Date("2026-05-04T16:30:00.000Z");
 
-function makeMaster(overrides: Partial<EventRow> = {}): EventRow {
+function makeMaster(overrides: Partial<Master> = {}): Master {
   return {
     id: "evt-1",
     family_id: "fam-1",
@@ -44,6 +45,7 @@ function makeMaster(overrides: Partial<EventRow> = {}): EventRow {
     created_by: null,
     created_at: "2026-04-20T00:00:00.000Z",
     updated_at: "2026-05-01T00:00:00.000Z",
+    event_exceptions: [],
     ...overrides,
   };
 }
@@ -77,7 +79,7 @@ async function recordEdit(args: {
   scope: "this" | "forward" | "all";
   occurrenceKey: string;
   isRecurring?: boolean;
-  master?: EventRow;
+  master?: Master;
   changes?: EventChanges;
   recurrence?: RecurrenceChanges | null;
 }): Promise<EventChangeStep[]> {
@@ -103,7 +105,7 @@ async function recordDelete(args: {
   scope: "this" | "forward" | "all";
   occurrenceKey: string;
   isRecurring?: boolean;
-  master?: EventRow;
+  master?: Master;
 }): Promise<EventChangeStep[]> {
   const { ops, steps } = createRecordingEventOps({
     eventId: "evt-1",
