@@ -81,7 +81,7 @@ export function nextOccurrenceAfter(row: EventRow, occurrenceKey: string): Date 
  *
  * Nur für begrenzte Serien aufrufen (`rrule_count` oder `rrule_until` gesetzt) —
  * bei einer unbegrenzten liefe `all()` gegen `rrule`s interne Obergrenze. Die
- * Aufrufer, `consumedBefore` und `applyEditScope` in `recurrence.ts`, prüfen das
+ * Aufrufer, `consumedBefore` und `ruleOnNewDay` in `recurrence.ts`, prüfen das
  * vorher.
  */
 export function allOccurrences(row: EventRow): Date[] {
