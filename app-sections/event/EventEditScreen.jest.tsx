@@ -830,6 +830,33 @@ describe("EventEditScreen: Kollisionen der Serie", () => {
       ).toBeTruthy();
     });
 
+    it("einzeln auf den Abend des 2. Oktober gelegt, dort kollidiert nur der Folgetermin: Serientext", async () => {
+      // Der Termin vom 1. liegt am 2. um 22:00, der reguläre vom 2. wie immer um 19:00.
+      mockSearchParams = { id: "e1", occ: "2026-10-01" };
+      await renderRow(
+        {
+          ...dailyA,
+          event_exceptions: [
+            {
+              id: "x-2026-10-01",
+              event_id: "e1",
+              occurrence_date: "2026-10-01",
+              action: "modified",
+              override: {
+                start_at: "2026-10-02T20:00:00.000Z",
+                end_at: "2026-10-02T21:00:00.000Z",
+              },
+              created_at: "2026-09-01T00:00:00.000Z",
+              updated_at: "2026-09-01T00:00:00.000Z",
+            },
+          ],
+        },
+        [dentist("2026-10-02")],
+      );
+
+      expect(screen.getByText("1 Termin der Serie überschneidet sich, am 2. Oktober")).toBeTruthy();
+    });
+
     it("neue Anzahl und eine frühere Uhrzeit: Der bearbeitete Tag bleibt Teil der Serie", async () => {
       const early = (date: string): CalendarOccurrence => ({
         ...dentist(date),
