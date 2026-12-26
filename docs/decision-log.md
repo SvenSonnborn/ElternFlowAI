@@ -2707,3 +2707,23 @@ Screens entstehen aus `patterns/<screen>.md`. Die Docs waren gesperrt, während 
 
 - **Wer einen Screen ändert, ändert sein Pattern-Doc nicht automatisch mit.** Solange die Sperre gilt, gehört die Abweichung nach `docs/TODO.md`, und die Docs laufen wieder auseinander.
 - **Kein Test hält Docs und App gleich**, anders als beim Copy-Deck.
+
+## ADR-083 — Die Fehleranzeige gehört dem ersten Laden (2026-12-26)
+
+### Status
+
+Accepted. Setzt `fix/fehleranzeigen` um, ohne Spec. Löst Decision 7 von [ADR-018](#adr-018--der-meal-hero-zeigt-den-wochenplan-nicht-einen-ki-vorschlag-warnen-statt-verstecken-alternative-deterministisch-2026-08-25) für den Fall ab, dass der Wochenplan schon geladen war.
+
+### Context
+
+React Query behält die Daten, wenn ein Neuladen scheitert, und setzt trotzdem `error`. Neun Screens prüften `error` zuerst: Ein kurzer Aussetzer ersetzte die Aufgabenliste, den Wochenplan oder ein offenes Formular durch eine Fehlerkarte. „Heute“, „Morgen vorbereiten“ und der Kalender behielten den Stand schon.
+
+### Decisions
+
+1. **Eine Fehleranzeige ersetzt nur einen Screen, der noch nie Daten hatte.** Direkte Abfragen prüfen dafür `isLoadingError`, die Hooks über Listen melden `hasData`.
+2. **Die Hooks geben `error` weiter unverändert heraus.** „Aufgabe bearbeiten“ braucht ihn: Fehlt die Aufgabe in einer Liste, deren Neuladen scheiterte, ist sie nicht sicher gelöscht.
+3. **Der Login nennt nur bei falschen Zugangsdaten eine Überschrift**, mit `auth.error.help` darunter. Jede andere Ursache steht allein da.
+
+### Consequences
+
+- **Ein gescheitertes Neuladen meldet sich nicht**, auch nicht nach dem Ziehen zum Aktualisieren. Dass Daten veraltet sein können, sagt nur `<SyncNotice />` in Dashboard, Kalender, Essen und Aufgaben.
