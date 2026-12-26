@@ -83,6 +83,32 @@ describe("LoginScreen: Sperre", () => {
   });
 });
 
+describe("LoginScreen: Fehlerbox", () => {
+  beforeEach(() => {
+    mockSignIn.error = null;
+    useSessionStore.setState({ emailConfirmed: false });
+  });
+
+  it("falsche Zugangsdaten: Überschrift und was jetzt hilft", async () => {
+    mockSignIn.error = new Error("Invalid login credentials");
+    await renderScreen(<LoginScreen />);
+    expect(screen.getByText("E-Mail oder Passwort falsch")).toBeOnTheScreen();
+    expect(
+      screen.getByText("Versuch es noch einmal oder setze dein Passwort zurück."),
+    ).toBeOnTheScreen();
+  });
+
+  it.each([
+    ["Network request failed", "auth.error.network"],
+    ["Email not confirmed", "auth.error.emailNotConfirmed"],
+  ])("%s: nur die Ursache, keine Schuld bei den Zugangsdaten", async (message, key) => {
+    mockSignIn.error = new Error(message);
+    await renderScreen(<LoginScreen />);
+    expect(screen.getByText(i18n.t(key))).toBeOnTheScreen();
+    expect(screen.queryByText(/Passwort falsch/)).toBeNull();
+  });
+});
+
 describe("LoginScreen: Bestätigungs-Hinweis", () => {
   const HINWEIS = "Deine E-Mail ist bestätigt. Melde dich jetzt an.";
 
