@@ -5,7 +5,7 @@ Implemented by `app-sections/auth/LoginScreen.tsx`.
 ## Goal
 
 - Fast for returning users. One-tap social login is **Not built yet** (waits for the Google and Apple providers).
-- For errors, **never blame the user** — phrase recovery first ("Versuch es noch einmal oder setze dein Passwort zurück."). **Not built yet:** the error banner does not show this line today.
+- For errors, **never blame the user** — phrase recovery first ("Versuch es noch einmal oder setze dein Passwort zurück."). The error banner shows this line for wrong credentials.
 
 ## Anatomy
 
@@ -38,7 +38,7 @@ The confirmation link from registration signs the user in only when it is opened
 
 Identical to V1 but:
 
-- Above the form: red error banner with headline `auth.error.title` and, below it, a sentence for the actual cause (wrong credentials, unconfirmed email, no connection, …). The headline is the same for every cause today.
+- Above the form: red error banner. Wrong credentials: headline `auth.error.title` and, below it, `auth.error.help`. Any other cause (unconfirmed email, no connection, …): one sentence naming it, without a headline.
 
 **Not built yet:**
 
