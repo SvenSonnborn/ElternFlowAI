@@ -20,7 +20,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(173);
+select plan(187);
 
 -- ── Helfer ──────────────────────────────────────────────────────────────────
 
@@ -120,6 +120,19 @@ begin
   perform pg_temp.clone_event('e2e2e2e2-0000-4000-8000-000000000001', ('e2e2e2e2-0000-4000-8000-1000000000' || n)::uuid,
     '{"all_day": true}')
   from unnest(array['51', '52']) as n;
+
+  -- Fälle 55–60: Serie mit Uhrzeit bzw. ganztägig (57, 60). 55, 58, 59 und 60 haben am
+  -- Schlüssel schon einen Override, dessen all_day vom Wert der Serie abweicht.
+  perform pg_temp.clone_event('e2e2e2e2-0000-4000-8000-000000000001', ('e2e2e2e2-0000-4000-8000-1000000000' || n)::uuid,
+    jsonb_build_object('all_day', n in ('57', '60')))
+  from unnest(array['55', '56', '57', '58', '59', '60']) as n;
+
+  insert into public.event_exceptions (event_id, occurrence_date, action, override, updated_at)
+  select ('e2e2e2e2-0000-4000-8000-1000000000' || n)::uuid, '2026-11-16', 'modified',
+         jsonb_build_object('title', 'Turnier', 'start_at', '2026-11-15T23:00:00.000Z',
+                            'end_at', '2026-11-16T22:59:59.999Z', 'all_day', n <> '60'),
+         '2026-10-01T00:00:00Z'
+  from unnest(array['55', '58', '59', '60']) as n;
 
   -- Fall 11: Serie mit UNTIL, damit insert_split_event es übernehmen kann.
   perform pg_temp.clone_event('e2e2e2e2-0000-4000-8000-000000000001', 'e2e2e2e2-0000-4000-8000-100000000011',
@@ -292,8 +305,8 @@ select results_eq(
   $$ select action::text, override from public.event_exceptions
      where event_id = 'e2e2e2e2-0000-4000-8000-100000000003' and occurrence_date = '2026-11-16' $$,
   $$ values ('modified'::text, '{"title":"Training (Halle 2)","start_at":"2026-11-16T15:30:00.000Z",
-             "end_at":"2026-11-16T16:30:00.000Z","location":null,"description":"Turnschuhe"}'::jsonb) $$,
-  '03 modify_occurrence legt eine modified-Exception mit genau diesem Override an'
+             "end_at":"2026-11-16T16:30:00.000Z","location":null,"description":"Turnschuhe","all_day":false}'::jsonb) $$,
+  '03 modify_occurrence legt eine modified-Exception mit diesem Override an, dazu all_day der Serie'
 );
 
 select ok(
@@ -714,6 +727,142 @@ select results_eq(
   $$ select all_day, rrule_byweekday from public.events where title = 'Training (Split 52)' $$,
   $$ values (true, array[1]) $$,
   '52 all_day und rrule_byweekday kommen vom Master'
+);
+
+-- 55–60 modify_occurrence ergänzt all_day, wenn der Override eine eigene Zeit hat und der
+--       Schlüssel fehlt, wie bei App-Versionen vor dem Schalter. Fehlt es, gilt der bisherige
+--       Wert: der des ersetzten Overrides, sonst der der Serie.
+
+-- 55 ein auf ganztägig umgestellter Termin, danach ändert eine ältere Version nur den Titel
+select is(
+  public.apply_event_change(
+    '0a000000-0000-4000-8000-000000000055', 'e2e2e2e2-0000-4000-8000-100000000055', '2026-11-16',
+    pg_temp.master_version('e2e2e2e2-0000-4000-8000-100000000055'), pg_temp.exception_version('e2e2e2e2-0000-4000-8000-100000000055', '2026-11-16'),
+    '[{"op":"modify_occurrence","override":{"title":"Turnier (Halle 2)","start_at":"2026-11-15T23:00:00.000Z",
+       "end_at":"2026-11-16T22:59:59.999Z","location":null,"description":null}}]'),
+  'applied',
+  '55 modify_occurrence ohne all_day auf einen ganztägigen Override → applied'
+);
+
+select results_eq(
+  $$ select override from public.event_exceptions
+     where event_id = 'e2e2e2e2-0000-4000-8000-100000000055' and occurrence_date = '2026-11-16' $$,
+  $$ values ('{"title":"Turnier (Halle 2)","start_at":"2026-11-15T23:00:00.000Z",
+              "end_at":"2026-11-16T22:59:59.999Z","location":null,"description":null,"all_day":true}'::jsonb) $$,
+  '55 der Termin bleibt ganztägig, obwohl die Serie eine Uhrzeit hat'
+);
+
+-- 56 eine ältere Version verschiebt einen Termin, danach wird die Serie ganztägig
+select is(
+  public.apply_event_change(
+    '0a000000-0000-4000-8000-000000000056', 'e2e2e2e2-0000-4000-8000-100000000056', '2026-11-16',
+    pg_temp.master_version('e2e2e2e2-0000-4000-8000-100000000056'), null,
+    '[{"op":"modify_occurrence","override":{"title":"Training","start_at":"2026-11-16T17:00:00.000Z",
+       "end_at":"2026-11-16T18:00:00.000Z","location":null,"description":null}}]'),
+  'applied',
+  '56 modify_occurrence ohne all_day, vorher keine Exception → applied'
+);
+
+select is(
+  public.apply_event_change(
+    '0a000000-0000-4000-8000-000000000561', 'e2e2e2e2-0000-4000-8000-100000000056', '2026-11-23',
+    pg_temp.master_version('e2e2e2e2-0000-4000-8000-100000000056'), null,
+    '[{"op":"update_master","changes":{"start_at":"2026-11-01T23:00:00.000Z",
+       "end_at":"2026-11-02T22:59:59.999Z","all_day":true}}]'),
+  'applied',
+  '56 die Serie wird ganztägig → applied'
+);
+
+select results_eq(
+  $$ select e.all_day, x.override -> 'all_day'
+     from public.events e join public.event_exceptions x on x.event_id = e.id
+     where e.id = 'e2e2e2e2-0000-4000-8000-100000000056' and x.occurrence_date = '2026-11-16' $$,
+  $$ values (true, 'false'::jsonb) $$,
+  '56 der verschobene Termin behält seine Uhrzeit, die Umstellung der Serie erreicht ihn nicht'
+);
+
+-- 57 ganztägige Serie: ein Override ohne eigene Zeit erbt weiter, eine der beiden Zeiten genügt
+select is(
+  public.apply_event_change(
+    '0a000000-0000-4000-8000-000000000057', 'e2e2e2e2-0000-4000-8000-100000000057', '2026-11-16',
+    pg_temp.master_version('e2e2e2e2-0000-4000-8000-100000000057'), null,
+    '[{"op":"modify_occurrence","override":{"title":"Nur Titel"}}]'),
+  'applied',
+  '57 modify_occurrence nur mit Titel → applied'
+);
+
+select is(
+  public.apply_event_change(
+    '0a000000-0000-4000-8000-000000000571', 'e2e2e2e2-0000-4000-8000-100000000057', '2026-11-23',
+    pg_temp.master_version('e2e2e2e2-0000-4000-8000-100000000057'), null,
+    '[{"op":"modify_occurrence","override":{"end_at":"2026-11-24T22:59:59.999Z"}}]'),
+  'applied',
+  '57 modify_occurrence nur mit end_at → applied'
+);
+
+select results_eq(
+  $$ select occurrence_date, override from public.event_exceptions
+     where event_id = 'e2e2e2e2-0000-4000-8000-100000000057' and occurrence_date >= '2026-11-16'
+     order by occurrence_date $$,
+  $$ values ('2026-11-16'::date, '{"title":"Nur Titel"}'::jsonb),
+            ('2026-11-23', '{"end_at":"2026-11-24T22:59:59.999Z","all_day":true}') $$,
+  '57 ohne eigene Zeit kommt nichts dazu, mit end_at der Wert der Serie'
+);
+
+-- 58 ein mitgeschicktes all_day gewinnt gegen den bisherigen Wert
+select is(
+  public.apply_event_change(
+    '0a000000-0000-4000-8000-000000000058', 'e2e2e2e2-0000-4000-8000-100000000058', '2026-11-16',
+    pg_temp.master_version('e2e2e2e2-0000-4000-8000-100000000058'), pg_temp.exception_version('e2e2e2e2-0000-4000-8000-100000000058', '2026-11-16'),
+    '[{"op":"modify_occurrence","override":{"start_at":"2026-11-16T09:00:00.000Z",
+       "end_at":"2026-11-16T10:00:00.000Z","all_day":false}}]'),
+  'applied',
+  '58 modify_occurrence mit all_day false auf einen ganztägigen Override → applied'
+);
+
+select is(
+  (select override from public.event_exceptions
+   where event_id = 'e2e2e2e2-0000-4000-8000-100000000058' and occurrence_date = '2026-11-16'),
+  '{"start_at":"2026-11-16T09:00:00.000Z","end_at":"2026-11-16T10:00:00.000Z","all_day":false}'::jsonb,
+  '58 das mitgeschickte all_day gilt'
+);
+
+-- 59 Ohne eigene Zeit gelten wieder die Zeiten der Serie; das alte all_day machte daraus einen
+--    ganztägigen Termin mit Uhrzeit. Es geht deshalb mit dem ersetzten Override weg.
+select is(
+  public.apply_event_change(
+    '0a000000-0000-4000-8000-000000000059', 'e2e2e2e2-0000-4000-8000-100000000059', '2026-11-16',
+    pg_temp.master_version('e2e2e2e2-0000-4000-8000-100000000059'), pg_temp.exception_version('e2e2e2e2-0000-4000-8000-100000000059', '2026-11-16'),
+    '[{"op":"modify_occurrence","override":{"title":"Nur Titel"}}]'),
+  'applied',
+  '59 modify_occurrence nur mit Titel auf einen ganztägigen Override → applied'
+);
+
+select is(
+  (select override from public.event_exceptions
+   where event_id = 'e2e2e2e2-0000-4000-8000-100000000059' and occurrence_date = '2026-11-16'),
+  '{"title":"Nur Titel"}'::jsonb,
+  '59 Zeiten und all_day kommen beide wieder von der Serie'
+);
+
+-- 60 „Dieser und folgende" löscht die Exception im selben Aufruf, bevor sie neu geschrieben wird
+--    (wie Fall 48): Der bisherige Wert stammt aus der Sperre, nicht aus der Tabelle.
+select is(
+  public.apply_event_change(
+    '0a000000-0000-4000-8000-000000000060', 'e2e2e2e2-0000-4000-8000-100000000060', '2026-11-16',
+    pg_temp.master_version('e2e2e2e2-0000-4000-8000-100000000060'), pg_temp.exception_version('e2e2e2e2-0000-4000-8000-100000000060', '2026-11-16'),
+    '[{"op":"delete_exceptions_from"},
+      {"op":"modify_occurrence","override":{"title":"Turnier","start_at":"2026-11-16T09:00:00.000Z",
+       "end_at":"2026-11-16T10:00:00.000Z","location":null,"description":null}}]'),
+  'applied',
+  '60 delete_exceptions_from, dann modify_occurrence ohne all_day → applied'
+);
+
+select is(
+  (select override -> 'all_day' from public.event_exceptions
+   where event_id = 'e2e2e2e2-0000-4000-8000-100000000060' and occurrence_date = '2026-11-16'),
+  'false'::jsonb,
+  '60 der Termin behält seine Uhrzeit, obwohl die Serie ganztägig ist'
 );
 
 -- ── Konflikte (EF409) ───────────────────────────────────────────────────────

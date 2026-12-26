@@ -13,6 +13,8 @@
 -- wörtlich aus 20261124145452_split_copies_reminders.sql. Geändert sind nur:
 --   - `all_day` als sechstes Feld in `changes` und `override`: Whitelist, Typprüfung
 --     (Boolean, nie null), geschrieben in `update_master` und `insert_split_event`;
+--   - `modify_occurrence` ergänzt ein fehlendes `all_day`, wenn der Override eine eigene Zeit
+--     hat. Dafür liest die Sperre in Schritt 5 den bisherigen Override mit;
 --   - `rrule_byweekday` am Schritt `insert_split_event`: Whitelist und Schreiben. Prüfung und
 --     Probe-Umwandlung teilt er sich über `v_weekdays` mit `recurrence`, dafür ist die Prüfung
 --     „braucht Zahlen" aus dem Block von `recurrence` herausgezogen.
@@ -39,6 +41,7 @@ declare
   v_master                public.events%rowtype;
   v_exception_id          uuid;
   v_exception_updated_at  timestamptz;
+  v_exception_override    jsonb;
   v_step                  jsonb;
   v_index                 bigint;
   v_op                    text;
@@ -178,8 +181,8 @@ begin
 
     -- `changes` und `override`: dieselben sechs Felder, Werte Text oder null, nur `all_day`
     -- ist Boolean. Jedes Feld ist optional. Fehlt eines in `changes`, behält `update_master`
-    -- den Wert der Spalte, und `insert_split_event` nimmt ihn vom gesperrten Master (siehe
-    -- Schritt 7).
+    -- den Wert der Spalte, und `insert_split_event` nimmt ihn vom gesperrten Master. In
+    -- `override` ergänzt `modify_occurrence` höchstens `all_day` (beides Schritt 7).
     v_fields := case v_op
       when 'modify_occurrence' then v_step -> 'override'
       when 'update_master' then v_step -> 'changes'
@@ -210,7 +213,7 @@ begin
           using errcode = '22023';
       end if;
 
-      -- Nie null, auch nicht im Override: „wie die Serie" heißt dort, der Schlüssel fehlt.
+      -- Nie null, auch nicht im Override: „nicht angegeben" heißt, der Schlüssel fehlt.
       if jsonb_typeof(v_fields -> 'all_day') <> 'boolean' then
         raise exception 'apply_event_change: Schritt % (%): Feld "all_day" muss true oder false sein', v_index, v_op
           using errcode = '22023';
@@ -340,7 +343,7 @@ begin
   end if;
 
   if p_occurrence_key is not null then
-    select x.id, x.updated_at into v_exception_id, v_exception_updated_at
+    select x.id, x.updated_at, x.override into v_exception_id, v_exception_updated_at, v_exception_override
     from public.event_exceptions x
     where x.event_id = p_event_id
       and x.occurrence_date = p_occurrence_key
@@ -431,6 +434,21 @@ begin
         -- - eine bestehende Exception dieses Termins, die ein anderer Schreiber per
         --   UPDATE von `occurrence_date` auf diesen Schlüssel schiebt;
         -- - Zeilen aus derselben Transaktion (Trigger, frühere Schritte).
+        --
+        -- Uhrzeit und Ganztägig sind eine Einheit. Ältere App-Versionen schicken Zeiten ohne
+        -- `all_day`; dann gilt der bisherige Wert: der des Overrides aus Schritt 5, sonst der
+        -- des Masters. Aus der Sperre, nicht aus der Tabelle, weil ein früherer Schritt die
+        -- Exception schon gelöscht haben kann. Ohne eigene Zeit kommt nichts dazu, auch nicht
+        -- der alte Wert: Dann gelten die Zeiten der Serie, also auch ihr `all_day`.
+        v_fields := case when v_op = 'modify_occurrence' then v_step -> 'override' end;
+        if v_fields ?| array['start_at', 'end_at'] and not (v_fields ? 'all_day') then
+          v_fields := v_fields || jsonb_build_object(
+            'all_day',
+            case when jsonb_typeof(v_exception_override -> 'all_day') = 'boolean'
+              then (v_exception_override ->> 'all_day')::boolean else v_master.all_day end
+          );
+        end if;
+
         insert into public.event_exceptions as x (event_id, occurrence_date, action, override)
         values (
           p_event_id,
@@ -439,9 +457,9 @@ begin
             when 'modify_occurrence' then 'modified'::public.event_exception_action_enum
             else 'cancelled'::public.event_exception_action_enum
           end,
-          -- Verbatim, nur Schlüssel aus der Whitelist: `"location": null` bleibt als
-          -- Schlüssel stehen, wie es `modifyOccurrence` heute schreibt.
-          case when v_op = 'modify_occurrence' then v_step -> 'override' end
+          -- Was mitkommt, bleibt wörtlich, nur Schlüssel aus der Whitelist: `"location": null`
+          -- bleibt als Schlüssel stehen, wie es `modifyOccurrence` heute schreibt.
+          v_fields
         )
         on conflict (event_id, occurrence_date) do update
           set action = excluded.action,
