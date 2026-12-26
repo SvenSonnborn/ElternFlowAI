@@ -266,7 +266,7 @@ and the `hw.*` form labels.
 
 | Key                 | DE                 | EN                 |
 | ------------------- | ------------------ | ------------------ |
-| `cal.title.month` | {{monthName}} {{year}} | {{monthName}} {{year}} |
+| `cal.title.family` | Familien-Kalender | Family calendar |
 | `cal.title.week`    | Diese Woche        | This week          |
 | `cal.title.agenda`  | Agenda             | Agenda             |
 | `cal.add.voice`     | Termin per Sprache | Add by voice       |
@@ -277,7 +277,6 @@ and the `hw.*` form labels.
 | `cal.legend.sport`  | Sport              | Sport              |
 | `cal.legend.family` | Familie | Family |
 | `cal.legend.meal` | Essen | Meal |
-| `cal.sub` | Familien-Kalender | Family calendar |
 | `cal.empty` | Keine Termine an diesem Tag | No events on this day |
 | `cal.error.notAuthenticated` | Bitte erneut anmelden. | Please sign in again. |
 | `cal.error.eventGone` | Der Termin existiert nicht mehr. | This event no longer exists. |

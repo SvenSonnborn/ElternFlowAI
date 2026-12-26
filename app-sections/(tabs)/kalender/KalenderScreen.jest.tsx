@@ -1,13 +1,20 @@
 import { screen } from "@testing-library/react-native";
 
-import { setCalendarLocale } from "@/features/calendar";
+import {
+  setCalendarLocale,
+  toDaySegments,
+  type CalendarOccurrence,
+  type DaySegment,
+} from "@/features/calendar";
 import { renderScreen } from "@/testing/renderScreen";
 
 import { KalenderScreen } from "./KalenderScreen";
 
+let mockSegments: DaySegment[] = [];
+
 jest.mock("@/features/calendar", () => ({
   ...jest.requireActual<typeof import("@/features/calendar")>("@/features/calendar"),
-  useFamilyEvents: () => ({ segments: [] }),
+  useFamilyEvents: () => ({ segments: mockSegments }),
 }));
 
 jest.mock("@/features/auth", () => ({
@@ -47,6 +54,78 @@ describe("KalenderScreen Sprache", () => {
   it("Tagesüberschrift auf Deutsch", async () => {
     await renderScreen(<KalenderScreen />, { language: "de" });
     expect(screen.getByText("Freitag, 30. Oktober")).toBeTruthy();
+  });
+});
+
+describe("KalenderScreen Kopf", () => {
+  beforeEach(() => {
+    jest.useFakeTimers({ now: new Date(2026, 9, 30, 12), advanceTimers: true });
+    setCalendarLocale("de");
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it("heißt „Familien-Kalender“ und nennt den Monat nur im Kalender", async () => {
+    await renderScreen(<KalenderScreen />, { language: "de" });
+    expect(screen.getByText("Familien-Kalender")).toBeTruthy();
+    // `includeHiddenElements`: Die Bibliothek versteckt ihren Kopf vor Screenreadern.
+    expect(screen.getAllByText("Oktober 2026", { includeHiddenElements: true })).toHaveLength(1);
+  });
+});
+
+describe("KalenderScreen Dauer", () => {
+  beforeEach(() => {
+    jest.useFakeTimers({ now: new Date(2026, 9, 30, 12), advanceTimers: true });
+    setCalendarLocale("de");
+  });
+  afterEach(() => {
+    mockSegments = [];
+    jest.useRealTimers();
+  });
+
+  function occurrence(minutes: number): CalendarOccurrence {
+    const startAt = new Date(2026, 9, 30, 18);
+    return {
+      eventId: "evt-1",
+      occurrenceKey: "2026-10-30",
+      occurrenceDate: "2026-10-30",
+      timezone: "Europe/Berlin",
+      startAt,
+      endAt: new Date(startAt.getTime() + minutes * 60_000),
+      title: "Raclette-Abend",
+      description: null,
+      location: null,
+      allDay: false,
+      childId: null,
+      parentId: null,
+      isException: false,
+      isRecurring: false,
+      version: "v1",
+      rrule: { freq: null, interval: 1, byweekday: null, count: null, until: null },
+      type: {
+        slug: "meal",
+        color: "#34D399",
+        iconName: "utensils",
+        labelDe: "Essen",
+        labelEn: "Meal",
+      },
+    };
+  }
+
+  it.each([
+    [45, "45 Min."],
+    [60, "1 Std."],
+    [90, "1 Std. 30 Min."],
+    [150, "2 Std. 30 Min."],
+  ])("%i Minuten heißen „%s“", async (minutes, label) => {
+    mockSegments = toDaySegments(
+      [occurrence(minutes)],
+      new Date(2026, 9, 1),
+      new Date(2026, 9, 31, 23, 59),
+    );
+    await renderScreen(<KalenderScreen />, { language: "de" });
+    expect(screen.getByText(label)).toBeTruthy();
   });
 });
 

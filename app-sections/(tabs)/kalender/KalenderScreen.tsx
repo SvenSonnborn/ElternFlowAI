@@ -45,11 +45,14 @@ const LEGEND: { slug: "arzt" | "schule" | "sport" | "family" | "meal"; color: st
 ];
 
 function formatDurationLabel(durationMin: number, t: TFunction): string {
-  if (durationMin >= 60) {
-    const h = Math.round(durationMin / 60);
-    return `${h} ${t("cal.duration.hourShort")}`;
-  }
-  return `${durationMin} ${t("cal.duration.minuteShort")}`;
+  const hours = Math.floor(durationMin / 60);
+  const minutes = durationMin % 60;
+  return [
+    hours > 0 ? `${hours} ${t("cal.duration.hourShort")}` : "",
+    minutes > 0 || hours === 0 ? `${minutes} ${t("cal.duration.minuteShort")}` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 export function KalenderScreen() {
@@ -84,9 +87,6 @@ export function KalenderScreen() {
 
   const dayEvents = useMemo(() => segmentsForDay(segments, selectedDate), [segments, selectedDate]);
 
-  const monthName = format(visibleMonth, "LLLL", { locale: dateLocale });
-  const year = format(visibleMonth, "yyyy");
-  const monthLabel = t("cal.title.month", { monthName, year });
   const selectedDayLabel = format(
     parseISO(selectedDate),
     lang === "de" ? "EEEE, d. MMMM" : "EEEE, MMMM d",
@@ -97,12 +97,7 @@ export function KalenderScreen() {
 
   return (
     <Screen scroll>
-      <TopBar
-        title={monthLabel}
-        sub={t("cal.sub")}
-        onAdd={() => openAdd()}
-        addLabel={t("cal.add.new")}
-      />
+      <TopBar title={t("cal.title.family")} onAdd={() => openAdd()} addLabel={t("cal.add.new")} />
       <SyncNotice />
 
       <Card className="p-2">
@@ -216,7 +211,7 @@ export function KalenderScreen() {
                     borderBottomRightRadius: seg.isEnd ? 2 : 0,
                   }}
                 />
-                <View className="w-[72px]">
+                <View className="w-[92px]">
                   <Text
                     // A bare time is the scannable datum and stays prominent;
                     // "ab 09:00" / "durchgehend" are descriptive phrases that

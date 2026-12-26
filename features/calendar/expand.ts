@@ -20,8 +20,15 @@ export type EventWithRelations = EventRow & {
   event_exceptions: EventExceptionRow[] | null;
 };
 
-function readLabel(slug: string, label: Json | null | undefined): { de: string; en: string } {
+/**
+ * Der sichtbare Name eines Termintyps. Eingebaute Typen (`family_id` null)
+ * heißen wie im Katalog, also wie in Legende und Formular; ihr Datenbank-Label
+ * weicht davon ab („Training“ statt „Sport“). Nur ein eigener Typ der Familie
+ * bringt seinen Namen selbst mit.
+ */
+function readLabel(slug: string, type: EventTypeRow | null): { de: string; en: string } {
   const fallback = typeLabelsForSlug(slug);
+  const label = type?.family_id ? type.label : null;
   if (!isJsonObject(label)) return fallback;
   const de = label.de;
   const en = label.en;
@@ -250,7 +257,7 @@ export function expandEvents(
 
     const typeRow = row.event_types;
     const slug = typeRow?.slug ?? "family";
-    const labels = readLabel(slug, typeRow?.label ?? null);
+    const labels = readLabel(slug, typeRow);
     const color = eventColorFor(slug, typeRow?.color ?? "primary", theme);
     const iconName = eventIconFor(slug, typeRow?.icon ?? "");
 
