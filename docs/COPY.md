@@ -311,6 +311,7 @@ and the `hw.*` form labels.
 | `cal.edit.fieldNotes` | Notizen | Notes |
 | `cal.edit.save` | Speichern | Save |
 | `cal.edit.recurrenceAppliesToAll` | Änderungen an der Wiederholung gelten für alle Termine der Serie. | Changes to the repeat apply to every event in the series. |
+| `cal.edit.dateStaysForAll` | Unter „Alle Termine“ ändert sich nur die Uhrzeit. Das Datum der Serie bleibt gleich. | Under “All events”, only the time changes. The dates of the series stay the same. |
 | `cal.edit.error.titleRequired` | Titel darf nicht leer sein | Title cannot be empty |
 | `cal.edit.error.invalidTimeRange` | Endzeit muss nach Startzeit liegen | End time must be after start time |
 | `cal.edit.error.invalidDateRange` | Enddatum darf nicht vor dem Startdatum liegen | End date cannot be before the start date |

@@ -1,5 +1,4 @@
 import { addMinutes, format, parseISO, set } from "date-fns";
-import { de as deLocale, enUS as enLocale } from "date-fns/locale";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -45,9 +44,11 @@ import {
   type RangeField,
   type RecurrenceOption,
 } from "@/features/calendar";
+import { useToday } from "@/features/shared";
 
 import { findConflicts } from "./eventConflicts";
 import { eventFormChanged } from "./eventFormChanged";
+import { formatFieldDate } from "./formatFieldDate";
 import { RecurrenceCountField } from "./RecurrenceCountField";
 import { RecurrenceRadio } from "./RecurrenceRadio";
 
@@ -62,7 +63,7 @@ export function EventCreateScreen() {
   const { t, i18n } = useTranslation();
   const { theme, nativeVars } = useTheme();
   const lang = i18n.language.startsWith("de") ? "de" : "en";
-  const dateLocale = lang === "de" ? deLocale : enLocale;
+  const today = useToday();
 
   const parent = useCurrentParent();
   const familyId = parent.data?.family_id ?? null;
@@ -342,9 +343,7 @@ export function EventCreateScreen() {
             <Field
               label={t("cal.edit.fieldStartDate")}
               iconName="calendar"
-              value={format(startAt, lang === "de" ? "E, d. MMM yyyy" : "E, MMM d, yyyy", {
-                locale: dateLocale,
-              })}
+              value={formatFieldDate(startAt, today, lang)}
               onPress={() => setPicker("startDate")}
             />
           </View>
@@ -352,9 +351,7 @@ export function EventCreateScreen() {
             <Field
               label={t("cal.edit.fieldEndDate")}
               iconName="calendar"
-              value={format(endAt, lang === "de" ? "E, d. MMM yyyy" : "E, MMM d, yyyy", {
-                locale: dateLocale,
-              })}
+              value={formatFieldDate(endAt, today, lang)}
               onPress={() => setPicker("endDate")}
               error={dateError}
             />
