@@ -317,13 +317,17 @@ export function anchorChangesToDate(
  * - **Der Wochentag wandert mit**, wenn die Regel genau einen hat. `rrule`
  *   überspränge sonst den Start, der nicht zu `rrule_byweekday` passt, und der
  *   bearbeitete Termin verschwände.
- * - **Aus `rrule_until` wird eine Anzahl**: so viele Termine, wie die alte
- *   Regel ab hier noch hatte. Das Ende passt nur zu den alten Tagen; geerbt
- *   ließe es hinten einen Termin wegfallen oder dazukommen, und ein Termin
- *   hinter dem Ende verschwände ganz.
+ * - **Aus `rrule_until` wird eine Anzahl**, wenn der neue Tag kein Tag der alten
+ *   Serie ist: so viele Termine, wie die alte Regel ab hier noch hatte. Das Ende
+ *   passt nur zu den alten Tagen; geerbt ließe es hinten einen Termin wegfallen
+ *   oder dazukommen, und ein Termin hinter dem Ende verschwände ganz. Liegt der
+ *   neue Tag schon in der Serie, passt das Ende weiter und bleibt: Dahinter
+ *   liegt, was mit „ab hier löschen“ weg ist oder einer Folgeserie gehört, und
+ *   eine Anzahl liefe dort hinein.
  *
- * Ab der ersten Occurrence schreibt das die Regel der ganzen Serie um, und ihre
- * Exceptions fallen, weil sie an den alten Tagen hängen.
+ * Ab der ersten Occurrence schreibt beides die Regel der ganzen Serie um, und
+ * ihre Exceptions fallen, weil sie an den alten Tagen hängen. Bleibt die Regel,
+ * bleiben auch sie.
  *
  * Trägt die Occurrence einen Override (`tailChanges` gesetzt, Spec 2026-12-08,
  * Nr. 7), endet die alte Serie *mit* ihr, die neue beginnt am nächsten
@@ -339,7 +343,8 @@ export function anchorChangesToDate(
 export async function applyEditScope(args: ApplyEditScopeArgs): Promise<void> {
   const { ops, scope, eventId, occurrenceKey, isRecurring, master, changes, recurrence } = args;
   const newStart = new Date(changes.start_at);
-  const dayMoved = zonedDateKey(newStart, master.timezone) !== occurrenceKey;
+  const newDay = zonedDateKey(newStart, master.timezone);
+  const dayMoved = newDay !== occurrenceKey;
   const tailChanges =
     args.tailChanges ?? (dayMoved && (master.rrule_byweekday?.length ?? 0) > 1 ? changes : null);
 
@@ -400,9 +405,13 @@ export async function applyEditScope(args: ApplyEditScopeArgs): Promise<void> {
       master.rrule_byweekday?.length === 1 && master.rrule_byweekday[0] !== weekday
         ? [weekday]
         : undefined;
-    const untilAsCount =
+    const daysUntilEnd =
       dayMoved && master.rrule_until !== null
-        ? allOccurrences(master).length - consumedBefore(master, occurrenceKey)
+        ? allOccurrences(master).map((d) => zonedDateKey(d, master.timezone))
+        : null;
+    const untilAsCount =
+      daysUntilEnd && !daysUntilEnd.includes(newDay)
+        ? daysUntilEnd.filter((day) => day >= occurrenceKey).length
         : null;
     const updateWholeSeries = async () => {
       if (!byweekday && untilAsCount === null) {

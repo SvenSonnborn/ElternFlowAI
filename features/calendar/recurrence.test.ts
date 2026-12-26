@@ -1478,20 +1478,12 @@ describe("applyEditScope — dieser und folgende auf einen anderen Tag", () => {
       split: ["12-16 18:00", "12-30 18:00"],
     },
     {
-      name: "täglich",
-      master: taeglich({ rrule_until: "2026-12-16T22:59:59.999Z" }),
+      name: "alle zwei Wochen, in die Woche dazwischen",
+      master: dienstags({ rrule_interval: 2, rrule_until: "2026-12-29T22:59:59.999Z" }),
       key: "2026-12-15",
-      start: "2026-12-16T17:00:00.000Z",
-      old: ["12-13 18:00", "12-14 18:00"],
-      split: ["12-16 18:00", "12-17 18:00"],
-    },
-    {
-      name: "täglich, erster Termin",
-      master: taeglich({ rrule_until: "2026-12-15T22:59:59.999Z" }),
-      key: "2026-12-13",
-      start: "2026-12-14T17:00:00.000Z",
-      old: ["12-14 18:00", "12-15 18:00", "12-16 18:00"],
-      split: [],
+      start: "2026-12-22T17:00:00.000Z",
+      old: ["12-01 18:00"],
+      split: ["12-22 18:00", "01-05 18:00"],
     },
     {
       name: "monatlich",
@@ -1504,6 +1496,61 @@ describe("applyEditScope — dieser und folgende auf einen anderen Tag", () => {
   ])("mit Enddatum, $name: die Zahl der Termine bleibt", async (row) => {
     const saved = await save(row.master, row.key, movedTo(row.start), "2027-06-30T00:00:00.000Z");
     expect(saved).toEqual({ old: [...row.old], split: [...row.split] });
+  });
+
+  // Hinter dem Enddatum liegt, was gelöscht wurde („ab hier löschen“) oder einer
+  // Folgeserie gehört. Das darf ein verschobener Termin nicht zurückholen.
+  test.each([
+    {
+      name: "täglich, nach „ab hier löschen“ am 11.12.",
+      master: taeglich({
+        start_at: "2026-12-01T17:00:00.000Z",
+        end_at: "2026-12-01T18:00:00.000Z",
+        rrule_until: "2026-12-10T22:59:59.999Z",
+      }),
+      key: "2026-12-05",
+      start: "2026-12-07T16:00:00.000Z",
+      old: ["12-01 18:00", "12-02 18:00", "12-03 18:00", "12-04 18:00"],
+      split: ["12-07 17:00", "12-08 17:00", "12-09 17:00", "12-10 17:00"],
+    },
+    {
+      name: "wöchentlich, Folgeserie ab 05.01.",
+      master: dienstags({ rrule_until: "2027-01-04T22:59:59.999Z" }),
+      key: "2026-12-15",
+      start: "2026-12-22T17:00:00.000Z",
+      old: ["12-01 18:00", "12-08 18:00"],
+      split: ["12-22 18:00", "12-29 18:00"],
+    },
+    {
+      name: "täglich",
+      master: taeglich({ rrule_until: "2026-12-16T22:59:59.999Z" }),
+      key: "2026-12-15",
+      start: "2026-12-16T17:00:00.000Z",
+      old: ["12-13 18:00", "12-14 18:00"],
+      split: ["12-16 18:00"],
+    },
+    {
+      name: "täglich, erster Termin",
+      master: taeglich({ rrule_until: "2026-12-15T22:59:59.999Z" }),
+      key: "2026-12-13",
+      start: "2026-12-14T17:00:00.000Z",
+      old: ["12-14 18:00", "12-15 18:00"],
+      split: [],
+    },
+  ])("mit Enddatum auf einen Tag der Serie, $name: das Ende bleibt", async (row) => {
+    const saved = await save(row.master, row.key, movedTo(row.start), "2027-06-30T00:00:00.000Z");
+    expect(saved).toEqual({ old: [...row.old], split: [...row.split] });
+  });
+
+  test("mit Enddatum, erster Termin auf einen Tag der Serie: Ende und Absagen bleiben", async () => {
+    const master = dienstags({ rrule_until: "2027-01-04T22:59:59.999Z" });
+    const changes = movedTo("2026-12-08T17:00:00.000Z");
+    expect(await save(master, "2026-12-01", changes, "2027-06-30T00:00:00.000Z")).toEqual({
+      old: ["12-08 18:00", "12-15 18:00", "12-22 18:00", "12-29 18:00"],
+      split: [],
+    });
+    // Kein Schritt löscht Exceptions: Ein abgesagter 15.12. bleibt abgesagt.
+    expect(await record(master, "2026-12-01", changes)).toEqual([{ op: "update_master", changes }]);
   });
 
   test.each([
