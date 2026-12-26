@@ -89,7 +89,7 @@ export function ParentProfileScreen() {
   }
 
   const isLoading = parentQ.isLoading || me.isLoading;
-  const isError = parentQ.isError || me.isError;
+  const isLoadingError = parentQ.isLoadingError || me.isLoadingError;
   const row = parentQ.data;
 
   const title = isSelf ? t("parent.editTitle", { name: trimmedName || "…" }) : (row?.name ?? "");
@@ -122,7 +122,7 @@ export function ParentProfileScreen() {
         <View className="items-center py-10">
           <ActivityIndicator color={theme.primary} />
         </View>
-      ) : isError ? (
+      ) : isLoadingError ? (
         <Card className="items-center py-6">
           <Text variant="body" tone="inkSecondary">
             {t("familie.loadError")}

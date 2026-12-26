@@ -38,10 +38,10 @@ const mockConfirm = jest.fn<Promise<boolean>, [unknown]>();
 // Echte Einladungs-Mutationen aus dem Barrel; gemockt sind nur die Lese-Hooks.
 jest.mock("@/features/auth", () => ({
   ...jest.requireActual<typeof import("@/features/auth")>("@/features/auth"),
-  useCurrentParent: () => ({ data: PARENT, isLoading: false, isError: false }),
-  useFamilyChildren: () => ({ data: [], isLoading: false, isError: false }),
-  useFamilyParents: () => ({ data: [PARENT], isLoading: false, isError: false }),
-  useFamilyPendingInvitations: () => ({ data: [INVITE], isLoading: false, isError: false }),
+  useCurrentParent: () => ({ data: PARENT, isLoading: false, isLoadingError: false }),
+  useFamilyChildren: () => ({ data: [], isLoading: false, isLoadingError: false }),
+  useFamilyParents: () => ({ data: [PARENT], isLoading: false, isLoadingError: false }),
+  useFamilyPendingInvitations: () => ({ data: [INVITE], isLoading: false, isLoadingError: false }),
 }));
 
 jest.mock("@/features/supabase", () => ({

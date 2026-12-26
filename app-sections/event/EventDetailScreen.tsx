@@ -290,7 +290,7 @@ export function EventDetailScreen() {
         <View className="flex-1 items-center justify-center px-6">
           <View className="h-24 w-full rounded-2xl" style={{ backgroundColor: theme.cardSubtle }} />
         </View>
-      ) : error || !data ? (
+      ) : !data ? (
         <View className="flex-1 items-center justify-center px-6">
           <Text variant="listTitle" tone="danger" className="mb-2">
             {t("cal.detail.title")}

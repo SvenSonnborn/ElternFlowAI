@@ -100,7 +100,11 @@ export function FamilieScreen() {
   const hasPendingInvite = pendingInvites.length > 0;
   const isLoading =
     parent.isLoading || childrenQ.isLoading || parentsQ.isLoading || pendingQ.isLoading;
-  const isError = parent.isError || childrenQ.isError || parentsQ.isError || pendingQ.isError;
+  const isLoadingError =
+    parent.isLoadingError ||
+    childrenQ.isLoadingError ||
+    parentsQ.isLoadingError ||
+    pendingQ.isLoadingError;
 
   const sub = `${t("familie.childrenCount", { count: children.length })} · ${t("familie.parentsCount", { n: parents.length })}`;
 
@@ -122,7 +126,7 @@ export function FamilieScreen() {
         <View className="items-center py-10">
           <ActivityIndicator color={theme.primary} />
         </View>
-      ) : isError ? (
+      ) : isLoadingError ? (
         <Card className="items-center py-6">
           <Text variant="body" tone="inkSecondary">
             {t("familie.loadError")}
