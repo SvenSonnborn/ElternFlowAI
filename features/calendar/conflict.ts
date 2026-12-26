@@ -39,11 +39,12 @@ function sameInstant(a: Date, b: string): boolean {
  * anderes hat sie geändert (`theirs ≠ base`), und mein Schreibvorgang würde
  * sie überschreiben (`mine ≠ theirs`). Ohne Regel im Schreibvorgang
  * (`mineRecurrence == null`) nie: Die `rrule_*`-Spalten stehen dann nicht im
- * UPDATE (ADR-038 Decision 2). Im Fall ohne `theirs` berührt ein Schnitt mit
- * „dieser und folgende" die fremde Regel allerdings doch (`setRruleUntil`
- * bzw. `setRruleCount`); die Entscheidung „kein Konflikt" bleibt trotzdem —
- * was „Deine Fassung speichern" für eine weggefallene Occurrence heißen soll,
- * ist offen (`docs/TODO.md`).
+ * UPDATE (ADR-038 Decision 2). Ausnahme: Rückt der erste Termin unter „dieser
+ * und folgende" auf einen anderen Tag, kann `applyEditScope` sie mitschreiben.
+ * Im Fall ohne `theirs` berührt ein Schnitt mit „dieser und folgende" die
+ * fremde Regel ebenfalls (`setRruleUntil` bzw. `setRruleCount`); die
+ * Entscheidung „kein Konflikt" bleibt trotzdem — was „Deine Fassung speichern"
+ * für eine weggefallene Occurrence heißen soll, ist offen (`docs/TODO.md`).
  *
  * Eine eigene Funktion statt eines Zweigs in `differingEventFields`, weil der
  * Konflikt-Dialog sie auch **ohne** fremde Occurrence braucht: Erzeugt die
@@ -92,10 +93,10 @@ export function ruleConflicts(
  * fremde Umstellung auf „Ganztägig".
  *
  * `mineRecurrence` ist die Regel, die dieser Schreibvorgang mitführt
- * (`vars.recurrence`). Fehlt sie, stehen die `rrule_*`-Spalten gar nicht im
- * UPDATE (`updateMaster` schreibt sie nur mit, wenn sie da ist) — eine fremde
- * Regeländerung kann dann nicht überschrieben werden, dieselbe Begründung, mit
- * der `differingTaskFields` seine `undefined`-Felder überspringt. Bis ADR-038
+ * (`vars.recurrence`). Fehlt sie, stehen die `rrule_*`-Spalten nicht im UPDATE
+ * (die Ausnahme steht an `ruleConflicts`) — eine fremde Regeländerung kann dann
+ * nicht überschrieben werden, dieselbe Begründung, mit der
+ * `differingTaskFields` seine `undefined`-Felder überspringt. Bis ADR-038
  * floss die Regel gar nicht ein: Änderten zwei Eltern denselben Termin nur am
  * Rhythmus, war die Liste leer, der Screen speicherte still durch, und
  * `applyEditScope` löschte dabei vorher alle Exceptions der Serie.
