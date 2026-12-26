@@ -68,8 +68,10 @@ export function findSeriesConflicts(
 
 /**
  * Die Beginne aller Termine, die der Serientext der Warnung zählt; leer heißt, es
- * bleibt beim Text mit Titel und Uhrzeit. Der gilt, solange nur der Tag aus dem
- * Formular betroffen ist.
+ * bleibt beim Text mit Titel und Uhrzeit. Der gilt, solange der Termin im Formular
+ * selbst kollidiert und kein anderer Tag betroffen ist. Kollidiert an seinem Tag
+ * nur ein Folgetermin (zu einer anderen Uhrzeit), gäbe es diesen Text nicht, und
+ * die Kollision bliebe ohne Hinweis.
  *
  * `findConflicts` prüft das Datum im Formular, auch wenn die Serie dort gar nicht
  * oder schon mit einem Folgetermin steht. Dieser Tag zählt deshalb nur mit, wenn
@@ -97,11 +99,10 @@ export function seriesClashStarts(input: {
   if (!first) return [];
   const formDay = zonedDateKey(startAt, first.timezone);
   const onFormDay = (o: CalendarOccurrence) => zonedDateKey(o.startAt, o.timezone) === formDay;
-  if (followers.every(onFormDay)) return [];
+  const formClashes = conflicts.some((o) => o.eventId !== first.eventId);
+  if (formClashes && followers.every(onFormDay)) return [];
 
   const countsFormDay =
-    conflicts.some((o) => o.eventId !== first.eventId) &&
-    !followers.some(onFormDay) &&
-    (ruleKept || series.some(onFormDay));
+    formClashes && !followers.some(onFormDay) && (ruleKept || series.some(onFormDay));
   return [...(countsFormDay ? [startAt] : []), ...followers.map((o) => o.startAt)];
 }

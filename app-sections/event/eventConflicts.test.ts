@@ -157,6 +157,12 @@ describe("seriesClashStarts", () => {
     expect(days("15")).toEqual([]);
   });
 
+  test("kollidiert dort nur der Folgetermin, nicht der Termin im Formular, zählt der Folgetermin", () => {
+    expect(days("15", { conflicts: [] })).toEqual([15]);
+    // Der Termin im Formular überschneidet sich nur mit der eigenen Serie.
+    expect(days("15", { conflicts: [on("15")] })).toEqual([15]);
+  });
+
   test("kollidiert an seinem Tag schon ein Folgetermin, zählt er nicht noch einmal", () => {
     expect(days("08", { followers: [on("08"), on("15")] })).toEqual([8, 15]);
   });
