@@ -188,6 +188,18 @@ export function zonedDateKey(instant: Date, timeZone: string): string {
 }
 
 /**
+ * Der Wochentag eines Zeitpunkts **in dieser Zone**, gezählt wie in
+ * `events.rrule_byweekday`: ISO, 1 = Montag … 7 = Sonntag.
+ *
+ * Eine Funktion für alle, die diese Spalte schreiben oder mit ihr vergleichen.
+ * `Date.getDay()` ist dafür doppelt falsch: Es liest in der Zone des Lesers und
+ * träfe nahe Mitternacht den falschen Tag (ADR-034), und es zählt ab Sonntag = 0.
+ */
+export function zonedIsoWeekday(instant: Date, timeZone: string): number {
+  return ((instantToFloating(instant, timeZone).getUTCDay() + 6) % 7) + 1;
+}
+
+/**
  * Die Form, die `zonedDateKey` erzeugt und die `event_exceptions.occurrence_date`
  * trägt. Nur ein **Form**-Test: `"2026-13-45"` besteht ihn ebenso wie
  * `"2026-06-15"`. Die Kalendergültigkeit der Komponenten prüft `zonedDayBounds`

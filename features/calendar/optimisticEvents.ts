@@ -70,8 +70,11 @@ export function patchesOccurrence(
  *   Master-Zeile — das Datum bleibt das des Masters. Das Overlay darf diese
  *   verworfene Änderung also nicht zeigen.
  * - Bei `forward` verankert die Serie tatsächlich neu: `insertSplitEvent`
- *   schreibt `changes.start_at` weiterhin wörtlich als `dtstart` der
- *   Schwanzhälfte, jede Occurrence ab dem Schnitt wandert also mit.
+ *   schreibt `changes.start_at` wörtlich als `dtstart` der Schwanzhälfte, und
+ *   bei einer Regel mit einem Wochentag wandert auch der mit. Jede Occurrence
+ *   ab dem Schnitt verschiebt sich also. Trägt die Regel mehrere Wochentage,
+ *   verschiebt sich nur die bearbeitete (`movesOffRule` in `recurrence.ts`);
+ *   das Overlay kennt die Wochentage der Regel hier nicht und wartet auch dann.
  *   Nachgerechnet an einer monatlichen Serie am 5., ab dem Schnitt verschoben
  *   auf den 7.10.: Das Overlay zeigt `[09-05, 10-05, 11-05]`, der Refetch
  *   liefert `[10-07, 11-07, 12-07]`.

@@ -37,8 +37,14 @@ export type EventChangeStep =
   | { op: "set_rrule_count"; count: number }
   // Familie, Typ, Kind, Elternteil, Zone und Regel nimmt der Server aus dem
   // gesperrten Master. `rrule_count` ist Pflicht, auch als null — siehe
-  // `createRecordingEventOps`.
-  | { op: "insert_split_event"; changes: EventChanges; rrule_count: number | null };
+  // `createRecordingEventOps`. `rrule_byweekday` fehlt, solange der Wochentag
+  // des Masters gilt.
+  | {
+      op: "insert_split_event";
+      changes: EventChanges;
+      rrule_count: number | null;
+      rrule_byweekday?: number[];
+    };
 
 /**
  * Ein `EventOps`, der aufzeichnet statt zu schreiben.
@@ -58,8 +64,8 @@ export type EventChangeStep =
  * Server verlangt aber manche Schlüssel auch dann, wenn ihr Wert leer ist —
  * `insert_split_event.rrule_count` vor allem —, und antwortet sonst mit 22023.
  * Deshalb wird `rruleCount ?? null` geschrieben, nicht `rruleCount`.
- * `recurrence` dagegen ist optional und fehlt im Schritt ganz, wenn die Regel
- * sich nicht ändert.
+ * `recurrence` und `insert_split_event.rrule_byweekday` dagegen sind optional
+ * und fehlen im Schritt ganz, wenn die Regel bzw. der Wochentag bleibt.
  */
 export function createRecordingEventOps(target: { eventId: string; occurrenceKey: string }): {
   ops: EventOps;
@@ -128,11 +134,12 @@ export function createRecordingEventOps(target: { eventId: string; occurrenceKey
       record(() => sameOccurrence("deleteExceptionsFromDate", eventId, fromDateInclusive), {
         op: "delete_exceptions_from",
       }),
-    insertSplitEvent: (master, changes, rruleCount) =>
+    insertSplitEvent: (master, changes, rruleCount, byweekday) =>
       record(() => sameEvent("insertSplitEvent", master.id), {
         op: "insert_split_event",
         changes,
         rrule_count: rruleCount ?? null,
+        ...(byweekday && { rrule_byweekday: byweekday }),
       }),
   };
 
