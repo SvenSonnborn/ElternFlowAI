@@ -283,7 +283,7 @@ export function ChildProfileScreen() {
         <View className="items-center py-10">
           <ActivityIndicator color={theme.primary} />
         </View>
-      ) : isEdit && childQ.isError ? (
+      ) : isEdit && childQ.isLoadingError ? (
         <Card className="items-center py-6">
           <Text variant="body" tone="inkSecondary">
             {t("familie.loadError")}

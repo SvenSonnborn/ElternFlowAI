@@ -176,6 +176,8 @@ export async function fetchRecipes(filter: NormalizedRecipeFilter): Promise<Reci
 interface UseMealPlansResult {
   /** Immer sieben Tage, Mo–So. */
   data: MealPlanDay[];
+  /** Ob die Woche je geladen war, siehe `UseFamilyEventsResult.hasData`. */
+  hasData: boolean;
   isLoading: boolean;
   /** True während eines Pull-to-Refresh oder eines Hintergrund-Refetch. */
   isRefetching: boolean;
@@ -214,6 +216,7 @@ export function useMealPlans(weekStart: Date): UseMealPlansResult {
 
   return {
     data,
+    hasData: query.data !== undefined,
     isLoading: query.isLoading,
     isRefetching: query.isRefetching,
     error: query.error,
@@ -226,8 +229,8 @@ interface UseTodaysMealResult {
   entry: MealPlanEntryWithRecipe | null;
   /** `slotForTime` wählt nie `snack` — der Typ hält diese Garantie an einer Stelle. */
   slot: Exclude<MealSlot, "snack">;
-  isLoading: boolean;
-  error: unknown;
+  /** Ob die Woche je geladen war: Erst dann heißt `entry: null` „nichts geplant“. */
+  hasData: boolean;
 }
 
 /**
@@ -276,12 +279,12 @@ function useCurrentSlot(): Exclude<MealSlot, "snack"> {
 export function useTodaysMeal(): UseTodaysMealResult {
   const today = useToday();
   const weekStart = useMemo(() => weekStartFor(today), [today]);
-  const { data, isLoading, error } = useMealPlans(weekStart);
+  const { data, hasData } = useMealPlans(weekStart);
   const slot = useCurrentSlot();
 
   const entry = useMemo(() => data.find((day) => day.isToday)?.slots[slot] ?? null, [data, slot]);
 
-  return { entry, slot, isLoading, error };
+  return { entry, slot, hasData };
 }
 
 /**

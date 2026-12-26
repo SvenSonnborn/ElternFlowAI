@@ -16,12 +16,12 @@ jest.mock("@/features/auth", () => ({
   useCurrentParent: () => ({
     data: { id: "p1", family_id: "f1" },
     isLoading: false,
-    isError: false,
+    isLoadingError: false,
   }),
   useParent: () => ({
     data: { id: "p1", name: "Anna", short: "A", color: "#14B8A6" },
     isLoading: false,
-    isError: false,
+    isLoadingError: false,
   }),
   useUpdateParent: () => mockMutation,
 }));

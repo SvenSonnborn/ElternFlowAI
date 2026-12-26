@@ -53,7 +53,7 @@ export function AufgabenScreen() {
   const { t, i18n } = useTranslation();
   const { theme } = useTheme();
 
-  const { isLoading, isRefetching, error, refetch } = useFamilyTasks();
+  const { hasData, isLoading, isRefetching, error, refetch } = useFamilyTasks();
   const sections = useFilteredTaskSections();
 
   const filter = useTaskFilter();
@@ -164,7 +164,7 @@ export function AufgabenScreen() {
         <View className="mt-10 items-center">
           <ActivityIndicator color={theme.primary} />
         </View>
-      ) : error ? (
+      ) : error && !hasData ? (
         <Card className="items-start gap-2">
           <Text variant="bodyEmph">{t("hw.loadError")}</Text>
           <Text variant="caption" tone="inkSecondary">

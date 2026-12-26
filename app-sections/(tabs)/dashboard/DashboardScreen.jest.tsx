@@ -31,7 +31,7 @@ jest.mock("@/features/auth", () => ({
 
 jest.mock("@/features/meals", () => ({
   ...jest.requireActual<typeof import("@/features/meals")>("@/features/meals"),
-  useTodaysMeal: () => ({ entry: null, slot: "dinner", isLoading: true, error: null }),
+  useTodaysMeal: () => ({ entry: null, slot: "dinner", hasData: false }),
   useRecipeJudge: () => () => null,
   useReplaceMeal: () => ({ mutate: jest.fn(), isPending: false }),
   useMealAlternative: () => ({ data: null }),

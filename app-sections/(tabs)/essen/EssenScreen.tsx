@@ -50,7 +50,7 @@ export function EssenScreen() {
   // Der Screen besitzt die Query, obwohl das Raster sie rendert: Wochenlabel
   // und Pull-to-Refresh hängen an derselben Antwort, und `Screen` trägt den
   // `RefreshControl`. Ein Callback nach oben wäre der Umweg.
-  const { data: days, isLoading, isRefetching, error, refetch } = useMealPlans(weekStart);
+  const { data: days, hasData, isLoading, isRefetching, error, refetch } = useMealPlans(weekStart);
 
   return (
     <Screen
@@ -108,7 +108,7 @@ export function EssenScreen() {
         <View className="mt-10 items-center">
           <ActivityIndicator color={theme.primary} />
         </View>
-      ) : error ? (
+      ) : error && !hasData ? (
         <Card className="mt-4 items-start gap-2">
           <Text variant="bodyEmph">{t("meals.plan.loadError")}</Text>
           {/* Default-Größe (md, h-11) mit Absicht — `sm` ist h-9 und fiele

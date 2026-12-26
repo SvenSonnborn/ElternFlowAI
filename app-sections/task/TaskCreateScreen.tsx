@@ -154,7 +154,7 @@ export function TaskCreateScreen() {
         <View className="flex-1 items-center justify-center px-6">
           <View className="h-24 w-full rounded-2xl" style={{ backgroundColor: theme.cardSubtle }} />
         </View>
-      ) : types.error ? (
+      ) : types.isLoadingError ? (
         // Without this branch a failed type lookup leaves `typeItems` empty
         // and `typeId` null forever — `canSave` stays false with no
         // explanation and no way for the user to recover but a hard reload.

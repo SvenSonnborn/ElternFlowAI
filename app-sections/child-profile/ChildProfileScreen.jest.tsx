@@ -35,7 +35,7 @@ jest.mock("@/features/auth", () => ({
       dislikes: [],
     },
     isLoading: false,
-    isError: false,
+    isLoadingError: false,
   }),
   useCreateChild: () => mockCreate,
   useUpdateChild: () => mockUpdate,

@@ -39,7 +39,7 @@ export function RecipeScreen() {
   const { t } = useTranslation();
   const { theme, nativeVars } = useTheme();
 
-  const { data, isLoading, error } = useRecipeById(id ?? "");
+  const { data, isLoading, isLoadingError } = useRecipeById(id ?? "");
 
   return (
     <SafeAreaView
@@ -55,7 +55,7 @@ export function RecipeScreen() {
 
       {isLoading ? (
         <RecipeSkeleton />
-      ) : error ? (
+      ) : isLoadingError ? (
         <RecipeFallback message={t("recipe.loadError")} />
       ) : !data ? (
         // `useRecipeById` liefert `null`, wenn die Zeile fehlt oder RLS sie nicht

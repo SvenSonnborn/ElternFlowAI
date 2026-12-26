@@ -64,10 +64,10 @@ import { buildTomorrowPrep, TOMORROW_PREP_LIMIT } from "./tomorrowPrep";
  *   Aussage über den Tag, und die lässt sich ohne Daten nicht belegen
  *   (ADR-018, ADR-019). Für die Heute-Liste gilt das nur ohne Serverdaten
  *   (`hasData`): Scheitert ein Neuladen, zeigt sie den letzten Stand weiter —
- *   ein belegter Stand ist keine Behauptung ins Blaue. Dasselbe gilt für die
- *   Prep-Karte (`prepPending`), für Termine wie Aufgaben. Dieselbe
- *   Zurückhaltung trägt die Fortsetzen-Karte (ADR-023), nur über den Zustand
- *   des Accounts statt über den Tag.
+ *   ein belegter Stand ist keine Behauptung ins Blaue. Dasselbe gilt für den
+ *   Meal-Hero und die Prep-Karte (`prepPending`), für Termine wie Aufgaben.
+ *   Dieselbe Zurückhaltung trägt die Fortsetzen-Karte (ADR-023), nur über den
+ *   Zustand des Accounts statt über den Tag.
  */
 export function DashboardScreen() {
   const { t, i18n } = useTranslation();
@@ -84,7 +84,7 @@ export function DashboardScreen() {
 
   // Der Slot der aktuellen Uhrzeit — `useTodaysMeal` rechnet ihn selbst weiter,
   // wenn die Grenze zwischen Frühstück, Mittag und Abendessen fällt.
-  const { entry: mealEntry, slot, isLoading: mealLoading, error: mealError } = useTodaysMeal();
+  const { entry: mealEntry, slot, hasData: hasMealData } = useTodaysMeal();
   const judge = useRecipeJudge();
   const mealRecipe = mealEntry?.recipe ?? null;
   const mealVerdict = useMemo(() => (mealRecipe ? judge(mealRecipe) : null), [mealRecipe, judge]);
@@ -318,10 +318,10 @@ export function DashboardScreen() {
       />
       {/*
        * Dieselbe Zurückhaltung wie bei der Terminliste: die Leer-Karte
-       * behauptete „nichts geplant", bevor die Antwort da ist — und nach einem
-       * Fehler wüssten wir es erst recht nicht.
+       * behauptete „nichts geplant", bevor je eine Antwort da war. Ein
+       * gescheitertes Neuladen behält den Stand.
        */}
-      {mealLoading || mealError ? null : mealRecipe && mealVerdict ? (
+      {!hasMealData ? null : mealRecipe && mealVerdict ? (
         <MealHeroCard
           recipe={mealRecipe}
           slot={slot}
