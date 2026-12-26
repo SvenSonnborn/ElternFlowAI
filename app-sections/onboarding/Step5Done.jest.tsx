@@ -56,8 +56,18 @@ function gleicherBaum(queryClient: QueryClient) {
 describe("Step5Done", () => {
   beforeEach(() => {
     mockLoading = false;
+    CHILD.allergies = [];
     jest.mocked(router.push).mockReset();
     jest.mocked(router.replace).mockReset();
+  });
+
+  it.each([
+    ["de", "Mia · Erdnüsse, Milch"],
+    ["en", "Mia · Peanuts, Milk"],
+  ] as const)("Allergien stehen mit Namen da, nicht als Schlüssel (%s)", async (language, text) => {
+    CHILD.allergies = ["peanuts", "milk"];
+    await renderScreen(<Step5Done />, { language });
+    expect(screen.getByText(text)).toBeOnTheScreen();
   });
 
   it("Doppeltipp auf Zum Dashboard: ein replace", async () => {

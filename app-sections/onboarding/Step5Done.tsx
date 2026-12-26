@@ -147,7 +147,9 @@ export function Step5Done() {
               childList.map((c) => (
                 <Text key={c.id} variant="bodyEmph" tone="ink" style={{ marginTop: 4 }}>
                   {c.name}
-                  {c.allergies.length > 0 ? ` · ${c.allergies.join(", ")}` : ""}
+                  {c.allergies.length > 0
+                    ? ` · ${c.allergies.map((a) => t(`onb.s4.allergies.${a}`, { defaultValue: a })).join(", ")}`
+                    : ""}
                 </Text>
               ))
             ) : (
