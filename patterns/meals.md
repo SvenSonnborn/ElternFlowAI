@@ -32,7 +32,7 @@ Top to bottom:
 
 An empty row reads "Noch nichts geplant" with a "+" that opens the picker.
 
-**States:** spinner while the week loads. If loading or reloading fails, an error card with a retry replaces the rows (open item for the reload).
+**States:** spinner while the week loads. If loading fails, an error card with a retry stands in place of the rows. A failed reload keeps the last state.
 
 ### V2 · Today hero — idea, **not built yet**
 

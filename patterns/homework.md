@@ -47,7 +47,7 @@ Open tasks sort by due date, then time, then title. Done tasks show the newest f
 **States**
 
 - Loading: spinner. Pull to refresh.
-- Load or reload error: the card "Aufgaben konnten nicht geladen werden." with the reason and a retry replaces the list (open item for the reload).
+- Load error: the card "Aufgaben konnten nicht geladen werden." with the reason and a retry stands in place of the list. A failed reload keeps the last state.
 - No tasks: "Nichts zu tun". Filters match nothing: "Keine Treffer" with the reset button.
 - **Keine Verbindung:** warning card under the top bar while the live connection has been down for more than ten seconds.
 
