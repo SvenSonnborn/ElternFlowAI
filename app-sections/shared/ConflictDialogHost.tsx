@@ -1,3 +1,5 @@
+import { useIsSignedIn } from "@/features/auth/session";
+
 import { ConflictDialog } from "./ConflictDialog";
 import { useConflictStore } from "./conflictStore";
 
@@ -8,6 +10,9 @@ import { useConflictStore } from "./conflictStore";
  *
  * Der Wirt **verteilt nichts** — `useConflict()` kommt ohne Context aus. Ihn zu
  * vergessen heißt, dass Konflikte unbemerkt bleiben, nicht dass etwas wirft.
+ *
+ * Ohne Sitzung zeichnet er nichts: Ein Konflikt, der erst nach ihrem Ende
+ * eintrifft, stünde sonst mit den Terminen der Familie über dem Login.
  */
 export function ConflictDialogHost() {
   // Der Kopf der Warteschlange, nicht ein einzelner Eintrag: Ein zweiter
@@ -16,8 +21,9 @@ export function ConflictDialogHost() {
   // also ohne eigenen Equality-Fn.
   const current = useConflictStore((s) => s.queue[0] ?? null);
   const dismiss = useConflictStore((s) => s.dismiss);
+  const signedIn = useIsSignedIn();
 
-  if (!current) return null;
+  if (!signedIn || !current) return null;
 
   return (
     <ConflictDialog
