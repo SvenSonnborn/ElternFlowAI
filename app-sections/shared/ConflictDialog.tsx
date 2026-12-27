@@ -39,34 +39,32 @@ export function ConflictDialog({ entry, onKeepMine, onKeepTheirs }: ConflictDial
 
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onKeepTheirs}>
-      {/*
-        Beide `Pressable` tragen bewusst `accessible={false}` — bitte nicht
-        „zurückreparieren": React Native setzt sonst `accessible: true` (die
-        Vorgabe für `Pressable`) und macht aus jedem der beiden **ein**
-        A11y-Element. Am Scrim hieße das eine bildschirmfüllende, aktivierbare
-        Fläche; trüge sie zusätzlich ein Label, wäre ausgerechnet der
-        verwerfende Weg der einzige angesagte. An der Karte hieße es, dass
-        Titel, Text, Vergleichszeilen und **beide** Knöpfe zu einem Element
-        verschmelzen — „Deine Fassung speichern" wäre unter VoiceOver gar nicht
-        einzeln fokussierbar. Der Scrim-Tap bleibt für die Maus/den Finger
-        erhalten, er ist nur keine angesagte Aktion mehr: Wer den Screenreader
-        benutzt, nimmt den benannten Knopf darunter.
-      */}
-      <Pressable
-        style={{
-          flex: 1,
-          backgroundColor: DS.components.bottomSheet.scrimColor,
-          justifyContent: "center",
-          alignItems: "center",
-          padding: 24,
-        }}
-        accessible={false}
-        importantForAccessibility="no"
-        onPress={onKeepTheirs}
-      >
+      <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 24 }}>
+        {/*
+          Der Scrim liegt neben der Karte, nicht um sie herum: Unter einem
+          `Pressable`, das die Berührung annimmt, scrollt die Liste auf iOS nicht
+          (`_shouldDisableScrollInteraction` in React Native), und Zeilen blieben
+          unsichtbar.
+
+          `accessible={false}` ist Absicht: Sonst wäre er eine bildschirmfüllende
+          Fläche für den Screenreader und ausgerechnet der verwerfende Weg der
+          erste. Wer den Screenreader benutzt, nimmt den benannten Knopf.
+        */}
         <Pressable
+          testID="conflict-scrim"
+          style={{
+            position: "absolute",
+            top: 0,
+            right: 0,
+            bottom: 0,
+            left: 0,
+            backgroundColor: DS.components.bottomSheet.scrimColor,
+          }}
           accessible={false}
-          onPress={(event) => event.stopPropagation()}
+          importantForAccessibility="no"
+          onPress={onKeepTheirs}
+        />
+        <View
           style={{
             backgroundColor: theme.card,
             borderRadius: 20,
@@ -126,8 +124,8 @@ export function ConflictDialog({ entry, onKeepMine, onKeepTheirs }: ConflictDial
               onPress={onKeepTheirs}
             />
           </View>
-        </Pressable>
-      </Pressable>
+        </View>
+      </View>
     </Modal>
   );
 }
