@@ -354,8 +354,8 @@ describe("recurrenceRowsWithoutOccurrence", () => {
   });
 
   test("die andere Seite hat die Regel nicht geändert → keine Zeilen", () => {
-    // `theirs` fehlt dann in der Praxis, weil die andere Seite genau diese
-    // Occurrence abgesagt hat.
+    // Etwa wenn sie eine tägliche Serie am ersten Termin per „dieser und folgende“
+    // um einen Tag verschoben hat: Der Anker wandert, die Regel bleibt.
     expect(
       recurrenceRowsWithoutOccurrence(foreignRow(), [MONDAY], WEEKLY, mine(daily), t, "de"),
     ).toEqual([]);

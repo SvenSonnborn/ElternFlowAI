@@ -49,18 +49,11 @@ export interface ShowConflictOptions {
   body: string;
   /**
    * Leer heißt nicht „kein Dialog" — das entscheidet der Aufrufer, bevor er
-   * hierher kommt. Ein geteilter Typ für zwei Aufrufer (Kalender und
-   * Aufgaben — Letzterer kennt keine Occurrences), darum bleiben mehrere
-   * Gründe offen: die Occurrence fehlt in der fremden Fassung (nur Kalender,
-   * `theirs === null`) — die andere Seite hat sie abgesagt, oder ihre Regel
-   * erzeugt sie nicht mehr; Regel-Zeilen gibt es dann nur, wenn die eigene
-   * Seite die Regel ebenfalls ändert, die Basis hydriert ist und die fremde
-   * Regel von Basis und eigener abweicht (ADR-038) —, die eigene Basis war
-   * beim Eintreffen des Konflikts noch nicht hydriert
+   * hierher kommt. Zwei Gründe für beide Aufrufer (Kalender und Aufgaben): Die
+   * eigene Basis war beim Eintreffen des Konflikts noch nicht hydriert
    * (`baseOccurrence`/`baseTask === null`), oder das Auto-Retry-Limit ist
-   * erschöpft, ohne dass ein Feld abweicht. Bis
-   * ADR-037 gehörte hierher auch noch „der Compare-and-Swap kennt die fremde
-   * Fassung gar nicht" — dieser Fall existiert nicht mehr.
+   * erschöpft, ohne dass ein Feld abweicht. Fehlt im Kalender die Occurrence in
+   * der fremden Fassung, ist die Liste nicht leer: Die erste Zeile nennt sie.
    */
   rows: ConflictRow[];
   /**

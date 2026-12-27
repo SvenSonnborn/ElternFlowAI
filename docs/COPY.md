@@ -62,25 +62,25 @@ calendar and tasks share one dialog. Two ways out, not three: the edit sheet has
 already closed by the time the server answers, so "cancel" and "keep theirs"
 would be the same thing. Dismissing the dialog keeps the other version.
 
-| Key                     | DE                                                                         | EN                                                         |
-| ----------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `conflict.title`        | Gleichzeitig bearbeitet                                                    | Edited at the same time                                    |
-| `conflict.body.event`   | Jemand anderes hat diesen Termin geändert, während du ihn bearbeitet hast. | Someone else changed this event while you were editing it. |
-| `conflict.body.task`    | Jemand anderes hat diese Aufgabe geändert, während du sie bearbeitet hast. | Someone else changed this task while you were editing it.  |
-| `conflict.theirs`       | Jetzt gespeichert                                                          | Saved now                                                  |
-| `conflict.mine`         | Deine Fassung                                                              | Your version                                               |
-| `conflict.keepMine`     | Deine Fassung speichern                                                    | Save your version                                          |
-| `conflict.keepTheirs`   | Andere Fassung behalten                                                    | Keep the other version                                     |
-| `conflict.deleteAnyway` | Trotzdem löschen                                                           | Delete anyway                                               |
-| `conflict.seriesEnd` | Ende der Serie | End of the series |
-| `conflict.seriesEndCount_one` | nach {{count}} Termin | after {{count}} event |
-| `conflict.seriesEndCount_other` | nach {{count}} Terminen | after {{count}} events |
-| `conflict.thisEvent` | Dieser Termin | This event |
-| `conflict.cancelled` | Abgesagt | Cancelled |
-| `conflict.notInSeries` | Nicht mehr in der Serie | No longer in the series |
-| `conflict.followingField` | {{field}}, folgende Termine | {{field}}, following events |
-| `conflict.losesChanges_one` | Speicherst du deine Fassung, geht {{count}} einzeln geänderter oder abgesagter Termin verloren. | If you save your version, {{count}} individually changed or cancelled event will be lost. |
-| `conflict.losesChanges_other` | Speicherst du deine Fassung, gehen {{count}} einzeln geänderte oder abgesagte Termine verloren. | If you save your version, {{count}} individually changed or cancelled events will be lost. |
+| Key                             | DE                                                                                              | EN                                                                                         |
+| ------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `conflict.title`                | Gleichzeitig bearbeitet                                                                         | Edited at the same time                                                                    |
+| `conflict.body.event`           | Jemand anderes hat diesen Termin geändert, während du ihn bearbeitet hast.                      | Someone else changed this event while you were editing it.                                 |
+| `conflict.body.task`            | Jemand anderes hat diese Aufgabe geändert, während du sie bearbeitet hast.                      | Someone else changed this task while you were editing it.                                  |
+| `conflict.theirs`               | Jetzt gespeichert                                                                               | Saved now                                                                                  |
+| `conflict.mine`                 | Deine Fassung                                                                                   | Your version                                                                               |
+| `conflict.keepMine`             | Deine Fassung speichern                                                                         | Save your version                                                                          |
+| `conflict.keepTheirs`           | Andere Fassung behalten                                                                         | Keep the other version                                                                     |
+| `conflict.deleteAnyway`         | Trotzdem löschen                                                                                | Delete anyway                                                                              |
+| `conflict.seriesEnd`            | Ende der Serie                                                                                  | End of the series                                                                          |
+| `conflict.seriesEndCount_one`   | nach {{count}} Termin                                                                           | after {{count}} event                                                                      |
+| `conflict.seriesEndCount_other` | nach {{count}} Terminen                                                                         | after {{count}} events                                                                     |
+| `conflict.thisEvent`            | Dieser Termin                                                                                   | This event                                                                                 |
+| `conflict.cancelled`            | Abgesagt                                                                                        | Cancelled                                                                                  |
+| `conflict.notInSeries`          | Nicht mehr in der Serie                                                                         | No longer in the series                                                                    |
+| `conflict.followingField`       | {{field}}, folgende Termine                                                                     | {{field}}, following events                                                                |
+| `conflict.losesChanges_one`     | Speicherst du deine Fassung, geht {{count}} einzeln geänderter oder abgesagter Termin verloren. | If you save your version, {{count}} individually changed or cancelled event will be lost.  |
+| `conflict.losesChanges_other`   | Speicherst du deine Fassung, gehen {{count}} einzeln geänderte oder abgesagte Termine verloren. | If you save your version, {{count}} individually changed or cancelled events will be lost. |
 
 Not "Ihre Fassung": in German that reads as the polite second person and breaks
 the Du rule. Field labels are not new copy — the dialog reuses `cal.edit.field*`

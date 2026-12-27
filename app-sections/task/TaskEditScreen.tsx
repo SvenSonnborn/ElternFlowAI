@@ -279,10 +279,7 @@ export function TaskEditScreen() {
       // zusätzlich zu `fields.length === 0`, damit eine fehlende Basis nicht
       // denselben Weg nimmt wie ein echtes „niemand hat etwas geändert". Ohne
       // Basis lässt sich das gar nicht feststellen, also muss der Dialog
-      // erscheinen — ohne Zeilen, aber sichtbar. Genau die Überlegung, die im
-      // Kalender-Sheet den `theirs === null`-Fall (die Occurrence fehlt in der
-      // fremden Fassung) weiterhin in den Dialog statt ins Durchspeichern
-      // schickt.
+      // erscheinen — ohne Zeilen, aber sichtbar.
       fields = baseTask ? differingTaskFields(theirs, vars.changes, baseTask) : [];
       // Der Zähler begrenzt **nur** diese stille Wiederholung, nicht den Tap
       // auf „Deine Fassung speichern": Ohne ihn liefe `speichern → Konflikt →

@@ -17,6 +17,7 @@ import {
   useConflict,
   useDiscardGuard,
   useToast,
+  type ConflictRow,
 } from "@/app-sections/shared";
 import { touchTarget } from "@/design-system";
 import { useTheme } from "@/design-system/ThemeProvider";
@@ -29,6 +30,7 @@ import {
   expandEvents,
   isDateRangeInvalid,
   isTimeRangeInvalid,
+  lostExceptions,
   mapEventError,
   occurrenceVersion,
   parseRecurrenceCount,
@@ -580,7 +582,7 @@ export function EventEditScreen() {
   function save(vars: Parameters<typeof updateMutation.mutateAsync>[0], autoRetries = 0) {
     updateMutation.mutateAsync(vars).catch((err: unknown) => {
       if (err instanceof EventConflictError) {
-        showConflict(err, vars, autoRetries);
+        void showConflict(err, vars, autoRetries);
         return;
       }
       show({
@@ -607,23 +609,23 @@ export function EventEditScreen() {
    * die **frische** Version als Basis — kein `force`-Flag, kein Bypass: Er kann
    * erneut kollidieren, wenn ein Dritter dazwischenschreibt.
    *
-   * Fehlt die bearbeitete Occurrence in der fremden Fassung und gibt es keine
-   * Regel-Zeilen, endet das unter „Nur diesen“ und „Dieser und folgende“ im
-   * Fehler-Toast „Der Termin existiert nicht mehr.“ statt in einem Dialog ohne
-   * Zeilen (Spec Nr. 1, Entscheidung A). Der Toast hat bewusst kein „Erneut
+   * Fehlt die bearbeitete Occurrence in der fremden Fassung, endet das unter
+   * „Nur diesen“ und „Dieser und folgende“ im Fehler-Toast „Der Termin existiert
+   * nicht mehr.“ (Spec Nr. 1, Entscheidung A). Der Toast hat bewusst kein „Erneut
    * versuchen“: Ein zweiter Versuch scheitert genauso, die Occurrence gibt es
-   * nicht mehr. Unter „Alle“ bleibt der Dialog, dort gilt die Änderung der Serie.
+   * nicht mehr. Unter „Alle“ gilt die Änderung der Serie: Der Dialog bleibt und
+   * nennt den fehlenden Termin in der ersten Zeile.
    *
-   * Läuft synchron im `.catch()` von `save()` — ein Wurf hier (z. B.
-   * `expandEvents` an einer kaputten RRULE-Zeile, oder `format` an einem
+   * Läuft im `.catch()` von `save()`, und niemand wartet darauf — ein Wurf hier
+   * (z. B. `expandEvents` an einer kaputten RRULE-Zeile, oder `format` an einem
    * ungültigen `Date`) ließe die daraus entstehende Promise unbehandelt: Es
    * gibt weder einen `unhandledrejection`-Handler noch eine ErrorBoundary,
    * und das Sheet ist längst zu. Der Nutzer sähe dann **weder Dialog noch
    * Toast** — schlimmer als jeder andere Fehlerfall in diesem Screen, weil
-   * selbst der Retry-Toast ausbliebe. Der `try`/`catch` fängt das mit
-   * demselben Fehler-Toast auf, den `save()` sonst zeigt.
+   * selbst der Retry-Toast ausbliebe. Der `try`/`catch` umschließt darum auch
+   * das `await` und zeigt denselben Fehler-Toast wie `save()` sonst.
    */
-  function showConflict(
+  async function showConflict(
     err: EventConflictError,
     vars: Parameters<typeof updateMutation.mutateAsync>[0],
     autoRetries: number,
@@ -663,8 +665,9 @@ export function EventEditScreen() {
       // dann auf derselben Seite: die eingefrorene Regel-Occurrence gegen die
       // frische. Gegen den Override einer per „Nur diesen" geänderten
       // Occurrence sähe der Vergleich eine fremde Änderung am Master nicht, und
-      // das stille Nachspeichern überschriebe sie. Die Version bleibt die von
-      // `theirs`, die Regel-Occurrence trägt keine (`pickRuleOccurrence`).
+      // das stille Nachspeichern überschriebe sie. Eine fremde Absage lässt die
+      // Serie stehen, verglichen wird darum auch ohne `theirs`. Die Version bleibt
+      // die von `theirs`, die Regel-Occurrence trägt keine (`pickRuleOccurrence`).
       // „Dieser und folgende" auf einem Override (Spec 2026-12-08, Nr. 7)
       // schreibt beide Seiten: die Occurrence wörtlich (`vars.changes`, darum
       // bleibt `seriesWrite` hier falsch) und die neue Serie aus
@@ -673,8 +676,9 @@ export function EventEditScreen() {
       // eine fremde Änderung am Master, und das stille Nachspeichern trüge die
       // veralteten `tailChanges` in die neue Serie.
       const seriesWrite = vars.scope === "all" && vars.isRecurring && baseRuleOccurrence !== null;
-      const theirsSide =
-        theirs && seriesWrite ? pickRuleOccurrence(row, theirs.occurrenceKey, theme) : theirs;
+      const theirsSide = seriesWrite
+        ? pickRuleOccurrence(row, theirs?.occurrenceKey ?? vars.occurrenceKey, theme)
+        : theirs;
       const baseSide = seriesWrite ? baseRuleOccurrence : baseOccurrence;
       const theirsRule =
         vars.tailChanges && theirs ? pickRuleOccurrence(row, theirs.occurrenceKey, theme) : null;
@@ -684,11 +688,9 @@ export function EventEditScreen() {
       // `baseSide` zusätzlich zu `fields.length === 0`, damit eine
       // fehlende Basis nicht denselben Weg nimmt wie ein echtes „niemand hat
       // etwas geändert". Ohne Basis lässt sich das gar nicht feststellen, also
-      // muss der Dialog erscheinen — ohne Zeilen, aber sichtbar. Genau die
-      // Überlegung, die auch `theirs === null` (die andere Seite hat die
-      // Occurrence abgesagt, oder ihre Regel erzeugt sie nicht mehr) nicht ins
-      // Durchspeichern schickt: Es gibt keine Occurrence, gegen die sich
-      // vergleichen ließe.
+      // muss der Dialog erscheinen — ohne Zeilen, aber sichtbar. Auch ohne
+      // `theirs` wird nie still gespeichert: Weicht unter „Alle“ kein Feld der
+      // Serie ab, bleibt immer noch der fehlende Termin zu melden.
       // Für die Regel-Seite unter Nr. 7 gilt dasselbe: `ruleFields` ist `null`,
       // wenn sie sich nicht feststellen lässt (keine fremde Regel-Occurrence
       // oder keine eingefrorene Basis), und `null` speichert nicht still
@@ -731,18 +733,20 @@ export function EventEditScreen() {
       });
       const mineSource = sourceOf(vars.changes);
 
-      // Die Regel-Zeilen unter Nr. 7: fremde Serie gegen `tailChanges`, nur für
-      // Felder, die die Occurrence-Seite nicht schon zeigt.
+      // Die Regel-Zeilen unter Nr. 7: fremde Serie gegen `tailChanges`. Steht das
+      // Feld schon auf der Occurrence-Seite, trennt der Zusatz im Label die beiden.
       // `tailChanges` führt keine Regel mit, `recurrence` kommt hier also nicht vor.
       const tailSource = vars.tailChanges ? sourceOf(vars.tailChanges) : null;
       const ruleRows =
         theirsRule && tailSource && ruleFields
           ? ruleFields.flatMap((field) =>
-              field === "recurrence" || fields.includes(field)
+              field === "recurrence"
                 ? []
                 : [
                     {
-                      label: t(FIELD_LABEL_KEY[field]),
+                      label: fields.includes(field)
+                        ? t("conflict.followingField", { field: t(FIELD_LABEL_KEY[field]) })
+                        : t(FIELD_LABEL_KEY[field]),
                       theirs: `${t("conflict.theirs")}: ${formatField(field, theirsRule)}`,
                       mine: `${t("conflict.mine")}: ${formatField(field, tailSource)}`,
                     },
@@ -761,10 +765,9 @@ export function EventEditScreen() {
         ? { recurrence: vars.recurrence, startAt: recurrenceAnchor, timezone: vars.timezone }
         : null;
 
-      // Die Occurrence fehlt in der fremden Fassung: abgesagt, oder die
-      // fremde Regel erzeugt sie nicht mehr. `err.row` kennt die fremde
-      // Regel trotzdem; Zeilen entstehen nur bei einer Regel-Kollision
-      // (ADR-038).
+      // Auf der fremden Seite gibt es nichts, womit sich Felder vergleichen
+      // ließen. `err.row` kennt die fremde Regel trotzdem; Zeilen entstehen nur
+      // bei einer Regel-Kollision (ADR-038).
       const rowsWithoutOccurrence =
         theirsSide === null
           ? recurrenceRowsWithoutOccurrence(
@@ -786,10 +789,28 @@ export function EventEditScreen() {
         return;
       }
 
+      // Nur unter „Alle“, sonst kam oben der Toast. Ohne eigene Seite, weil dort
+      // die Serie geschrieben wird und nicht dieser Termin.
+      const cancelled = row.event_exceptions?.some(
+        (ex) => ex.occurrence_date === vars.occurrenceKey && ex.action === "cancelled",
+      );
+      const goneRows: ConflictRow[] = theirs
+        ? []
+        : [
+            {
+              label: t("conflict.thisEvent"),
+              theirs: `${t("conflict.theirs")}: ${t(cancelled ? "conflict.cancelled" : "conflict.notInSeries")}`,
+            },
+          ];
+
+      // Gegen die fremde Fassung gezählt, auf die „Deine Fassung speichern“ trifft.
+      const lost = await lostExceptions(row, vars);
+
       conflict.show({
         title: t("conflict.title"),
         body: t("conflict.body.event"),
-        rows:
+        warning: lost > 0 ? t("conflict.losesChanges", { count: lost }) : undefined,
+        rows: goneRows.concat(
           theirsSide === null
             ? rowsWithoutOccurrence
             : fields
@@ -807,7 +828,7 @@ export function EventEditScreen() {
                   // Schreibvorgang eine mitführt — der leere Zweig ist für den
                   // Compiler da, nicht für einen Laufzeitfall.
                   if (!mineRuleSide) return [];
-                  // Anker wie im Zweig ohne `theirs`, nicht `theirs.startAt`:
+                  // Anker wie bei `rowsWithoutOccurrence`, nicht `theirs.startAt`:
                   // Das ist der per Override aufgelöste Start und läge bei einer
                   // verschobenen Occurrence neben dem Wochentag der Regel.
                   return recurrenceConflictRows(
@@ -822,6 +843,7 @@ export function EventEditScreen() {
                   );
                 })
                 .concat(ruleRows),
+        ),
         keepMineLabel: t("conflict.keepMine"),
         keepTheirsLabel: t("conflict.keepTheirs"),
         onKeepMine: () => {
@@ -993,6 +1015,10 @@ export function EventEditScreen() {
   const pickerMode = picker === null ? null : picker.endsWith("Date") ? "date" : "time";
   const pickerValue = picker === "endDate" || picker === "endTime" ? endAt : startAt;
 
+  // Eine neue Regel löscht sie alle (`applyEditScope`). Aus der lebenden Zeile:
+  // Gelöscht wird, was beim Speichern auf dem Server steht.
+  const exceptionCount = row?.event_exceptions?.length ?? 0;
+
   return (
     <SafeAreaView
       edges={["bottom"]}
@@ -1150,6 +1176,9 @@ export function EventEditScreen() {
                   <View className="rounded-xl bg-warning-soft px-3 py-2">
                     <Text variant="caption" tone="accentStrong">
                       {t("cal.edit.recurrenceAppliesToAll")}
+                      {exceptionCount > 0
+                        ? ` ${t("cal.edit.recurrenceLosesChanges", { count: exceptionCount })}`
+                        : null}
                     </Text>
                   </View>
                 ) : null}

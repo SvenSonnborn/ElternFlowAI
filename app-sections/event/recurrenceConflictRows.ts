@@ -78,7 +78,7 @@ function endText(rule: OccurrenceRrule, timezone: string, t: Translate, lang: "d
  * der Regel, den das Formular nicht darstellt: Intervall, Wochentage —,
  * erscheint die Options-Zeile trotzdem.
  * `ruleConflicts` hat einen echten Konflikt gemeldet (über
- * `differingEventFields` oder, ohne `theirs`, über
+ * `differingEventFields` oder, ohne fremde Occurrence zum Vergleich, über
  * `recurrenceRowsWithoutOccurrence`); ein Dialog, der ihn meldet und nichts
  * zeigt, wäre schlechter als zwei gleiche Werte.
  *
@@ -167,23 +167,18 @@ export function ruleAnchor(
 }
 
 /**
- * Die Regel-Zeilen für den Fall, dass die fremde Fassung die bearbeitete
- * Occurrence nicht mehr enthält (`theirs === null`).
+ * Die Regel-Zeilen für den Fall, dass die fremde Regel die bearbeitete
+ * Occurrence nicht mehr erzeugt. `differingEventFields` hat dann keine fremde
+ * Seite zum Vergleich, die fremde Regel ist über `err.row` aber bekannt
+ * (ADR-038). Hat die andere Seite die Occurrence nur abgesagt, ist das unter
+ * „Alle“ kein Fall für hier: Die Regel erzeugt sie weiter, und der Screen
+ * vergleicht die Felder der Serie.
  *
- * `theirs` fehlt in der Praxis aus zwei Gründen: Die andere Seite hat genau
- * diese Occurrence abgesagt („Nur diesen" löschen — `expandEvents`
- * überspringt `cancelled`), oder ihre Regel erzeugt sie nicht mehr. Der
- * zweite ist häufig, nicht exotisch: Stellt die andere Seite von wöchentlich
+ * Der Fall ist häufig, nicht exotisch: Stellt die andere Seite von wöchentlich
  * auf monatlich oder auf alle zwei Wochen, begrenzt sie die Serie auf weniger
  * Termine oder schneidet sie per „ab hier löschen" ab, fällt die Occurrence,
- * an der dieses Formular hängt, oft heraus. Der Dialog erschien dann seit
- * ADR-031 — aber ohne jede Zeile, und änderte die eigene Seite die Regel mit,
- * überschrieb „Deine Fassung speichern" eine Regel, die der Nutzer nie
- * gesehen hatte. Die fremde Regel ist über `err.row` bekannt; nur die
- * Occurrence fehlt (ADR-038). Ein Suchfenster, das die Occurrence verfehlt,
- * ist dagegen praktisch kein Grund: `eventLookupWindow` deckt den Tag des
- * Schlüssels in `row.timezone` immer ab, nur ein kaputter Schlüssel fiele auf
- * das Standardfenster zurück.
+ * an der dieses Formular hängt, oft heraus. Ohne diese Zeilen überschriebe
+ * „Deine Fassung speichern" eine Regel, die der Nutzer nie gesehen hat.
  *
  * Der Wochentag der fremden Regel kommt aus `ruleAnchor`, demselben Anker wie
  * im Zweig mit `theirs`.
@@ -191,26 +186,17 @@ export function ruleAnchor(
  * Zeilen entstehen nur, wenn alle drei Bedingungen gelten: Die eigene Seite
  * ändert die Regel ebenfalls (`mine` gesetzt), die Basis ist hydriert
  * (`baseRule` gesetzt), und die fremde Regel weicht von Basis und eigener ab
- * (`ruleConflicts`). Sonst ist die Liste leer, und der Dialog bleibt ohne
- * Zeilen. Ändert die eigene Seite an einer weggefallenen Occurrence nur den
- * Titel, ist das mit „Nur diesen" und „alle Termine" richtig: Ihr
- * Schreibvorgang fasst die Regel dann nicht an. Unter „dieser und folgende" ist die
- * Liste immer leer (eine Regeländerung erzwingt „Alle", siehe `onSave`), und der
- * Screen zeigt statt des Dialogs einen Fehler-Toast (Spec Nr. 1).
- *
- * Hat die andere Seite die Regel-Spalten nicht geändert, bleibt in der Praxis
- * nur der erste Grund für das fehlende `theirs`: Sie hat genau diese
- * Occurrence abgesagt. Ein Randfall bleibt: „dieser und folgende" ohne Override am
- * ersten Termin schreibt die Änderungen wörtlich (`updateMaster` ohne
- * `anchoredChanges`), eine Datumsänderung verschiebt dann den Serienanker
- * und kann die Schlüssel verschieben, ohne dass sich eine Regel-Spalte
- * ändert.
+ * (`ruleConflicts`). Sonst ist die Liste leer, und der Dialog zeigt nur die
+ * Zeile „Dieser Termin“. Ändert die eigene Seite nur den Titel, ist das richtig:
+ * Ihr Schreibvorgang fasst die Regel dann nicht an. Unter „Nur diesen“ und
+ * „dieser und folgende" ist die Liste immer leer (eine Regeländerung erzwingt
+ * „Alle", siehe `onSave`), und der Screen zeigt statt des Dialogs einen
+ * Fehler-Toast (Spec Nr. 1).
  *
  * Entstehen Zeilen, zeigen sie nur die Regel. Hat die andere Seite zugleich
  * ein Feld wie Titel oder Ort geändert (Scope „alle"), fehlt dafür eine Zeile
  * — `differingEventFields` braucht eine fremde Occurrence, und die gibt es
- * hier nicht —, und „Deine Fassung speichern" überschreibt es still. Nicht
- * schlechter als vorher, da gab es gar keine Zeile.
+ * hier nicht —, und „Deine Fassung speichern" überschreibt es still.
  */
 export function recurrenceRowsWithoutOccurrence(
   row: ForeignRow,

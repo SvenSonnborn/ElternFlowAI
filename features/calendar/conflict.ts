@@ -41,10 +41,9 @@ function sameInstant(a: Date, b: string): boolean {
  * (`mineRecurrence == null`) nie: Die `rrule_*`-Spalten stehen dann nicht im
  * UPDATE (ADR-038 Decision 2). Ausnahme: Rückt der erste Termin unter „dieser
  * und folgende" auf einen anderen Tag, kann `applyEditScope` sie mitschreiben.
- * Im Fall ohne `theirs` berührt ein Schnitt mit „dieser und folgende" die
- * fremde Regel ebenfalls (`setRruleUntil` bzw. `setRruleCount`); die
- * Entscheidung „kein Konflikt" bleibt trotzdem — was „Deine Fassung speichern"
- * für eine weggefallene Occurrence heißen soll, ist offen (`docs/TODO.md`).
+ * Im Fall ohne `theirs` berührte ein Schnitt mit „dieser und folgende" die
+ * fremde Regel ebenfalls (`setRruleUntil` bzw. `setRruleCount`); dazu kommt es
+ * nicht, der Screen meldet die weggefallene Occurrence dann als Toast.
  *
  * Eine eigene Funktion statt eines Zweigs in `differingEventFields`, weil der
  * Konflikt-Dialog sie auch **ohne** fremde Occurrence braucht: Erzeugt die

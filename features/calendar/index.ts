@@ -24,6 +24,7 @@ export { useFamilyEvents, useEvent, useEventTypes, useMarkedDates } from "./hook
 export { eventLookupWindow, pickOccurrence, pickRuleOccurrence } from "./eventWindow";
 export { eventRowOf } from "./createMutation";
 export { previewSeries, seriesCheckEnd } from "./seriesPreview";
+export { lostExceptions } from "./lostExceptions";
 export { buildCalendarTheme } from "./calendarTheme";
 export { eventColorFor, eventIconFor, typeLabelsForSlug } from "./palette";
 export {
