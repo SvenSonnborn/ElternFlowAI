@@ -1,3 +1,6 @@
+import { format, parseISO } from "date-fns";
+import { de, enUS } from "date-fns/locale";
+
 import type { ConflictRow } from "@/app-sections/shared/conflictStore";
 import type { EventWithRelations } from "@/features/calendar/expand";
 import type { RecurrenceChanges } from "@/features/calendar/recurrence";
@@ -10,6 +13,7 @@ import type { Translate } from "@/features/shared";
 import { ruleConflicts } from "@/features/calendar/conflict";
 import { rruleToRecurrence } from "@/features/calendar/createMutation";
 import { ruleOf } from "@/features/calendar/rule";
+import { zonedDateKey } from "@/features/calendar/timezone";
 
 /** Die eigene Seite: die Regel, die geschrieben würde, und wo ihr Wochentag gilt. */
 interface MineSide {
@@ -22,7 +26,10 @@ interface MineSide {
    * `buildRecurrenceChanges` die Regel mit genau diesem Wert gebaut hat.
    */
   startAt: Date;
-  /** Die Zone des Termins (`vars.timezone`) — dort prüft `rruleToRecurrence` den Wochentag. */
+  /**
+   * Die Zone des Termins (`vars.timezone`) — dort prüft `rruleToRecurrence` den
+   * Wochentag, und dort liegt der letzte Tag der Serie.
+   */
   timezone: string;
 }
 
@@ -38,8 +45,9 @@ function optionText(rule: OccurrenceRrule, startAt: Date, timezone: string, t: T
 /**
  * „Unbegrenzt" nur ohne Anzahl **und** ohne Enddatum: Eine per „ab hier
  * löschen" an einem Datum beendete Serie hat keine Anzahl, ist aber nicht
- * unbegrenzt. Für ein Enddatum gibt es keinen Key — „—" ist dort karg, aber
- * nicht falsch (🎨-Eintrag in `docs/TODO.md`).
+ * unbegrenzt. `until` ist der letzte Moment des letzten möglichen Tages in der
+ * Zone des Termins, darum zählt der Tag dort: Ein Leser weiter östlich sähe in
+ * seiner Zone schon den nächsten.
  *
  * Ohne Regel (`freq === null`, „Keine") gibt es gar kein Serienende zu
  * benennen — die Regel beschreibt dann einen Einzeltermin, für den das
@@ -47,23 +55,28 @@ function optionText(rule: OccurrenceRrule, startAt: Date, timezone: string, t: T
  * inhaltlich falsch, nicht nur karg (Befund 2, Review-Runde 1), deshalb
  * kommt diese Prüfung vor den anderen beiden.
  */
-function endText(rule: OccurrenceRrule, t: Translate): string {
+function endText(rule: OccurrenceRrule, timezone: string, t: Translate, lang: "de" | "en"): string {
   if (rule.freq == null) return "—";
-  if (rule.count != null) return String(rule.count);
-  if (rule.until != null) return "—";
+  if (rule.count != null) return t("conflict.seriesEndCount", { count: rule.count });
+  if (rule.until != null) {
+    const lastDay = parseISO(zonedDateKey(new Date(rule.until), timezone));
+    return lang === "de"
+      ? format(lastDay, "d. MMMM yyyy", { locale: de })
+      : format(lastDay, "MMMM d, yyyy", { locale: enUS });
+  }
   return t("cal.create.recurrenceCountUnlimited");
 }
 
 /**
- * Die Dialogzeilen für eine abweichende Wiederholungsregel — bis zu zwei, eine
- * je Bedienelement des Formulars: die Option („Wiederholung") und das
- * Serienende („Endet nach … Terminen"). Beide Beschriftungen existieren; eine
- * Zeile, die die ganze Regel beschreibt, bräuchte neue Copy-Keys (ADR-038).
+ * Die Dialogzeilen für eine abweichende Wiederholungsregel — bis zu zwei: die
+ * Option („Wiederholung") und das Ende der Serie. Das Ende trägt nicht die
+ * Beschriftung des Formularfelds („Endet nach … Terminen"), weil es auch ein
+ * Datum sein kann.
  *
  * Eine Zeile erscheint nur, wenn sich ihre beiden **angezeigten** Texte
  * unterscheiden. Zeigt keine einen Unterschied — er liegt dann in einem Teil
- * der Regel, den das Formular nicht darstellt: Intervall, Wochentage, zwei
- * verschiedene Enddaten —, erscheint die Options-Zeile trotzdem.
+ * der Regel, den das Formular nicht darstellt: Intervall, Wochentage —,
+ * erscheint die Options-Zeile trotzdem.
  * `ruleConflicts` hat einen echten Konflikt gemeldet (über
  * `differingEventFields` oder, ohne `theirs`, über
  * `recurrenceRowsWithoutOccurrence`); ein Dialog, der ihn meldet und nichts
@@ -80,12 +93,13 @@ export function recurrenceConflictRows(
   theirs: Pick<CalendarOccurrence, "rrule" | "startAt" | "timezone">,
   mine: MineSide,
   t: Translate,
+  lang: "de" | "en",
 ): ConflictRow[] {
   const mineRule = ruleOf(mine.recurrence);
   const theirsOption = optionText(theirs.rrule, theirs.startAt, theirs.timezone, t);
   const mineOption = optionText(mineRule, mine.startAt, mine.timezone, t);
-  const theirsEnd = endText(theirs.rrule, t);
-  const mineEnd = endText(mineRule, t);
+  const theirsEnd = endText(theirs.rrule, theirs.timezone, t, lang);
+  const mineEnd = endText(mineRule, mine.timezone, t, lang);
 
   const optionRow: ConflictRow = {
     label: t("cal.create.fieldRecurrence"),
@@ -97,7 +111,7 @@ export function recurrenceConflictRows(
   if (theirsOption !== mineOption) rows.push(optionRow);
   if (theirsEnd !== mineEnd) {
     rows.push({
-      label: t("cal.create.fieldRecurrenceCount"),
+      label: t("conflict.seriesEnd"),
       theirs: `${t("conflict.theirs")}: ${theirsEnd}`,
       mine: `${t("conflict.mine")}: ${mineEnd}`,
     });
@@ -204,6 +218,7 @@ export function recurrenceRowsWithoutOccurrence(
   baseRule: OccurrenceRrule | null,
   mine: MineSide | null,
   t: Translate,
+  lang: "de" | "en",
 ): ConflictRow[] {
   if (baseRule == null || mine == null) return [];
   const theirsRule = ruleOf(row);
@@ -212,5 +227,6 @@ export function recurrenceRowsWithoutOccurrence(
     { rrule: theirsRule, startAt: ruleAnchor(row, expanded), timezone: row.timezone },
     mine,
     t,
+    lang,
   );
 }

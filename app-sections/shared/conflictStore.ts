@@ -35,12 +35,13 @@ import { create } from "zustand";
  */
 export const MAX_CONFLICT_AUTO_RETRIES = 3;
 
-/** Eine Zeile des Vergleichs. Beide Seiten kommen fertig formatiert an. */
+/** Eine Zeile des Vergleichs. Was da ist, kommt fertig formatiert an. */
 export interface ConflictRow {
   /** Feldname, schon übersetzt — der Screen kennt die passenden `field*`-Keys. */
   label: string;
   theirs: string;
-  mine: string;
+  /** Fehlt, wenn es nur fremd etwas zu sagen gibt, etwa „Abgesagt“. */
+  mine?: string;
 }
 
 export interface ShowConflictOptions {
@@ -62,6 +63,12 @@ export interface ShowConflictOptions {
    * Fassung gar nicht" — dieser Fall existiert nicht mehr.
    */
   rows: ConflictRow[];
+  /**
+   * Was „Deine Fassung speichern“ kostet, als fertiger Satz; fehlt, wenn nichts
+   * verloren geht. Unabhängig von `rows`: Auch ohne Vergleichszeile kann etwas
+   * verloren gehen.
+   */
+  warning?: string;
   keepMineLabel: string;
   keepTheirsLabel: string;
   /** Schickt dieselbe Mutation erneut, mit frischer Basis-Version. */

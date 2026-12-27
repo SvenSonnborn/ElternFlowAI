@@ -72,10 +72,20 @@ would be the same thing. Dismissing the dialog keeps the other version.
 | `conflict.keepMine`     | Deine Fassung speichern                                                    | Save your version                                          |
 | `conflict.keepTheirs`   | Andere Fassung behalten                                                    | Keep the other version                                     |
 | `conflict.deleteAnyway` | Trotzdem löschen                                                           | Delete anyway                                               |
+| `conflict.seriesEnd` | Ende der Serie | End of the series |
+| `conflict.seriesEndCount_one` | nach {{count}} Termin | after {{count}} event |
+| `conflict.seriesEndCount_other` | nach {{count}} Terminen | after {{count}} events |
+| `conflict.thisEvent` | Dieser Termin | This event |
+| `conflict.cancelled` | Abgesagt | Cancelled |
+| `conflict.notInSeries` | Nicht mehr in der Serie | No longer in the series |
+| `conflict.followingField` | {{field}}, folgende Termine | {{field}}, following events |
+| `conflict.losesChanges_one` | Speicherst du deine Fassung, geht {{count}} einzeln geänderter oder abgesagter Termin verloren. | If you save your version, {{count}} individually changed or cancelled event will be lost. |
+| `conflict.losesChanges_other` | Speicherst du deine Fassung, gehen {{count}} einzeln geänderte oder abgesagte Termine verloren. | If you save your version, {{count}} individually changed or cancelled events will be lost. |
 
 Not "Ihre Fassung": in German that reads as the polite second person and breaks
 the Du rule. Field labels are not new copy — the dialog reuses `cal.edit.field*`
-and the `hw.*` form labels.
+and the `hw.*` form labels. Only the end of a series and the event itself, which
+no form field names, have their own (`conflict.seriesEnd`, `conflict.thisEvent`).
 
 ## Auth
 
@@ -311,6 +321,8 @@ and the `hw.*` form labels.
 | `cal.edit.fieldNotes` | Notizen | Notes |
 | `cal.edit.save` | Speichern | Save |
 | `cal.edit.recurrenceAppliesToAll` | Änderungen an der Wiederholung gelten für alle Termine der Serie. | Changes to the repeat apply to every event in the series. |
+| `cal.edit.recurrenceLosesChanges_one` | Dabei geht {{count}} einzeln geänderter oder abgesagter Termin verloren. | {{count}} individually changed or cancelled event will be lost. |
+| `cal.edit.recurrenceLosesChanges_other` | Dabei gehen {{count}} einzeln geänderte oder abgesagte Termine verloren. | {{count}} individually changed or cancelled events will be lost. |
 | `cal.edit.dateStaysForAll` | Unter „Alle Termine“ ändert sich nur die Uhrzeit. Das Datum der Serie bleibt gleich. | Under “All events”, only the time changes. The dates of the series stay the same. |
 | `cal.edit.error.titleRequired` | Titel darf nicht leer sein | Title cannot be empty |
 | `cal.edit.error.invalidTimeRange` | Endzeit muss nach Startzeit liegen | End time must be after start time |

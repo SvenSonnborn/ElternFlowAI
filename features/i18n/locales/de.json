@@ -346,6 +346,8 @@
       "fieldNotes": "Notizen",
       "save": "Speichern",
       "recurrenceAppliesToAll": "Änderungen an der Wiederholung gelten für alle Termine der Serie.",
+      "recurrenceLosesChanges_one": "Dabei geht {{count}} einzeln geänderter oder abgesagter Termin verloren.",
+      "recurrenceLosesChanges_other": "Dabei gehen {{count}} einzeln geänderte oder abgesagte Termine verloren.",
       "dateStaysForAll": "Unter „Alle Termine“ ändert sich nur die Uhrzeit. Das Datum der Serie bleibt gleich.",
       "error": {
         "titleRequired": "Titel darf nicht leer sein",
@@ -725,7 +727,16 @@
     "mine": "Deine Fassung",
     "keepMine": "Deine Fassung speichern",
     "keepTheirs": "Andere Fassung behalten",
-    "deleteAnyway": "Trotzdem löschen"
+    "deleteAnyway": "Trotzdem löschen",
+    "seriesEnd": "Ende der Serie",
+    "seriesEndCount_one": "nach {{count}} Termin",
+    "seriesEndCount_other": "nach {{count}} Terminen",
+    "thisEvent": "Dieser Termin",
+    "cancelled": "Abgesagt",
+    "notInSeries": "Nicht mehr in der Serie",
+    "followingField": "{{field}}, folgende Termine",
+    "losesChanges_one": "Speicherst du deine Fassung, geht {{count}} einzeln geänderter oder abgesagter Termin verloren.",
+    "losesChanges_other": "Speicherst du deine Fassung, gehen {{count}} einzeln geänderte oder abgesagte Termine verloren."
   },
   "sample": {
     "family": {
