@@ -77,10 +77,10 @@ export const lightTheme: Theme = {
 
   primary: brand.primary, // mint 500
   primarySoft: palette.mint[100],
-  primaryStrong: palette.mint[700],
+  primaryStrong: palette.mint[800],
   accent: brand.accent, // orange 500
   accentSoft: palette.orange[100],
-  accentStrong: palette.orange[700],
+  accentStrong: palette.orange[800],
 
   success: palette.success[500],
   successSoft: palette.success[100],
