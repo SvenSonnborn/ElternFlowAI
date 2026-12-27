@@ -13,7 +13,7 @@ export const palette = {
     500: "#4ECDC4", // ← brand primary
     600: "#39B9B0",
     700: "#2BAFA5",
-    800: "#1F8079",
+    800: "#1D7A73",
     900: "#0B3936", // ← on-mint text
   },
   orange: {
