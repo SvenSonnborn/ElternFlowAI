@@ -175,9 +175,11 @@ export function EventEditScreen() {
    *   (`features/calendar/eventWindow.ts`) übergeht bei einem Einzeltermin den
    *   Schlüssel — eine **andere** Occurrence als die angeforderte. Ein live
    *   gelesenes `occurrenceKey` schriebe die Exception bei Scope „Nur diesen"
-   *   dann auf eine fremde Zeile. (Fällt die Occurrence dagegen aus einer
-   *   weiterbestehenden Serie, liefert `useEvent` `null`, und der Screen
-   *   wechselt in seinen `!occurrence`-Zweig.)
+   *   dann auf eine fremde Zeile.
+   * - Sagt jemand anderes die Occurrence ab oder löscht den Termin, liefert
+   *   `useEvent` `null`. Das Formular bleibt trotzdem stehen, sonst wären die
+   *   Eingaben weg; was fehlt, meldet erst das Speichern. Der `!source`-Zweig
+   *   unten gilt deshalb nur, wenn schon beim Öffnen nichts da war.
    *
    * ADR-031 Decision 6 fasst die Invariante zusammen: `baseVersion` ist die
    * Version, aus der der Formular-State entstand — und der Formular-State ist
@@ -326,12 +328,8 @@ export function EventEditScreen() {
   // gespeichert würde (`finalRange`): „Ganztägig" aus und wieder an ist keine
   // Änderung, obwohl `range` danach andere Uhrzeiten trägt. Typ und Person
   // ändert dieses Formular nicht, sie stehen auf beiden Seiten gleich.
-  // `occurrence != null`: Nach einem Remote-Löschen zeigt der Screen das
-  // Nicht-gefunden-Panel, `initial` bleibt aber eingefroren, und „Schließen“
-  // soll dort nicht nach Änderungen fragen.
   const allowLeave = useDiscardGuard(
-    occurrence != null &&
-      hydrated &&
+    hydrated &&
       initial != null &&
       eventFormChanged(
         {
@@ -1071,7 +1069,7 @@ export function EventEditScreen() {
         <View className="flex-1 items-center justify-center px-6">
           <View className="h-24 w-full rounded-2xl" style={{ backgroundColor: theme.cardSubtle }} />
         </View>
-      ) : !occurrence ? (
+      ) : !source ? (
         <View className="flex-1 items-center justify-center px-6">
           <Text variant="listTitle" tone="danger">
             {t("cal.edit.title")}

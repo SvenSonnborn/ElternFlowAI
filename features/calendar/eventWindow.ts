@@ -93,8 +93,8 @@ export function eventLookupWindow(
  * `null`, nie eine andere Occurrence der Serie, denn darauf könnte ein
  * anschließendes „Nur diesen" die falsche Exception schreiben oder löschen.
  *
- * `null` führt in `cal.error.eventGone` bzw. in den `!occurrence`-Zweig von
- * `EventEditScreen`; das ist die richtige Meldung für einen kaputten Link.
+ * `null` führt in `cal.error.eventGone` bzw. beim Öffnen in den `!source`-Zweig
+ * von `EventEditScreen`; das ist die richtige Meldung für einen kaputten Link.
  */
 export function pickOccurrence(
   expanded: readonly CalendarOccurrence[],
