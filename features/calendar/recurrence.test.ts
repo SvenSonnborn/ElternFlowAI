@@ -1773,7 +1773,7 @@ describe("applyEditScope — dieser und folgende auf einen anderen Tag", () => {
     });
   });
 
-  describe("erster Termin auf einen Tag mit Exception", () => {
+  describe("erster Termin einer Serie mit Exceptions", () => {
     /** Eine Zeile aus `event_exceptions`: abgesagt, oder mit `title` einzeln geändert. */
     const exceptionOn = (day: string, title?: string) => ({
       id: `x-${day}`,
@@ -1840,6 +1840,71 @@ describe("applyEditScope — dieser und folgende auf einen anderen Tag", () => {
         days.filter((day) => day !== "12-15").map((day) => `${day} Verschoben`),
       );
     });
+
+    // Uhrzeit 18:00 Berlin, außer der Fall nennt eine andere.
+    test.each([
+      {
+        name: "monatlich, zwei Tage später",
+        master: monatlich(),
+        key: "2026-11-15",
+        start: "2026-11-17T17:00:00.000Z",
+        exceptions: ["2026-12-15", "2027-01-15"],
+        cleared: true,
+      },
+      {
+        name: "monatlich, zwei Tage später, die Absage liegt Jahre dahinter",
+        master: monatlich(),
+        key: "2026-11-15",
+        start: "2026-11-17T17:00:00.000Z",
+        exceptions: ["2031-11-15"],
+        cleared: true,
+      },
+      {
+        name: "alle zwei Wochen, in die Woche dazwischen",
+        master: dienstags({ rrule_interval: 2 }),
+        key: "2026-12-01",
+        start: "2026-12-08T17:00:00.000Z",
+        exceptions: ["2026-12-15"],
+        cleared: true,
+      },
+      {
+        name: "monatlich, um einen ganzen Monat",
+        master: monatlich({ rrule_count: 6 }),
+        key: "2026-11-15",
+        start: "2026-12-15T17:00:00.000Z",
+        exceptions: ["2027-01-15", "2027-02-15"],
+        cleared: false,
+      },
+      {
+        name: "täglich um 00:30, in UTC am Vortag",
+        master: taeglich({
+          start_at: "2026-12-12T23:30:00.000Z",
+          end_at: "2026-12-13T00:30:00.000Z",
+        }),
+        key: "2026-12-13",
+        start: "2026-12-13T23:30:00.000Z",
+        exceptions: ["2026-12-16"],
+        cleared: false,
+      },
+      {
+        name: "monatlich, nur Exceptions vor dem neuen Tag",
+        master: monatlich(),
+        key: "2026-11-15",
+        start: "2026-11-17T17:00:00.000Z",
+        exceptions: ["2026-11-15"],
+        cleared: false,
+      },
+    ])(
+      "Regel bleibt, neuer Tag, $name: Exceptions fallen: $cleared",
+      async ({ master, key, start, exceptions, cleared }) => {
+        const moved = movedTo(start);
+        const event_exceptions = exceptions.map((day) => exceptionOn(day));
+        expect(await record({ ...master, event_exceptions }, key, moved)).toEqual([
+          ...(cleared ? [{ op: "delete_all_exceptions" as const }] : []),
+          { op: "update_master", changes: moved },
+        ]);
+      },
+    );
 
     // Jemand hat ihn einzeln geändert, während das Formular ohne Override offen war.
     const foreign = [exceptionOn("2026-12-01", "Fremd"), exceptionOn("2026-12-15")];
