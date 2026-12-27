@@ -2732,7 +2732,7 @@ React Query behält die Daten, wenn ein Neuladen scheitert, und setzt trotzdem `
 
 ### Status
 
-Accepted. Erster von drei ADRs zu Roadmap-Schritt 16, ohne Spec, mit Sven am Simulator entschieden. Weicht in Kopfzeile, Farben, Heute-Punkten und Sprachkarte von [patterns/calendar.md](../patterns/calendar.md) ab. Sven hat für die Typfarben die gesperrten Dateien `colors.ts` und `themes.ts` freigegeben.
+Accepted. Erster von drei ADRs zu Roadmap-Schritt 16, ohne Spec, mit Sven am Simulator entschieden. Sven hat dafür die gesperrten Dateien `colors.ts`, `themes.ts` und [patterns/calendar.md](../patterns/calendar.md) freigegeben, das Pattern-Doc beschreibt den neuen Stand.
 
 ### Context
 
