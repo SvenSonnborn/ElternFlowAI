@@ -70,8 +70,8 @@ export const lightTheme: Theme = {
   overlay: "rgba(20,24,31,0.55)",
 
   ink: palette.slate[700], // #2C3E50
-  inkSecondary: palette.slate[400], // #6B7280
-  inkTertiary: palette.slate[300], // #94A3B8
+  inkSecondary: palette.slate[500], // #475569
+  inkTertiary: palette.slate[400], // #616875
   onMint: palette.mint[900], // #0B3936
   onOrange: palette.orange[900], // #5A2E00
 
@@ -82,11 +82,11 @@ export const lightTheme: Theme = {
   accentSoft: palette.orange[100],
   accentStrong: palette.orange[800],
 
-  success: palette.success[500],
+  success: palette.success[700],
   successSoft: palette.success[100],
-  warning: palette.warn[500],
+  warning: palette.warn[700],
   warningSoft: palette.warn[100],
-  danger: palette.danger[500],
+  danger: palette.danger[700],
   dangerSoft: palette.danger[100],
 
   allergenContains: palette.allergen.contains,

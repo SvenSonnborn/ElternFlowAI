@@ -16,8 +16,8 @@
   --overlay: rgba(20, 24, 31, 0.55);
 
   --ink: #2c3e50;
-  --ink-secondary: #6b7280;
-  --ink-tertiary: #94a3b8;
+  --ink-secondary: #475569;
+  --ink-tertiary: #616875;
   --on-mint: #0b3936;
   --on-orange: #5a2e00;
 
@@ -28,11 +28,11 @@
   --accent-soft: #ffefd6;
   --accent-strong: #a05e00;
 
-  --success: #34d399;
+  --success: #047857;
   --success-soft: #dcfce7;
-  --warning: #f59e0b;
+  --warning: #b45309;
   --warning-soft: #fef3c7;
-  --danger: #ef4444;
+  --danger: #b91c1c;
   --danger-soft: #fee2e2;
 
   --allergen-contains: #b91c1c;

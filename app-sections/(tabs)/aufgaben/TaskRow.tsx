@@ -100,9 +100,7 @@ export function TaskRow({ task, child, urgency }: TaskRowProps) {
                 className="rounded-pill px-2 py-0.5"
                 style={{ backgroundColor: `${badgeColor}22` }}
               >
-                <Text variant="pill" style={{ color: badgeColor }}>
-                  {task.subject}
-                </Text>
+                <Text variant="pill">{task.subject}</Text>
               </View>
             ) : null}
             {/* Beide dringenden Zustände tönen die Card `warning` — `Card`s

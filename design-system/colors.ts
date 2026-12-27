@@ -44,9 +44,9 @@ export const palette = {
     50: "#F1F5F9",
     100: "#E2E8F0",
     200: "#CBD5E1",
-    300: "#94A3B8", // ink-3 (placeholder)
-    400: "#6B7280", // ink-2 (secondary text)
-    500: "#475569",
+    300: "#94A3B8",
+    400: "#616875", // ink-3 (placeholder)
+    500: "#475569", // ink-2 (secondary text)
     600: "#334155",
     700: "#2C3E50", // ink (primary text, light theme)
     800: "#1B2129", // bg-2 (dark theme)
@@ -58,7 +58,7 @@ export const palette = {
     50: "#ECFDF5",
     100: "#DCFCE7",
     500: "#34D399", // success
-    700: "#059669",
+    700: "#047857",
     900: "#053527",
   },
   warn: {
@@ -132,7 +132,7 @@ export const brand = {
   accent: palette.orange[500],
   background: palette.warm[100],
   textPrimary: palette.slate[700],
-  textSecondary: palette.slate[400],
+  textSecondary: palette.slate[500],
   success: palette.success[500],
   warning: palette.warn[500],
   danger: palette.danger[500],

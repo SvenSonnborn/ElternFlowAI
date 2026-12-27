@@ -1,20 +1,35 @@
-import { describe, expect, test } from "bun:test";
+import { expect, test } from "bun:test";
 
 import { contrast } from "@/testing/wcag";
 
-import { darkTheme, lightTheme } from "./themes";
+import { darkTheme, lightTheme, type Theme } from "./themes";
 
-// Nur Flächen, auf denen der Ton als Text steht. `bgRaised` fehlt: Dort trägt
-// keiner der beiden Text, und beide lägen darauf unter 4,5:1.
+// Nur Flächen, auf denen der Ton als Text steht. Türkis und Orange fehlen auf
+// `bgRaised`: Dort trägt keiner der beiden Text, und beide lägen unter 4,5:1.
 const surfaces = {
+  inkSecondary: [
+    "bg",
+    "bgRaised",
+    "card",
+    "cardSubtle",
+    "primarySoft",
+    "warningSoft",
+    "successSoft",
+  ],
+  inkTertiary: ["bg", "bgRaised", "card", "cardSubtle", "primarySoft", "warningSoft"],
   primaryStrong: ["bg", "card", "cardSubtle", "primarySoft"],
   accentStrong: ["bg", "card", "cardSubtle", "accentSoft", "warningSoft"],
-} as const;
+  success: ["card", "successSoft"],
+  warning: ["warningSoft"],
+  danger: ["bg", "card", "cardSubtle", "dangerSoft"],
+} satisfies Partial<Record<keyof Theme, (keyof Theme)[]>>;
 
-describe.each(["primaryStrong", "accentStrong"] as const)("%s im hellen Design", (tone) => {
-  test.each([...surfaces[tone]])("Text auf %s erreicht 4,5:1 (WCAG 1.4.3)", (surface) => {
-    expect(contrast(lightTheme[tone], lightTheme[surface])).toBeGreaterThanOrEqual(4.5);
-  });
+const pairs = Object.entries(surfaces).flatMap(([tone, on]) =>
+  on.map((surface) => [tone, surface] as [keyof Theme, keyof Theme]),
+);
+
+test.each(pairs)("hell: %s auf %s erreicht 4,5:1 (WCAG 1.4.3)", (tone, surface) => {
+  expect(contrast(lightTheme[tone], lightTheme[surface])).toBeGreaterThanOrEqual(4.5);
 });
 
 // Die Werte stehen doppelt: themes.ts (Laufzeit) und global.css (Kaltstart).
@@ -26,7 +41,9 @@ test("global.css führt dieselben Werte wie themes.ts", async () => {
     [root, lightTheme],
     [dark, darkTheme],
   ] as const) {
-    expect(block).toContain(`--primary-strong: ${theme.primaryStrong.toLowerCase()};`);
-    expect(block).toContain(`--accent-strong: ${theme.accentStrong.toLowerCase()};`);
+    for (const tone of Object.keys(surfaces) as (keyof typeof surfaces)[]) {
+      const name = tone.replace(/[A-Z]/, (c) => `-${c.toLowerCase()}`);
+      expect(block).toContain(`--${name}: ${theme[tone].toLowerCase()};`);
+    }
   }
 });

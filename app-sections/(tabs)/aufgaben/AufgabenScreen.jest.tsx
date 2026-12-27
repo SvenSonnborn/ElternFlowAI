@@ -1,5 +1,6 @@
 import { screen, within } from "@testing-library/react-native";
 import { subDays } from "date-fns";
+import { StyleSheet } from "react-native";
 
 import { useSessionStore } from "@/features/auth";
 import { useRealtimeStatusStore } from "@/features/realtime";
@@ -32,7 +33,7 @@ describe("AufgabenScreen: Verbindungshinweis", () => {
   });
 });
 
-describe("AufgabenScreen: Stat-Kacheln", () => {
+describe("AufgabenScreen: Stat-Kacheln und Zeilen", () => {
   beforeEach(() => {
     // Fr 30.10.2026 mittags.
     jest.useFakeTimers({ now: new Date(2026, 9, 30, 12), advanceTimers: true });
@@ -73,5 +74,17 @@ describe("AufgabenScreen: Stat-Kacheln", () => {
     expect(within(tile).getByText("2")).toBeTruthy();
     // Darunter bleiben Sektionstitel und Pille „Heute fällig“.
     expect(screen.getAllByText("Heute fällig")).toHaveLength(2);
+  });
+
+  it("schreibt das Fach in der Textfarbe, die Typfarbe bleibt Fläche", async () => {
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(taskKeys.family(subDays(new Date(2026, 9, 30), 7).toISOString()), [
+      { ...task("Blatt", "2026-10-30"), subject: "Mathe" },
+    ]);
+    await renderScreen(<AufgabenScreen />, { queryClient });
+
+    const subject = screen.getByText("Mathe");
+    expect(subject.props.className).toBe("text-ink");
+    expect(StyleSheet.flatten(subject.props.style)).not.toHaveProperty("color");
   });
 });
