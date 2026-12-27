@@ -11,25 +11,25 @@ The family calendar is _colour-coded by event type, not by person_ — that's wh
 | Arzt    | Arzt    | Doctor | pink    |
 | Schule  | Schule  | School | mint    |
 | Sport   | Sport   | Sport  | orange  |
-| Familie | Familie | Family | sky     |
-| Essen   | Essen   | Meal   | success |
+| Familie | Familie | Family | blue    |
+| Essen   | Essen   | Meal   | violet  |
 
-The colours come from `palette.event`, mapped to event types in `features/calendar/palette.ts`. The stored type `training` shows as Sport. Tasks and homework do not appear in the calendar, so there is no HA entry here (the colour stays in the tokens).
+Each type has one tone for the light and one for the dark theme (`palette.event`), mapped to event types in `features/calendar/palette.ts`. Dots, bars and icons reach 3:1 against the card, and any two types stay distinguishable with red-green colour blindness; `design-system/eventTones.test.ts` holds both. Type colours are never text colours: text on a tinted pill is `ink`. The stored type `training` shows as Sport. Tasks and homework do not appear in the calendar, so there is no HA entry here (the colour stays in the tokens).
 
 ## Variants
 
 ### V1 · Monthly + day list (the built screen)
 
-**Top bar:** the month as title, "Familien-Kalender" below it, a "+" button ("Termin hinzufügen") and the settings gear.
+**Top bar:** "Familien-Kalender" as title, a "+" button ("Termin hinzufügen") and the settings gear. Month and year appear only in the grid.
 
 **Month grid**
 
-- Arrows and swipe change the month. Weeks start on Monday, and days of the neighbouring months are shown.
+- Header with month and year between two arrows. Arrows and swipe change the month. Weeks start on Monday, and days of the neighbouring months are shown.
 - Today has a filled mint pill behind the day number, with white text. The selected day has a soft mint pill. Today is selected when the screen opens.
 - Single-day events show as dots under the number: one per event type, up to 3.
 - Multi-day events show as bars under the number, at most two lanes per day. A bar keeps its lane across the whole span, and an edge that runs flush to the cell border means "continues". A third overlapping span falls back to a dot.
 - On neighbouring-month days dots are hidden and bars are dimmed.
-- On today's cell the dots are painted white, which makes them practically invisible today (open item in `docs/TODO.md`).
+- Today's dots and bars look like those of any other day.
 - A legend strip at the bottom of the grid: Arzt, Schule, Sport, Familie, Essen.
 
 **Selected day list**
@@ -39,7 +39,6 @@ The colours come from `palette.event`, mapped to event types in `features/calend
 - Each row: left vertical accent bar in the type colour (flush to the edge where a span continues), time column ("Ganztägig", a time, or "ab" / "bis" / "durchgehend" for spans), below it the duration or "Tag 2/3" (no duration for all-day events), title, avatar with name and type, type icon.
 - Tapping a row opens the event. A row that is still being saved does not open.
 - Empty day: "Keine Termine an diesem Tag".
-- Below the list: a "Termin per Sprache" button. **Not built yet** — it does nothing until the voice assistant exists. On phone-sized screens the Mic FAB covers its right end until the user scrolls (open item).
 
 **States**
 
@@ -85,9 +84,23 @@ Entry points:
 
 ### Editing
 
-The edit sheet has title, dates, times, location, notes and recurrence. Type, family member and "Ganztägig" cannot be changed there. The recurrence fields are hidden when the stored rule is not one of the five options.
+The edit sheet has title, dates, "Ganztägig", times, location, notes and recurrence. Type and family member cannot be changed there. Switching "Ganztägig" off for the first time sets 09:00–10:00. The recurrence fields are hidden when the stored rule is not one of the five options.
 
-For a repeating event, saving asks which events to change: "Nur diesen", "Diesen und alle folgenden" or "Alle Termine". A changed recurrence rule always applies to the whole series, and the form says so. If someone else changed the event in the meantime, a dialog lets the user keep their own or the other version.
+For a repeating event, saving asks which events to change: "Nur diesen", "Diesen und alle folgenden" or "Alle Termine".
+
+- **New date, "Alle Termine":** only the time changes, the dates of the series stay. A yellow notice says so as soon as the start date changes.
+- **New date, "Diesen und alle folgenden":** the following events move along. If the rule covers several weekdays (Mo–Fr), only the edited event moves.
+- **Changed recurrence rule:** always applies to the whole series. The form says so, and says how many individually changed or cancelled events are lost.
+
+### Conflict dialog
+
+If someone else changed the event in the meantime, a dialog titled "Gleichzeitig bearbeitet" compares both versions:
+
+- One row per differing field: "Jetzt gespeichert: …" and below it "Deine Fassung: …". Rows about the rest of the series are labelled "…, folgende Termine".
+- A row "Dieser Termin" says what happened to the edited event: "Abgesagt", "Nicht mehr in der Serie" or "Einzeln geändert".
+- A yellow notice above the buttons says how many individually changed or cancelled events the user's own version would cost.
+- "Deine Fassung speichern" and "Andere Fassung behalten". Tapping outside the card keeps the other version.
+- Heading and rows scroll; the notice and both buttons stay in view, also with large system text.
 
 ## Event detail sheet
 
@@ -104,4 +117,6 @@ v1 supports: none, daily, weekdays, weekly, monthly. UI is a simple radio group 
 
 ## Conflict detection
 
-If an event overlaps another one for the same person, a yellow inline warning appears under the time fields, in the create and the edit form: `"Kollision mit Klavier · 18:00–18:45"`. Events without a person collide with everyone. Events that only touch (one ends when the next starts) do not count. The user can save anyway. For a series only one occurrence is checked (open item).
+If an event overlaps another one for the same person, a yellow inline warning appears under the time fields, in the create and the edit form: `"Kollision mit Klavier · 18:00–18:45"`. Events without a person collide with everyone. Events that only touch (one ends when the next starts) do not count. The user can save anyway.
+
+For a series the next three months are checked, and the warning counts the affected events: `"3 Termine der Serie überschneiden sich, zuerst am 5. Januar"`. Cancelled events and events of the same series do not count. Later collisions are not reported (open item in `docs/TODO.md`).
