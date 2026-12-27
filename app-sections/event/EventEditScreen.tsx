@@ -732,26 +732,29 @@ export function EventEditScreen() {
         description: changes.description,
       });
       const mineSource = sourceOf(vars.changes);
+      type FieldArgs = Parameters<typeof formatField>;
+      const sides = (field: FieldArgs[0], theirsOf: FieldArgs[1], mineOf: FieldArgs[1]) => ({
+        theirs: `${t("conflict.theirs")}: ${formatField(field, theirsOf)}`,
+        mine: `${t("conflict.mine")}: ${formatField(field, mineOf)}`,
+      });
 
       // Die Regel-Zeilen unter Nr. 7: fremde Serie gegen `tailChanges`. Steht das
-      // Feld schon auf der Occurrence-Seite, trennt der Zusatz im Label die beiden.
+      // Feld schon auf der Occurrence-Seite, trennt der Zusatz im Label die beiden;
+      // stünden dort dieselben Texte noch einmal, entfällt die Zeile.
       // `tailChanges` führt keine Regel mit, `recurrence` kommt hier also nicht vor.
       const tailSource = vars.tailChanges ? sourceOf(vars.tailChanges) : null;
       const ruleRows =
         theirsRule && tailSource && ruleFields
-          ? ruleFields.flatMap((field) =>
-              field === "recurrence"
+          ? ruleFields.flatMap((field) => {
+              if (field === "recurrence") return [];
+              const label = t(FIELD_LABEL_KEY[field]);
+              const series = sides(field, theirsRule, tailSource);
+              if (!theirsSide || !fields.includes(field)) return [{ label, ...series }];
+              const own = sides(field, theirsSide, mineSource);
+              return own.theirs === series.theirs && own.mine === series.mine
                 ? []
-                : [
-                    {
-                      label: fields.includes(field)
-                        ? t("conflict.followingField", { field: t(FIELD_LABEL_KEY[field]) })
-                        : t(FIELD_LABEL_KEY[field]),
-                      theirs: `${t("conflict.theirs")}: ${formatField(field, theirsRule)}`,
-                      mine: `${t("conflict.mine")}: ${formatField(field, tailSource)}`,
-                    },
-                  ],
-            )
+                : [{ label: t("conflict.followingField", { field: label }), ...series }];
+            })
           : [];
 
       // Die eigene Regel-Seite, gelesen von beiden Zweigen unten. `startAt`
@@ -819,8 +822,7 @@ export function EventEditScreen() {
                     return [
                       {
                         label: t(FIELD_LABEL_KEY[field]),
-                        theirs: `${t("conflict.theirs")}: ${formatField(field, theirsSide)}`,
-                        mine: `${t("conflict.mine")}: ${formatField(field, mineSource)}`,
+                        ...sides(field, theirsSide, mineSource),
                       },
                     ];
                   }
