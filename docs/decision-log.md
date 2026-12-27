@@ -2871,14 +2871,14 @@ Accepted. Spec: [2026-12-27-kalender-reste-design.md](./superpowers/specs/2026-1
 
 ### Context
 
-Query-Cache und noch nicht bestätigte Terminänderungen leerte nur `useSignOut`. Eine Sitzung endet aber auch von selbst, etwa nach dem Abmelden auf einem anderen Gerät. Dann blieb alles stehen: ein offener Konflikt-Dialog über dem Login und die geladenen Daten im Speicher. Weil die Query-Keys kein Konto tragen, sah ein Konto aus einer anderen Familie danach deren Aufgaben, und solange sie als frisch galten, lud die App nicht einmal neu.
+Query-Cache und noch nicht bestätigte Terminänderungen leerte nur `useSignOut`. Eine Sitzung endet aber auch von selbst, etwa nach dem Abmelden auf einem anderen Gerät. Dann blieb alles stehen: ein offener Konflikt-Dialog über dem Login und die geladenen Daten im Speicher. Weil die Keys von Terminen, Aufgaben und Essensplänen weder Konto noch Familie tragen, sah ein Konto aus einer anderen Familie danach deren Aufgaben, und solange sie als frisch galten, lud die App nicht einmal neu.
 
 ### Decisions
 
-1. **[useClearOnAccountChange](../app-sections/auth/useClearOnAccountChange.ts) leert, sobald die Konto-Id der Sitzung wechselt:** Konflikte, Toasts, Query-Cache und optimistische Termine. `useSignOut` räumt nicht mehr selbst auf.
+1. **[useClearOnAccountChange](../app-sections/auth/useClearOnAccountChange.ts) leert, sobald die Konto-Id der Sitzung wechselt:** Konflikte, Toasts, Query-Cache, optimistische Termine und den Aufgabenfilter. `useSignOut` räumt nicht mehr selbst auf.
 2. **Als Abo auf den `useSessionStore`, nicht als Effekt.** So ist geräumt, bevor `signOut` auflöst, und der Toast „Passwort gespeichert“ direkt danach bleibt stehen.
 3. **Auch beim Anmelden.** Was ohne Sitzung noch eintrifft, erreicht das nächste Konto nicht. Bis dahin zeichnet `ConflictDialogHost` nichts.
-4. **Scheitert das Abmelden, bleiben die Daten**, denn die Sitzung besteht weiter.
+4. **Geräumt wird, wenn die Sitzung weg ist, nicht wenn `signOut` gelingt.** Scheitert das Abmelden auf allen Geräten, bleiben Sitzung und Daten. Beim Abmelden nur auf diesem Gerät (`local`) ist die Sitzung auch dann weg, wenn die Anfrage scheitert, und es wird geräumt.
 
 ### Verworfen
 
@@ -2888,4 +2888,4 @@ Query-Cache und noch nicht bestätigte Terminänderungen leerte nur `useSignOut`
 
 - **Ein neuer Store mit Familiendaten auf Modulebene gehört in diesen Hook**, sonst überlebt sein Inhalt das Konto.
 - **Läuft die Sitzung ab, während „Rückgängig“ noch offen ist, wird nicht gelöscht.** Der Eintrag ist nach dem nächsten Login wieder da.
-- **Eine Antwort nach dem Ende der Sitzung kann weiter einen Fehler-Toast über den Login stellen.** Kommt sie erst nach der nächsten Anmeldung, erscheint auch ihr Konflikt-Dialog dort. Dafür müsste eine Anfrage über einen ganzen Login hinweg hängen.
+- **Eine Antwort nach dem Ende der Sitzung kann weiter einen Fehler-Toast über den Login stellen.** Kommt sie erst nach der nächsten Anmeldung, erscheint auch ihr Konflikt-Dialog dort, und eine gescheiterte Änderung an Aufgaben oder Essensplan schreibt beim Zurückrollen die alte Liste in den Cache des neuen Kontos, bis das Nachladen danach sie ersetzt. Dafür müsste eine Anfrage über einen ganzen Login hinweg hängen. Eintrag in [docs/TODO.md](./TODO.md).
