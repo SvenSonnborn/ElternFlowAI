@@ -1676,30 +1676,42 @@ describe("EventEditScreen: dieser und folgende auf einer Occurrence mit Override
     ]);
   });
 
-  it("Ort der Serie fremd geändert, vom Override nicht verdeckt: eine Zeile je Seite", async () => {
+  it.each([
+    {
+      name: "vom Override nicht verdeckt: eine Zeile, die Werte sind dieselben",
+      override: {},
+      want: [["Ort", "Raum 9"]],
+    },
+    {
+      name: "am Override anders als an der Serie: eine Zeile je Seite, auch bei gleicher eigener",
+      override: { location: "Raum 8" },
+      want: [
+        ["Ort", "Raum 8"],
+        ["Ort, folgende Termine", "Raum 9"],
+      ],
+    },
+  ])("Ort der Serie fremd geändert, $name", async ({ override, want }) => {
     mockUpdateEvent.mockRejectedValueOnce(
       new EventConflictError({
         ...klavier,
         location: "Raum 9",
+        event_exceptions: klavier.event_exceptions!.map((ex) => ({
+          ...ex,
+          override: { ...(ex.override as Record<string, string>), ...override },
+        })),
         updated_at: "2026-10-01T09:00:00.000Z",
       }),
     );
     await pressSaveOn("2026-06-22", "forward", setLocation);
 
     await waitFor(() => expect(useConflictStore.getState().queue).toHaveLength(1));
-    const { rows } = useConflictStore.getState().queue[0]!;
-    expect(rows).toEqual([
-      {
-        label: i18n.t("cal.edit.fieldLocation"),
-        theirs: `${i18n.t("conflict.theirs")}: Raum 9`,
-        mine: `${i18n.t("conflict.mine")}: Raum 5`,
-      },
-      {
-        label: "Ort, folgende Termine",
-        theirs: `${i18n.t("conflict.theirs")}: Raum 9`,
-        mine: `${i18n.t("conflict.mine")}: Raum 5`,
-      },
-    ]);
+    expect(useConflictStore.getState().queue[0]!.rows).toEqual(
+      want.map(([label, theirs]) => ({
+        label,
+        theirs: `Jetzt gespeichert: ${theirs}`,
+        mine: "Deine Fassung: Raum 5",
+      })),
+    );
   });
 
   it("fremde Änderung ohne Inhaltsabweichung: stilles Nachspeichern mit denselben tailChanges", async () => {
