@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react-native";
+import { fireEvent, screen } from "@testing-library/react-native";
 
 import { textStyles } from "@/design-system";
 import { renderScreen } from "@/testing/renderScreen";
@@ -10,7 +10,7 @@ import { ConflictDialog } from "./ConflictDialog";
 const TITLE_ROW = { label: "Titel", theirs: "Jetzt gespeichert: A", mine: "Deine Fassung: B" };
 const WARNING = "Speicherst du deine Fassung, gehen 2 Termine verloren.";
 
-async function renderDialog(overrides: Partial<ConflictEntry> = {}) {
+async function renderDialog(overrides: Partial<ConflictEntry> = {}, onKeepTheirs = () => {}) {
   await renderScreen(
     <ConflictDialog
       entry={{
@@ -24,7 +24,7 @@ async function renderDialog(overrides: Partial<ConflictEntry> = {}) {
         ...overrides,
       }}
       onKeepMine={() => {}}
-      onKeepTheirs={() => {}}
+      onKeepTheirs={onKeepTheirs}
     />,
   );
 }
@@ -78,5 +78,27 @@ describe("ConflictDialog", () => {
   it("die Warnung erscheint auch ohne Vergleichszeilen", async () => {
     await renderDialog({ rows: [], warning: WARNING });
     expect(screen.getByText(WARNING)).toBeTruthy();
+  });
+
+  // Nimmt ein Element über der Liste die Berührung an, sperrt React Native auf
+  // iOS ihr Scrollen (`_shouldDisableScrollInteraction`): Zeilen blieben unsichtbar.
+  it("über der Liste nimmt nichts Berührungen an, damit sie scrollt", async () => {
+    await renderDialog();
+    const claiming: string[] = [];
+    for (let node = screen.getByText("Titel").parent; node; node = node.parent) {
+      if (node.type !== "RCTScrollView" && node.props.onStartShouldSetResponder) {
+        claiming.push(node.type);
+      }
+    }
+    expect(claiming).toEqual([]);
+  });
+
+  it("ein Tipp neben die Karte behält die andere Fassung, einer auf die Karte nicht", async () => {
+    const onKeepTheirs = jest.fn();
+    await renderDialog({}, onKeepTheirs);
+    await fireEvent.press(screen.getByText("Gleichzeitig bearbeitet"));
+    expect(onKeepTheirs).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId("conflict-scrim"));
+    expect(onKeepTheirs).toHaveBeenCalledTimes(1);
   });
 });
