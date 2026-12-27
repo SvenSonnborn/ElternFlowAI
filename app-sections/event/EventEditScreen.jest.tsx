@@ -1,3 +1,4 @@
+import { QueryClient } from "@tanstack/react-query";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { router } from "expo-router";
 
@@ -7,7 +8,7 @@ import type { EventWithRelations } from "@/features/calendar/expand";
 
 import { useConflictStore } from "@/app-sections/shared";
 import { EventConflictError, EventNotFoundError, occurrenceVersion } from "@/features/calendar";
-import { calendarKeys } from "@/features/calendar/queries";
+import { calendarKeys, fetchEventById } from "@/features/calendar/queries";
 import i18n from "@/features/i18n";
 import { createTestQueryClient, renderScreen } from "@/testing/renderScreen";
 
@@ -33,6 +34,13 @@ jest.mock("./eventConflicts", () => {
       return actual.findSeriesConflicts(...args);
     },
   };
+});
+
+jest.mock("@/features/calendar/queries", () => {
+  const actual = jest.requireActual<typeof import("@/features/calendar/queries")>(
+    "@/features/calendar/queries",
+  );
+  return { ...actual, fetchEventById: jest.fn(actual.fetchEventById) };
 });
 
 jest.mock("@/app-sections/shared", () => ({
@@ -2369,5 +2377,55 @@ describe("EventEditScreen: Schalter „Ganztägig“", () => {
     expect(start!.theirs).toBe(`${i18n.t("conflict.theirs")}: Do., 1. Okt. 2026, 18:00`);
     expect(start!.mine).toBe(`${i18n.t("conflict.mine")}: Do., 1. Okt. 2026, Ganztägig`);
     expect(end!.mine).toBe(`${i18n.t("conflict.mine")}: Do., 1. Okt. 2026, Ganztägig`);
+  });
+});
+
+describe("EventEditScreen: Leerzustand", () => {
+  /** Titel, Ursache und „Schließen“ — der ganze Leerzustand. */
+  function expectEmptyState(cause: "cal.error.eventGone" | "cal.error.network") {
+    expect(screen.getByText(i18n.t("cal.edit.title"))).toBeTruthy();
+    expect(screen.getByText(i18n.t(cause))).toBeTruthy();
+    expect(screen.getByRole("button", { name: i18n.t("cal.detail.close") })).toBeTruthy();
+  }
+
+  it("Termin gelöscht: sagt, dass er nicht mehr existiert", async () => {
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(calendarKeys.one("e1"), null);
+    await renderScreen(<EventEditScreen />, { queryClient });
+
+    expectEmptyState("cal.error.eventGone");
+  });
+
+  it("Occurrence aus `occ` abgesagt: sagt, dass der Termin nicht mehr existiert", async () => {
+    mockSearchParams = { id: "e1", occ: "2026-06-29" };
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(calendarKeys.one("e1"), {
+      ...klavier,
+      event_exceptions: [
+        {
+          ...klavier.event_exceptions![0]!,
+          id: "x-2026-06-29",
+          occurrence_date: "2026-06-29",
+          action: "cancelled",
+          override: null,
+        },
+      ],
+    } satisfies EventWithRelations);
+    await renderScreen(<EventEditScreen />, { queryClient });
+
+    expectEmptyState("cal.error.eventGone");
+  });
+
+  it("Erstes Laden scheitert: nennt die Ursache, nie die rohe Meldung", async () => {
+    jest.mocked(fetchEventById).mockRejectedValueOnce(new TypeError("Network request failed"));
+    // Ohne den `onError` des Test-Clients: der Fehler ist hier gewollt.
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+    });
+    await renderScreen(<EventEditScreen />, { queryClient });
+
+    await screen.findByText(i18n.t("cal.error.network"));
+    expectEmptyState("cal.error.network");
+    expect(screen.queryByText(/Network request failed/)).toBeNull();
   });
 });
