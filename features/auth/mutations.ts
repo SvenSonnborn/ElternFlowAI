@@ -60,12 +60,12 @@ export function useSignIn() {
  * unter RLS null Zeilen und meldete dabei **keinen** Fehler; die Mutation
  * „gelänge", gelöscht wäre nichts, und beim nächsten Login stünde die Aufgabe
  * wieder da. Bei einem Termin wirft `fetchEventById` stattdessen, und der
- * Fehler-Toast landete in einem `ToastProvider`, den `AuthGate` längst
- * abgeräumt hat — vollständig stumm.
+ * Fehler-Toast stünde erst über dem Login: Sein Store liegt auf Modulebene und
+ * überdauert den `ToastProvider`.
  *
- * Query-Cache, Toasts und Konflikte räumt nicht dieser Hook, sondern
- * `useClearOnAccountChange`: So trifft es auch eine Sitzung, die von selbst
- * endet, und bei gescheitertem `signOut` bleiben die Daten.
+ * Query-Cache, Toasts, Konflikte und optimistische Termine räumt nicht dieser
+ * Hook, sondern `useClearOnAccountChange`: So trifft es auch eine Sitzung, die
+ * von selbst endet, und bei gescheitertem `signOut` bleiben die Daten.
  *
  * Ohne Argument meldet `signOut` das Konto auf allen Geräten ab (Supabase-Default
  * `global`). `"local"` braucht der Kontowechsel über einen Einladungslink: Sein

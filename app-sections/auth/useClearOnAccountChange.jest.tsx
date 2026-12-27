@@ -11,8 +11,8 @@ import { useOptimisticEventsStore } from "@/features/calendar/optimisticEvents";
 
 import { useClearOnAccountChange } from "./useClearOnAccountChange";
 
-const as = (id: string) => ({ user: { id } }) as Session;
-const signIn = (session: Session | null) => useSessionStore.setState({ session });
+const sessionOf = (userId: string) => ({ user: { id: userId } }) as Session;
+const setSession = (session: Session | null) => useSessionStore.setState({ session });
 
 let queryClient: QueryClient;
 
@@ -55,7 +55,7 @@ const EVERYTHING = { queries: 1, entries: 1, conflicts: 1, toasts: 1 };
 
 beforeEach(() => {
   queryClient = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } });
-  signIn(as("u1"));
+  setSession(sessionOf("u1"));
 });
 
 afterEach(() => {
@@ -70,36 +70,36 @@ describe("useClearOnAccountChange", () => {
   it("leert alles, wenn die Sitzung endet", async () => {
     await mount();
     fill();
-    signIn(null);
+    setSession(null);
     expect(left()).toEqual(NOTHING);
   });
 
   it("leert alles beim direkten Wechsel des Kontos", async () => {
     await mount();
     fill();
-    signIn(as("u2"));
+    setSession(sessionOf("u2"));
     expect(left()).toEqual(NOTHING);
   });
 
   it("leert nichts, wenn dasselbe Konto eine neue Sitzung bekommt", async () => {
     await mount();
     fill();
-    signIn(as("u1"));
+    setSession(sessionOf("u1"));
     expect(left()).toEqual(EVERYTHING);
   });
 
   it("leert beim Anmelden, was ohne Sitzung eintraf", async () => {
-    signIn(null);
+    setSession(null);
     await mount();
     showConflict();
-    signIn(as("u2"));
+    setSession(sessionOf("u2"));
     expect(left().conflicts).toBe(0);
   });
 
   it("ist vor der Rückkehr des Wechsels fertig, ein späterer Toast bleibt", async () => {
     await mount();
     fill();
-    signIn(null);
+    setSession(null);
     useToastStore.getState().show({ title: "Passwort gespeichert" });
     expect(left()).toEqual({ ...NOTHING, toasts: 1 });
   });
@@ -108,7 +108,7 @@ describe("useClearOnAccountChange", () => {
     const view = await mount();
     await view.unmount();
     fill();
-    signIn(null);
+    setSession(null);
     expect(left()).toEqual(EVERYTHING);
   });
 });
