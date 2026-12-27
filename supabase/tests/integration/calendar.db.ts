@@ -697,3 +697,42 @@ describe("events_in_range gegen die lokale Instanz", () => {
     expect(rows.map((r) => r.id)).not.toContain(data.id);
   });
 });
+
+describe("Eigene Fassung am ersten Serientermin", () => {
+  it("„dieser und folgende“ über einem fremden Override: sie gilt dort, die Absage bleibt", async () => {
+    const { id } = await seedEvent({ recurrence: "weekly" });
+    await seedException(id, "2026-11-03", `${RUN} fremd`);
+    const cancel = await admin
+      .from("event_exceptions")
+      .insert({ event_id: id, occurrence_date: "2026-11-17", action: "cancelled" });
+    if (cancel.error) throw cancel.error;
+    const mine = `${RUN} meine`;
+
+    // Der Stand nach „Deine Fassung speichern“: frische Version, Formular ohne Override.
+    await updateEvent(
+      {
+        scope: "forward",
+        eventId: id,
+        occurrenceKey: "2026-11-03",
+        isRecurring: true,
+        baseVersion: occurrenceVersion(await load(clientA, id), "2026-11-03"),
+        requestId: crypto.randomUUID(),
+        changes: changes(mine),
+        timezone: "Europe/Berlin",
+      },
+      depsFor(clientA),
+    );
+
+    const seen = expandEvents(
+      [await load(clientB, id)],
+      new Date("2026-11-01T00:00:00.000Z"),
+      new Date("2026-11-25T00:00:00.000Z"),
+      lightTheme,
+    );
+    expect(seen.map((o) => [o.occurrenceKey, o.title])).toEqual([
+      ["2026-11-03", mine],
+      ["2026-11-10", mine],
+      ["2026-11-24", mine],
+    ]);
+  });
+});

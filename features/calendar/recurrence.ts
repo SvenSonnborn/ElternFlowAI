@@ -367,7 +367,9 @@ function ruleOnNewDay(
  * ganzen Serie um, und ihre Exceptions fallen, weil sie an den alten Tagen
  * hängen. Bleibt die Regel, bleiben auch sie, außer eine liegt am neuen Tag:
  * Sie träfe den bearbeiteten Termin selbst. Eine einzelne löschen kann
- * `apply_event_change` nicht, deshalb fallen dann alle.
+ * `apply_event_change` nicht, deshalb fallen dann alle. Bleibt auch der Tag und
+ * die erste Occurrence trägt selbst eine Exception, bekommt sie die
+ * Formularwerte zusätzlich per `modifyOccurrence`.
  *
  * Trägt die Occurrence einen Override (`tailChanges` gesetzt, Spec 2026-12-08,
  * Nr. 7), endet die alte Serie *mit* ihr, die neue beginnt am nächsten
@@ -465,6 +467,11 @@ export async function applyEditScope(args: ApplyEditScopeArgs): Promise<void> {
         const onNewDay = master.event_exceptions?.some((ex) => ex.occurrence_date === newDay);
         if (newDay !== occurrenceKey && onNewDay) await ops.deleteAllExceptions(eventId);
         await ops.updateMaster(eventId, changes);
+        // Ein fremder Override aus der Zeit, in der das Formular offen war,
+        // verdeckte hier sonst die eigene Fassung.
+        if (newDay === occurrenceKey && onNewDay) {
+          await ops.modifyOccurrence(eventId, occurrenceKey, changes);
+        }
         return;
       }
       await ops.deleteAllExceptions(eventId);

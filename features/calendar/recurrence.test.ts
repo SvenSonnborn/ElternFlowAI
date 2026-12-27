@@ -1788,9 +1788,18 @@ describe("applyEditScope — dieser und folgende auf einen anderen Tag", () => {
     const changes = { ...movedTo("2026-12-08T17:00:00.000Z"), title: "Verschoben" };
 
     /** Die Serie nach dem Speichern, wie der Kalender sie bis zum 5.1. zeigt. */
-    async function shown(master: Master) {
-      const steps = await record(master, "2026-12-01", changes);
-      const row = projectSeriesRow({ ...master, event_types: null }, steps);
+    async function shown(master: Master, next: EventChanges = changes) {
+      const steps = await record(master, "2026-12-01", next);
+      // `projectSeriesRow` kennt `modify_occurrence` nicht: hier wie der Server ersetzen.
+      const rest = steps.filter((step) => step.op !== "modify_occurrence");
+      const row = projectSeriesRow({ ...master, event_types: null }, rest);
+      for (const step of steps) {
+        if (step.op !== "modify_occurrence") continue;
+        row!.event_exceptions = [
+          ...(row!.event_exceptions ?? []).filter((ex) => ex.occurrence_date !== "2026-12-01"),
+          { ...exceptionOn("2026-12-01", "x"), override: { ...step.override } },
+        ];
+      }
       const to = new Date("2027-01-05T22:59:59.999Z");
       return expandEvents([row!], new Date("2026-11-30T23:00:00.000Z"), to, lightTheme).map(
         (o) => `${o.occurrenceKey.slice(5)} ${o.title}`,
@@ -1832,14 +1841,56 @@ describe("applyEditScope — dieser und folgende auf einen anderen Tag", () => {
       );
     });
 
-    test("der Tag bleibt: Eine Exception auf ihm löscht nichts", async () => {
-      // Jemand hat ihn einzeln geändert, während das Formular ohne Override offen war.
-      const master = dienstags({
-        event_exceptions: [exceptionOn("2026-12-01", "Fremd"), exceptionOn("2026-12-15")],
-      });
-      const renamed = { ...movedTo(master.start_at), title: "Neu" };
+    // Jemand hat ihn einzeln geändert, während das Formular ohne Override offen war.
+    const foreign = [exceptionOn("2026-12-01", "Fremd"), exceptionOn("2026-12-15")];
+    /** Das Formular mit neuem Titel, Tag und Uhrzeit wie die Serie. */
+    const renamed = { ...movedTo("2026-12-01T17:00:00.000Z"), title: "Neu" };
+
+    test("der Tag bleibt, Exception auf ihm: Er bekommt die eigene Fassung einzeln", async () => {
+      const master = dienstags({ event_exceptions: foreign });
       expect(await record(master, "2026-12-01", renamed)).toEqual([
         { op: "update_master", changes: renamed },
+        { op: "modify_occurrence", override: renamed },
+      ]);
+    });
+
+    test.each([
+      { name: "ohne Ende", end: {}, days: ["12-01", "12-08", "12-22", "12-29", "01-05"] },
+      {
+        name: "mit Anzahl 6",
+        end: { rrule_count: 6 },
+        days: ["12-01", "12-08", "12-22", "12-29", "01-05"],
+      },
+      {
+        name: "mit Ende 05.01.",
+        end: { rrule_until: "2027-01-05T22:59:59.999Z" },
+        days: ["12-01", "12-08", "12-22", "12-29", "01-05"],
+      },
+    ])(
+      "der Tag bleibt, $name: Die eigene Fassung gilt, die Absage bleibt",
+      async ({ end, days }) => {
+        const master = dienstags({ ...end, event_exceptions: foreign });
+        expect(await shown(master, renamed)).toEqual(days.map((day) => `${day} Neu`));
+      },
+    );
+
+    test("der Tag bleibt ohne Exception auf ihm: ein Schritt", async () => {
+      const master = dienstags({ event_exceptions: [exceptionOn("2026-12-15")] });
+      expect(await record(master, "2026-12-01", renamed)).toEqual([
+        { op: "update_master", changes: renamed },
+      ]);
+    });
+
+    // Am alten Schlüssel läge sonst ein Override vor dem neuen Anfang der Serie.
+    test("der Tag wandert: Die Exception am alten Tag wird nicht neu geschrieben", async () => {
+      const master = dienstags({
+        rrule_freq: "daily",
+        rrule_byweekday: null,
+        event_exceptions: [exceptionOn("2026-12-01", "Fremd")],
+      });
+      const moved = movedTo("2026-12-02T17:00:00.000Z");
+      expect(await record(master, "2026-12-01", moved)).toEqual([
+        { op: "update_master", changes: moved },
       ]);
     });
   });
