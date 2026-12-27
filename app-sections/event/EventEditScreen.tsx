@@ -773,6 +773,7 @@ export function EventEditScreen() {
               baseOccurrence?.rrule ?? null,
               mineRuleSide,
               t,
+              lang,
             )
           : [];
       if (theirsSide === null && vars.scope !== "all" && rowsWithoutOccurrence.length === 0) {
@@ -817,6 +818,7 @@ export function EventEditScreen() {
                     },
                     mineRuleSide,
                     t,
+                    lang,
                   );
                 })
                 .concat(ruleRows),

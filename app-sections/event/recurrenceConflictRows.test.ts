@@ -1,7 +1,11 @@
 import { describe, expect, test } from "bun:test";
+import { createInstance } from "i18next";
 
 import type { RecurrenceChanges } from "@/features/calendar/recurrence";
 import type { OccurrenceRrule } from "@/features/calendar/types";
+
+import de from "@/features/i18n/locales/de.json";
+import en from "@/features/i18n/locales/en.json";
 
 import {
   recurrenceConflictRows,
@@ -9,9 +13,10 @@ import {
   ruleAnchor,
 } from "./recurrenceConflictRows";
 
-// Gibt den Key zurück — so prüft der Test, WELCHER Text gewählt wurde, ohne
-// von der Übersetzung abzuhängen.
-const t = (key: string) => key;
+// Gibt den Key zurück, bei einer Anzahl mit ihr — so prüft der Test, WELCHER Text
+// gewählt wurde, ohne von der Übersetzung abzuhängen.
+const t = (key: string, params?: Record<string, string | number>) =>
+  params ? `${key}(${params.count})` : key;
 
 // Montag, 15.06.2026, 17:00 in Berlin — ein wöchentlicher Termin am Montag.
 const START = new Date("2026-06-15T15:00:00.000Z");
@@ -46,18 +51,25 @@ function mine(recurrence: Partial<RecurrenceChanges> = {}) {
 
 describe("recurrenceConflictRows", () => {
   test("nur die Anzahl weicht ab → nur die Serienende-Zeile", () => {
-    expect(recurrenceConflictRows(theirs({ count: 10 }), mine({ rrule_count: 6 }), t)).toEqual([
+    expect(
+      recurrenceConflictRows(theirs({ count: 10 }), mine({ rrule_count: 6 }), t, "de"),
+    ).toEqual([
       {
-        label: "cal.create.fieldRecurrenceCount",
-        theirs: "conflict.theirs: 10",
-        mine: "conflict.mine: 6",
+        label: "conflict.seriesEnd",
+        theirs: "conflict.theirs: conflict.seriesEndCount(10)",
+        mine: "conflict.mine: conflict.seriesEndCount(6)",
       },
     ]);
   });
 
   test("nur die Option weicht ab → nur die Options-Zeile", () => {
     expect(
-      recurrenceConflictRows(theirs(), mine({ rrule_freq: "daily", rrule_byweekday: null }), t),
+      recurrenceConflictRows(
+        theirs(),
+        mine({ rrule_freq: "daily", rrule_byweekday: null }),
+        t,
+        "de",
+      ),
     ).toEqual([
       {
         label: "cal.create.fieldRecurrence",
@@ -73,36 +85,38 @@ describe("recurrenceConflictRows", () => {
       theirs({ until: "2026-09-27T21:59:59.999+00:00" }),
       mine(),
       t,
+      "de",
     );
     expect(rows).toEqual([
       {
-        label: "cal.create.fieldRecurrenceCount",
-        theirs: "conflict.theirs: —",
+        label: "conflict.seriesEnd",
+        theirs: "conflict.theirs: 27. September 2026",
         mine: "conflict.mine: cal.create.recurrenceCountUnlimited",
       },
     ]);
   });
 
   test("kein sichtbarer Unterschied → trotzdem die Options-Zeile", () => {
-    // Zwei verschiedene Enddaten: beide zeigen „—", die Option ist gleich. Der
-    // Vergleich hat trotzdem einen Konflikt gemeldet — der Dialog darf ihn
-    // nicht ohne Zeile zeigen.
+    // Zwei Intervalle, die das Formular nicht kennt: beide zeigen „—", das Ende
+    // ist gleich. Der Vergleich hat trotzdem einen Konflikt gemeldet — der
+    // Dialog darf ihn nicht ohne Zeile zeigen.
     const rows = recurrenceConflictRows(
-      theirs({ until: "2026-09-27T21:59:59.999+00:00" }),
-      mine({ rrule_until: "2026-10-04T21:59:59.999+00:00" }),
+      theirs({ interval: 2 }),
+      mine({ rrule_interval: 3 }),
       t,
+      "de",
     );
     expect(rows).toEqual([
       {
         label: "cal.create.fieldRecurrence",
-        theirs: "conflict.theirs: cal.recur.weekly",
-        mine: "conflict.mine: cal.recur.weekly",
+        theirs: "conflict.theirs: —",
+        mine: "conflict.mine: —",
       },
     ]);
   });
 
   test("eine fremde Regel außerhalb der fünf Optionen erscheint als „—“", () => {
-    const rows = recurrenceConflictRows(theirs({ interval: 2 }), mine(), t);
+    const rows = recurrenceConflictRows(theirs({ interval: 2 }), mine(), t, "de");
     expect(rows[0]).toEqual({
       label: "cal.create.fieldRecurrence",
       theirs: "conflict.theirs: —",
@@ -115,6 +129,7 @@ describe("recurrenceConflictRows", () => {
       theirs(),
       mine({ rrule_freq: "daily", rrule_byweekday: null, rrule_count: 6 }),
       t,
+      "de",
     );
     expect(rows).toEqual([
       {
@@ -123,9 +138,9 @@ describe("recurrenceConflictRows", () => {
         mine: "conflict.mine: cal.recur.daily",
       },
       {
-        label: "cal.create.fieldRecurrenceCount",
+        label: "conflict.seriesEnd",
         theirs: "conflict.theirs: cal.create.recurrenceCountUnlimited",
-        mine: "conflict.mine: 6",
+        mine: "conflict.mine: conflict.seriesEndCount(6)",
       },
     ]);
   });
@@ -138,6 +153,7 @@ describe("recurrenceConflictRows", () => {
       theirs({ count: 10 }),
       mine({ rrule_freq: null, rrule_byweekday: null }),
       t,
+      "de",
     );
     expect(rows).toEqual([
       {
@@ -146,20 +162,94 @@ describe("recurrenceConflictRows", () => {
         mine: "conflict.mine: cal.recur.none",
       },
       {
-        label: "cal.create.fieldRecurrenceCount",
-        theirs: "conflict.theirs: 10",
+        label: "conflict.seriesEnd",
+        theirs: "conflict.theirs: conflict.seriesEndCount(10)",
         mine: "conflict.mine: —",
       },
     ]);
   });
 
   test("die eigene Seite ist nicht darstellbar → „—“ auf der eigenen Seite", () => {
-    const rows = recurrenceConflictRows(theirs(), mine({ rrule_interval: 2 }), t);
+    const rows = recurrenceConflictRows(theirs(), mine({ rrule_interval: 2 }), t, "de");
     expect(rows).toEqual([
       {
         label: "cal.create.fieldRecurrence",
         theirs: "conflict.theirs: cal.recur.weekly",
         mine: "conflict.mine: —",
+      },
+    ]);
+  });
+});
+
+describe("recurrenceConflictRows: Ende der Serie im Wortlaut", () => {
+  /** Die Zeilen mit dem echten Katalog, wie der Dialog sie zeigt. */
+  async function shown(
+    lang: "de" | "en",
+    theirsSide: ReturnType<typeof theirs>,
+    mineSide: ReturnType<typeof mine>,
+  ) {
+    const i18n = createInstance();
+    await i18n.init({ lng: lang, resources: { de: { translation: de }, en: { translation: en } } });
+    return recurrenceConflictRows(theirsSide, mineSide, i18n.t, lang);
+  }
+  // Das Ende des 20.01.2027 in Berlin.
+  const UNTIL = "2027-01-20T22:59:59.999+00:00";
+
+  test("Enddatum gegen Anzahl", async () => {
+    expect(await shown("de", theirs({ until: UNTIL }), mine({ rrule_count: 10 }))).toEqual([
+      {
+        label: "Ende der Serie",
+        theirs: "Jetzt gespeichert: 20. Januar 2027",
+        mine: "Deine Fassung: nach 10 Terminen",
+      },
+    ]);
+    expect(await shown("en", theirs({ until: UNTIL }), mine({ rrule_count: 10 }))).toEqual([
+      {
+        label: "End of the series",
+        theirs: "Saved now: January 20, 2027",
+        mine: "Your version: after 10 events",
+      },
+    ]);
+  });
+
+  test("ein einziger Termin gegen „Unbegrenzt“", async () => {
+    const [de1] = await shown("de", theirs({ count: 1 }), mine());
+    expect(de1).toMatchObject({
+      theirs: "Jetzt gespeichert: nach 1 Termin",
+      mine: "Deine Fassung: Unbegrenzt",
+    });
+    const [en1] = await shown("en", theirs({ count: 1 }), mine());
+    expect(en1?.theirs).toBe("Saved now: after 1 event");
+  });
+
+  test("jede Seite rechnet den Tag in ihrer eigenen Zone", async () => {
+    // Derselbe Zeitpunkt: in New York das Ende des 20., in Berlin schon der 21.
+    const until = "2027-01-21T04:59:59.999Z";
+    const rows = await shown(
+      "de",
+      { ...theirs({ until }), timezone: "America/New_York" },
+      mine({ rrule_until: until }),
+    );
+    expect(rows).toEqual([
+      {
+        label: "Ende der Serie",
+        theirs: "Jetzt gespeichert: 20. Januar 2027",
+        mine: "Deine Fassung: 21. Januar 2027",
+      },
+    ]);
+  });
+
+  test("zwei verschiedene Enddaten → die Zeile „Ende der Serie“, nicht die Option", async () => {
+    const rows = await shown(
+      "de",
+      theirs({ until: UNTIL }),
+      mine({ rrule_until: "2027-01-27T22:59:59.999Z" }),
+    );
+    expect(rows).toEqual([
+      {
+        label: "Ende der Serie",
+        theirs: "Jetzt gespeichert: 20. Januar 2027",
+        mine: "Deine Fassung: 27. Januar 2027",
       },
     ]);
   });
@@ -196,6 +286,7 @@ describe("recurrenceRowsWithoutOccurrence", () => {
         WEEKLY,
         mine(daily),
         t,
+        "de",
       ),
     ).toEqual([
       {
@@ -214,12 +305,13 @@ describe("recurrenceRowsWithoutOccurrence", () => {
         WEEKLY,
         mine({ rrule_count: 10 }),
         t,
+        "de",
       ),
     ).toEqual([
       {
-        label: "cal.create.fieldRecurrenceCount",
-        theirs: "conflict.theirs: 6",
-        mine: "conflict.mine: 10",
+        label: "conflict.seriesEnd",
+        theirs: "conflict.theirs: conflict.seriesEndCount(6)",
+        mine: "conflict.mine: conflict.seriesEndCount(10)",
       },
     ]);
   });
@@ -232,6 +324,7 @@ describe("recurrenceRowsWithoutOccurrence", () => {
         WEEKLY,
         mine(daily),
         t,
+        "de",
       ),
     ).toEqual([
       {
@@ -240,8 +333,8 @@ describe("recurrenceRowsWithoutOccurrence", () => {
         mine: "conflict.mine: cal.recur.daily",
       },
       {
-        label: "cal.create.fieldRecurrenceCount",
-        theirs: "conflict.theirs: —",
+        label: "conflict.seriesEnd",
+        theirs: "conflict.theirs: 14. Juni 2026",
         mine: "conflict.mine: cal.create.recurrenceCountUnlimited",
       },
     ]);
@@ -255,6 +348,7 @@ describe("recurrenceRowsWithoutOccurrence", () => {
         WEEKLY,
         null,
         t,
+        "de",
       ),
     ).toEqual([]);
   });
@@ -262,9 +356,9 @@ describe("recurrenceRowsWithoutOccurrence", () => {
   test("die andere Seite hat die Regel nicht geändert → keine Zeilen", () => {
     // `theirs` fehlt dann in der Praxis, weil die andere Seite genau diese
     // Occurrence abgesagt hat.
-    expect(recurrenceRowsWithoutOccurrence(foreignRow(), [MONDAY], WEEKLY, mine(daily), t)).toEqual(
-      [],
-    );
+    expect(
+      recurrenceRowsWithoutOccurrence(foreignRow(), [MONDAY], WEEKLY, mine(daily), t, "de"),
+    ).toEqual([]);
   });
 
   test("ohne hydrierte Basis → keine Zeilen", () => {
@@ -275,6 +369,7 @@ describe("recurrenceRowsWithoutOccurrence", () => {
         null,
         mine(daily),
         t,
+        "de",
       ),
     ).toEqual([]);
   });
@@ -289,6 +384,7 @@ describe("recurrenceRowsWithoutOccurrence", () => {
       WEEKLY,
       mine(daily),
       t,
+      "de",
     );
     expect(rows[0]?.theirs).toBe("conflict.theirs: cal.recur.weekly");
   });
@@ -300,6 +396,7 @@ describe("recurrenceRowsWithoutOccurrence", () => {
       WEEKLY,
       mine(daily),
       t,
+      "de",
     );
     expect(rows[0]?.theirs).toBe("conflict.theirs: cal.recur.weekly");
   });
@@ -311,6 +408,7 @@ describe("recurrenceRowsWithoutOccurrence", () => {
       WEEKLY,
       mine(daily),
       t,
+      "de",
     );
     expect(rows[0]?.theirs).toBe("conflict.theirs: cal.recur.weekly");
   });

@@ -35,7 +35,7 @@ function harness(replaceImpl: (vars: unknown) => Promise<unknown> = () => Promis
       return replaceImpl(vars);
     },
     showToast: (o) => toasts.push(o),
-    t: (key: string, opts?: Record<string, string>) =>
+    t: (key: string, opts?: Record<string, string | number>) =>
       opts?.recipe !== undefined ? `${key}:${opts.recipe}` : key,
     lang: "de",
   };

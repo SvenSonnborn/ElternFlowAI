@@ -346,6 +346,8 @@
       "fieldNotes": "Notes",
       "save": "Save",
       "recurrenceAppliesToAll": "Changes to the repeat apply to every event in the series.",
+      "recurrenceLosesChanges_one": "{{count}} individually changed or cancelled event will be lost.",
+      "recurrenceLosesChanges_other": "{{count}} individually changed or cancelled events will be lost.",
       "dateStaysForAll": "Under “All events”, only the time changes. The dates of the series stay the same.",
       "error": {
         "titleRequired": "Title cannot be empty",
@@ -725,7 +727,16 @@
     "mine": "Your version",
     "keepMine": "Save your version",
     "keepTheirs": "Keep the other version",
-    "deleteAnyway": "Delete anyway"
+    "deleteAnyway": "Delete anyway",
+    "seriesEnd": "End of the series",
+    "seriesEndCount_one": "after {{count}} event",
+    "seriesEndCount_other": "after {{count}} events",
+    "thisEvent": "This event",
+    "cancelled": "Cancelled",
+    "notInSeries": "No longer in the series",
+    "followingField": "{{field}}, following events",
+    "losesChanges_one": "If you save your version, {{count}} individually changed or cancelled event will be lost.",
+    "losesChanges_other": "If you save your version, {{count}} individually changed or cancelled events will be lost."
   },
   "sample": {
     "family": {

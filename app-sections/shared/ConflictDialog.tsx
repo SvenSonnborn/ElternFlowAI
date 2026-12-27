@@ -27,8 +27,12 @@ interface ConflictDialogProps {
  * wie „behalten": nichts tun heißt hier, dass die fremde Fassung gilt.
  *
  * `rows` darf leer sein (siehe `ShowConflictOptions.rows` in `conflictStore.ts`
- * für die möglichen Gründe). Dann steht der Text allein — stilles
- * Durchwinken wäre der Fehler, gegen den der Dialog gebaut ist.
+ * für die möglichen Gründe). Dann stehen der Text und höchstens `warning`
+ * allein — stilles Durchwinken wäre der Fehler, gegen den der Dialog gebaut ist.
+ *
+ * `warning` steht unter der Liste statt als letzte Zeile darin: Bei vielen
+ * Zeilen läge sie sonst außer Sicht, während der Knopf, vor dem sie warnt,
+ * schon zu sehen ist.
  */
 export function ConflictDialog({ entry, onKeepMine, onKeepTheirs }: ConflictDialogProps) {
   const { theme } = useTheme();
@@ -93,12 +97,22 @@ export function ConflictDialog({ entry, onKeepMine, onKeepTheirs }: ConflictDial
                     {row.label}
                   </Text>
                   <Text variant="body">{row.theirs}</Text>
-                  <Text variant="body" tone="primaryStrong">
-                    {row.mine}
-                  </Text>
+                  {row.mine === undefined ? null : (
+                    <Text variant="body" tone="primaryStrong">
+                      {row.mine}
+                    </Text>
+                  )}
                 </View>
               ))}
             </ScrollView>
+          ) : null}
+
+          {entry.warning ? (
+            <View className="rounded-xl bg-warning-soft px-3 py-2">
+              <Text variant="caption" tone="accentStrong">
+                {entry.warning}
+              </Text>
+            </View>
           ) : null}
 
           <View style={{ gap: 8 }}>

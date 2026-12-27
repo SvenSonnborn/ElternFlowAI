@@ -2,7 +2,8 @@
  * Structural subset of i18next's `t` — narrow enough that the `TFunction` from
  * `useTranslation()` and one from a bare `createInstance()` both satisfy it.
  * i18next 27 distinguishes a key alone from a key with options. An optional
- * second parameter would also allow an explicit `undefined`.
+ * second parameter would also allow an explicit `undefined`. Numbers are allowed
+ * for `count`: i18next picks no plural form for a string.
  *
  * Sample fixtures take this as an argument instead of reaching for i18next's
  * module-level `t`. That global resolves against whatever language the running
@@ -13,5 +14,5 @@
  */
 export type Translate = {
   (key: string): string;
-  (key: string, params: Record<string, string>): string;
+  (key: string, params: Record<string, string | number>): string;
 };
