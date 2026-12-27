@@ -27,7 +27,7 @@ entscheiden oder besorgen müssen, um sie zu entblocken.
 
 | Schritt                                                                               | Aufwand | Vorher nötig                                            |
 | ------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------- |
-| [36. Textfarben im hellen Design](#36-textfarben-im-hellen-design) 🎨                 | S       | — (Sven hat freigegeben)                                |
+| [36. Textfarben im hellen Design](#36-textfarben-im-hellen-design) 🎨                 | S–M     | Freigabe für `themes.ts`                                |
 | [16. Kalender: Zeitzone und Reste](#16-kalender-zeitzone-und-reste) 🎨                | M–L     | gemeinsamer Durchgang                                   |
 | [17. Dashboard-Design](#17-dashboard-design) 🎨                                       | M       | gemeinsamer Durchgang                                   |
 | [18. Familie, Einstellungen, Aufgaben](#18-familie-einstellungen-aufgaben) 🎨         | M       | gemeinsamer Durchgang, Zielscreens für Coming-soon-Rows |
@@ -58,10 +58,13 @@ App. `patterns/*.md` bleiben gesperrt, bis Sven einen Schritt dafür freigibt. `
 
 ### 36. Textfarben im hellen Design
 
-**S** · Kommt zuerst, weil es jeden Screen betrifft und die Freigabe für `themes.ts` da ist.
+**S–M** · Türkis und Orange sind fertig ([ADR-087](./decision-log.md)), die übrigen Texttöne fehlen.
+Bleibt vorn, weil es jeden Screen betrifft.
+
+**Vorher nötig:** Svens Freigabe für die Töne in `themes.ts`.
 
 - [Weitere](./TODO.md#weitere-out-of-scope-items)
-  - Zwei Textfarben im hellen Design haben zu wenig Kontrast
+  - Nebentext, Platzhalter und Statusfarben im hellen Design haben zu wenig Kontrast
 
 ### 16. Kalender: Zeitzone und Reste
 
