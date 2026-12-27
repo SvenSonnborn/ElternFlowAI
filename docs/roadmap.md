@@ -27,7 +27,6 @@ entscheiden oder besorgen müssen, um sie zu entblocken.
 
 | Schritt                                                                               | Aufwand | Vorher nötig                                            |
 | ------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------- |
-| [36. Textfarben im hellen Design](#36-textfarben-im-hellen-design) 🎨                 | S–M     | Freigabe für `themes.ts`                                |
 | [16. Kalender: Zeitzone und Reste](#16-kalender-zeitzone-und-reste) 🎨                | M–L     | gemeinsamer Durchgang                                   |
 | [17. Dashboard-Design](#17-dashboard-design) 🎨                                       | M       | gemeinsamer Durchgang                                   |
 | [18. Familie, Einstellungen, Aufgaben](#18-familie-einstellungen-aufgaben) 🎨         | M       | gemeinsamer Durchgang, Zielscreens für Coming-soon-Rows |
@@ -55,16 +54,6 @@ entscheiden oder besorgen müssen, um sie zu entblocken.
 **Entschieden am 2026-12-23:** Diese Phase machen Sven und Claude zusammen, einheitlich mit der aktuellen
 App. `patterns/*.md` bleiben gesperrt, bis Sven einen Schritt dafür freigibt. `docs/COPY.md` ist seit
 2026-12-25 dauerhaft frei ([ADR-081](./decision-log.md)).
-
-### 36. Textfarben im hellen Design
-
-**S–M** · Türkis und Orange sind fertig ([ADR-087](./decision-log.md)), die übrigen Texttöne fehlen.
-Bleibt vorn, weil es jeden Screen betrifft.
-
-**Vorher nötig:** Svens Freigabe für die Töne in `themes.ts`.
-
-- [Weitere](./TODO.md#weitere-out-of-scope-items)
-  - Nebentext, Platzhalter und Statusfarben im hellen Design haben zu wenig Kontrast
 
 ### 16. Kalender: Zeitzone und Reste
 
@@ -142,6 +131,8 @@ Datenschutz-Seite liefert kein Designer.
   - Der Fokusrahmen der letzten Option in der Wiederholungsauswahl wird unten abgeschnitten
   - Die Tab-Leiste kürzt ihre Labels bei großer Systemschrift
   - Knöpfe schneiden ihre Beschriftung bei sehr großer Systemschrift ab
+  - Weiße Schrift auf Türkis, Orange und in Avataren hat zu wenig Kontrast
+  - Im dunklen Design haben Platzhalter und „Überfällig“ zu wenig Kontrast
 
 ### 19. Undo und Toast
 
