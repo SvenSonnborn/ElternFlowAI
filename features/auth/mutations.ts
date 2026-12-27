@@ -56,16 +56,17 @@ export function useSignIn() {
  * Das `flush()` steht **vor** dem `signOut`, weil eine verzögerte Löschung nur
  * unter der Session gelingt, die sie ausgelöst hat: Der Toast steht direkt
  * über der Tab-Bar, Einstellungen ist ein Tap — sich innerhalb der fünf
- * Sekunden abzumelden ist erreichbar. Danach träfe das `DELETE` einer Aufgabe
- * unter RLS null Zeilen und meldete dabei **keinen** Fehler; die Mutation
- * „gelänge", gelöscht wäre nichts, und beim nächsten Login stünde die Aufgabe
- * wieder da. Bei einem Termin wirft `fetchEventById` stattdessen, und der
- * Fehler-Toast stünde erst über dem Login: Sein Store liegt auf Modulebene und
- * überdauert den `ToastProvider`.
+ * Sekunden abzumelden ist erreichbar. Danach scheiterte das Löschen: `anon`
+ * darf `delete_task` nicht ausführen, und bei einem Termin wirft
+ * `fetchEventById`. Gelöscht wäre nichts, der Eintrag stünde beim nächsten Login
+ * wieder da, und der Fehler-Toast stünde erst über dem Login: Sein Store liegt
+ * auf Modulebene und überdauert den `ToastProvider`.
  *
- * Query-Cache, Toasts, Konflikte und optimistische Termine räumt nicht dieser
- * Hook, sondern `useClearOnAccountChange`: So trifft es auch eine Sitzung, die
- * von selbst endet, und bei gescheitertem `signOut` bleiben die Daten.
+ * Query-Cache, Toasts, Konflikte, optimistische Termine und den Aufgabenfilter
+ * räumt nicht dieser Hook, sondern `useClearOnAccountChange`: So trifft es auch
+ * eine Sitzung, die von selbst endet. Bei gescheitertem `global` bleiben Sitzung
+ * und Daten; bei `"local"` entfernt auth-js die Sitzung vor der Anfrage, also
+ * wird auch dann geräumt, wenn sie scheitert.
  *
  * Ohne Argument meldet `signOut` das Konto auf allen Geräten ab (Supabase-Default
  * `global`). `"local"` braucht der Kontowechsel über einen Einladungslink: Sein
@@ -77,8 +78,8 @@ export function useSignOut() {
     // `void`, damit `mutate()` ohne Argument weiter typisiert.
     mutationFn: async (scope: "global" | "local" | void) => {
       // Warten, nicht nur anstoßen: `signOut` entfernt die lokale Session, und
-      // ein DELETE, das seinen Token erst danach auflöst, liefe unangemeldet und
-      // schlüge unter RLS lautlos fehl — `error: null` bei null getroffenen Zeilen.
+      // ein Löschen, das seinen Token erst danach auflöst, liefe unangemeldet und
+      // scheiterte; der Fehler-Toast stünde erst über dem Login.
       // Der Watchdog in `commit` begrenzt, wie lange das Abmelden dafür wartet.
       await usePendingDeleteStore.getState().flush();
       const { error } = await supabase.auth.signOut({ scope: scope ?? "global" });
