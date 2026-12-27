@@ -1346,6 +1346,25 @@ describe("EventEditScreen: was „Deine Fassung speichern“ kostet", () => {
 
   describe("Regelwechsel, die andere Seite hat nur diesen Termin angefasst", () => {
     const mine: EventWithRelations = { ...klavier, event_exceptions: [] };
+    const changedAlone = { label: "Dieser Termin", theirs: "Jetzt gespeichert: Einzeln geändert" };
+
+    it("dazu die Serie umbenannt: erst „Einzeln geändert“, dann der Titel", async () => {
+      const theirs: EventWithRelations = {
+        ...mine,
+        title: "Musikschule Nord",
+        event_exceptions: [{ ...klavier.event_exceptions![0]!, occurrence_date: "2026-06-29" }],
+      };
+      await saveCountAgainst(theirs, mine);
+
+      expect((await shownConflict()).rows).toEqual([
+        changedAlone,
+        {
+          label: "Titel",
+          theirs: "Jetzt gespeichert: Musikschule Nord",
+          mine: "Deine Fassung: Musikschule",
+        },
+      ]);
+    });
 
     it("verschoben und umbenannt: Dialog mit Warnsatz statt stillem Löschen", async () => {
       // An der Serie weicht nichts ab, und trotzdem löschte das Speichern die fremde Änderung.
@@ -1356,7 +1375,7 @@ describe("EventEditScreen: was „Deine Fassung speichern“ kostet", () => {
       await saveCountAgainst(theirs, mine);
 
       const { rows, warning, onKeepMine } = await shownConflict();
-      expect(rows).toEqual([]);
+      expect(rows).toEqual([changedAlone]);
       expect(warning).toBe(
         "Speicherst du deine Fassung, geht 1 einzeln geänderter oder abgesagter Termin verloren.",
       );
@@ -1380,6 +1399,19 @@ describe("EventEditScreen: was „Deine Fassung speichern“ kostet", () => {
         "Speicherst du deine Fassung, geht 1 einzeln geänderter oder abgesagter Termin verloren.",
       );
     });
+  });
+
+  it("Regelwechsel, die eigene Einzeländerung ist fremd aufgehoben: nicht „Einzeln geändert“", async () => {
+    // Der Stempel weicht ab, weil die Exception fehlt; verloren geht nur die Absage am 06.07.
+    const own = [{ ...klavier.event_exceptions![0]!, occurrence_date: "2026-06-29" }];
+    await saveCountAgainst(endsInJanuary(cancelledOn("2026-07-06")), {
+      ...klavier,
+      event_exceptions: own,
+    });
+
+    const { rows, warning } = await shownConflict();
+    expect(rows.map((row) => row.label)).toEqual(["Ende der Serie"]);
+    expect(warning).toContain("geht 1 einzeln geänderter");
   });
 
   it("„Dieser und folgende“ am ersten Termin mit Override: die Einzeltermine dahinter, nicht der eigene", async () => {
@@ -1670,9 +1702,9 @@ describe("EventEditScreen: dieser und folgende auf einer Occurrence mit Override
     const { rows } = useConflictStore.getState().queue[0]!;
     expect(rows).toEqual([
       {
-        label: i18n.t("cal.edit.fieldTitle"),
-        theirs: `${i18n.t("conflict.theirs")}: Musikschule Nord`,
-        mine: `${i18n.t("conflict.mine")}: Musikschule`,
+        label: "Titel, folgende Termine",
+        theirs: "Jetzt gespeichert: Musikschule Nord",
+        mine: "Deine Fassung: Musikschule",
       },
     ]);
   });
@@ -1704,16 +1736,160 @@ describe("EventEditScreen: dieser und folgende auf einer Occurrence mit Override
         mine: "Deine Fassung: Di., 23. Juni 2026, 18:00",
       },
       {
-        label: "Titel",
+        label: "Titel, folgende Termine",
         theirs: "Jetzt gespeichert: Musikschule Nord",
         mine: "Deine Fassung: Musikschule",
       },
       {
         label: "Von, folgende Termine",
-        theirs: "Jetzt gespeichert: Mo., 22. Juni 2026, 16:30",
-        mine: "Deine Fassung: Mo., 22. Juni 2026, 16:00",
+        theirs: "Jetzt gespeichert: 16:30",
+        mine: "Deine Fassung: 16:00",
       },
     ]);
+  });
+
+  // Der Termin selbst liegt jetzt am 25.06.; der 22. ist nur der Regel-Tag, an dem die Zeiten der
+  // Folgetermine verglichen werden.
+  it.each([
+    {
+      name: "andere Uhrzeit",
+      theirs: {
+        ...klavier,
+        start_at: "2026-06-01T14:30:00.000Z",
+        end_at: "2026-06-01T15:30:00.000Z",
+      },
+      start: ["16:30", "16:00"],
+      end: ["17:30", "17:00"],
+    },
+    {
+      name: "ganztägig",
+      theirs: klavierGanztag,
+      start: ["Ganztägig", "16:00"],
+      end: ["Ganztägig", "17:00"],
+    },
+    {
+      name: "bis nach Mitternacht: Das Ende behält seinen Tag",
+      theirs: {
+        ...klavier,
+        start_at: "2026-06-01T20:00:00.000Z",
+        end_at: "2026-06-01T23:00:00.000Z",
+      },
+      start: ["22:00", "16:00"],
+      end: ["Di., 23. Juni 2026, 01:00", "Mo., 22. Juni 2026, 17:00"],
+    },
+  ])(
+    "Datum geändert, Serie fremd geändert, $name: nur „folgende Termine“, ohne den Regel-Tag",
+    async ({ theirs, start, end }) => {
+      mockUpdateEvent.mockRejectedValueOnce(
+        new EventConflictError({ ...theirs, updated_at: "2026-10-01T09:00:00.000Z" }),
+      );
+      await pressSaveOn("2026-06-22", "forward", setStartDay);
+
+      await waitFor(() => expect(useConflictStore.getState().queue).toHaveLength(1));
+      const row = (label: string, [saved, mine]: string[]) => ({
+        label: `${label}, folgende Termine`,
+        theirs: `Jetzt gespeichert: ${saved}`,
+        mine: `Deine Fassung: ${mine}`,
+      });
+      expect(useConflictStore.getState().queue[0]!.rows).toEqual([
+        row("Von", start),
+        row("Bis", end),
+      ]);
+    },
+  );
+
+  describe("Termin ohne eigenen Override", () => {
+    const stamp = "2026-10-01T09:00:00.000Z";
+    /** Fremd an der Serie: neuer Titel und eine halbe Stunde später. */
+    const shifted: EventWithRelations = {
+      ...klavier,
+      title: "Musikschule Nord",
+      start_at: "2026-06-01T14:30:00.000Z",
+      end_at: "2026-06-01T15:30:00.000Z",
+      updated_at: stamp,
+    };
+
+    /** Speichert den 29.06. mit Ort „Raum 5“ gegen `theirs`. */
+    async function saveAgainst(theirs: EventWithRelations) {
+      mockUpdateEvent.mockRejectedValueOnce(new EventConflictError(theirs));
+      await pressSaveOn("2026-06-29", "forward", setLocation);
+    }
+
+    it.each([
+      {
+        place: "Raum 8",
+        first: [
+          { label: "Ort", theirs: "Jetzt gespeichert: Raum 8", mine: "Deine Fassung: Raum 5" },
+        ],
+      },
+      { place: "Raum 5", first: [] },
+    ])(
+      "fremd „Nur diesen“ mit Ort „$place“ und „Alle“ mit neuem Titel: Der Titel der Serie steht da",
+      async ({ place, first }) => {
+        await saveAgainst({
+          ...klavier,
+          title: "Musikschule Nord",
+          updated_at: stamp,
+          event_exceptions: [
+            {
+              ...klavier.event_exceptions![0]!,
+              occurrence_date: "2026-06-29",
+              override: {
+                title: "Musikschule",
+                start_at: "2026-06-29T14:00:00.000Z",
+                end_at: "2026-06-29T15:00:00.000Z",
+                location: place,
+                description: null,
+                all_day: false,
+              },
+              updated_at: stamp,
+            },
+          ],
+        });
+
+        await waitFor(() => expect(useConflictStore.getState().queue).toHaveLength(1));
+        expect(mockUpdateEvent).toHaveBeenCalledTimes(1);
+        expect(useConflictStore.getState().queue[0]!.rows).toEqual([
+          ...first,
+          {
+            label: "Titel, folgende Termine",
+            theirs: "Jetzt gespeichert: Musikschule Nord",
+            mine: "Deine Fassung: Musikschule",
+          },
+        ]);
+      },
+    );
+
+    // Wächter: Ohne fremden Override sagen Termin und Serie dasselbe.
+    it("nur die Serie fremd geändert: eine Zeile je Feld, mit Tag und ohne Zusatz", async () => {
+      await saveAgainst(shifted);
+
+      await waitFor(() => expect(useConflictStore.getState().queue).toHaveLength(1));
+      expect(useConflictStore.getState().queue[0]!.rows).toEqual([
+        {
+          label: "Titel",
+          theirs: "Jetzt gespeichert: Musikschule Nord",
+          mine: "Deine Fassung: Musikschule",
+        },
+        {
+          label: "Von",
+          theirs: "Jetzt gespeichert: Mo., 29. Juni 2026, 16:30",
+          mine: "Deine Fassung: Mo., 29. Juni 2026, 16:00",
+        },
+        {
+          label: "Bis",
+          theirs: "Jetzt gespeichert: Mo., 29. Juni 2026, 17:30",
+          mine: "Deine Fassung: Mo., 29. Juni 2026, 17:00",
+        },
+      ]);
+    });
+
+    it("fremde Änderung ohne Inhaltsabweichung: stilles Nachspeichern", async () => {
+      await saveAgainst({ ...klavier, updated_at: stamp });
+
+      await waitFor(() => expect(mockUpdateEvent).toHaveBeenCalledTimes(2));
+      expect(useConflictStore.getState().queue).toHaveLength(0);
+    });
   });
 
   it.each([
@@ -1790,7 +1966,7 @@ describe("EventEditScreen: dieser und folgende auf einer Occurrence mit Override
 
     await waitFor(() => expect(useConflictStore.getState().queue).toHaveLength(1));
     const { rows, onKeepMine } = useConflictStore.getState().queue[0]!;
-    expect(rows.map((row) => row.label)).toEqual([i18n.t("cal.edit.fieldTitle")]);
+    expect(rows.map((row) => row.label)).toEqual(["Titel, folgende Termine"]);
 
     await act(() => {
       onKeepMine();

@@ -734,6 +734,7 @@
     "thisEvent": "Dieser Termin",
     "cancelled": "Abgesagt",
     "notInSeries": "Nicht mehr in der Serie",
+    "changedAlone": "Einzeln geändert",
     "followingField": "{{field}}, folgende Termine",
     "losesChanges_one": "Speicherst du deine Fassung, geht {{count}} einzeln geänderter oder abgesagter Termin verloren.",
     "losesChanges_other": "Speicherst du deine Fassung, gehen {{count}} einzeln geänderte oder abgesagte Termine verloren."

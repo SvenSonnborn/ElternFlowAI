@@ -1,4 +1,4 @@
-import { format } from "date-fns";
+import { format, isSameDay } from "date-fns";
 import { de as deLocale, enUS as enLocale } from "date-fns/locale";
 import { router, Stack, useLocalSearchParams, useNavigation } from "expo-router";
 import { useMemo, useRef, useState } from "react";
@@ -532,6 +532,7 @@ export function EventEditScreen() {
    * dieselben sechs Felder, nur unter anderen Typen (`Date` vs. ISO-String für
    * die Zeiten kommt hier schon aufgelöst als `Date` an). `allDay` hat keine
    * eigene Zeile: „Von" und „Bis" zeigen dann „Ganztägig" statt der Uhrzeit.
+   * `timeOnly` lässt bei beiden den Tag weg.
    */
   function formatField(
     field: Exclude<EventConflictField, "recurrence">,
@@ -543,12 +544,13 @@ export function EventEditScreen() {
       location: string | null;
       description: string | null;
     },
+    timeOnly = false,
   ): string {
     const datePattern = lang === "de" ? "E, d. MMM yyyy" : "E, MMM d, yyyy";
-    const dateTime = (at: Date) =>
-      `${format(at, datePattern, { locale: dateLocale })}, ${
-        source.allDay ? t("cal.span.allDay") : format(at, "HH:mm")
-      }`;
+    const dateTime = (at: Date) => {
+      const time = source.allDay ? t("cal.span.allDay") : format(at, "HH:mm");
+      return timeOnly ? time : `${format(at, datePattern, { locale: dateLocale })}, ${time}`;
+    };
     switch (field) {
       case "title":
         return source.title || "—";
@@ -671,20 +673,22 @@ export function EventEditScreen() {
       // das stille Nachspeichern überschriebe sie. Eine fremde Absage lässt die
       // Serie stehen, verglichen wird darum auch ohne `theirs`. Die Version bleibt
       // die von `theirs`, die Regel-Occurrence trägt keine (`pickRuleOccurrence`).
-      // „Dieser und folgende" auf einem Override (Spec 2026-12-08, Nr. 7)
-      // schreibt beide Seiten: die Occurrence wörtlich (`vars.changes`, darum
-      // bleibt `seriesWrite` hier falsch) und die neue Serie aus
-      // `vars.tailChanges`. Verglichen wird darum auch auf beiden Seiten, die
-      // Regel-Seite aus demselben Grund wie unter „Alle": Der Override verdeckt
-      // eine fremde Änderung am Master, und das stille Nachspeichern trüge die
-      // veralteten `tailChanges` in die neue Serie.
+      // „Dieser und folgende" schreibt beide Seiten: die Occurrence wörtlich
+      // (`vars.changes`, darum bleibt `seriesWrite` hier falsch) und die neue
+      // Serie (`tail`: auf einem Override `vars.tailChanges`, sonst dieselben
+      // Werte). Verglichen wird darum auch auf beiden Seiten, die Regel-Seite aus
+      // demselben Grund wie unter „Alle": Ein Override, auch ein eben erst fremd
+      // angelegter, verdeckt eine fremde Änderung am Master, und das stille
+      // Nachspeichern trüge die veralteten Werte in die neue Serie.
       const seriesWrite = vars.scope === "all" && vars.isRecurring && baseRuleOccurrence !== null;
       const theirsSide = seriesWrite
         ? pickRuleOccurrence(row, theirs?.occurrenceKey ?? vars.occurrenceKey, theme)
         : theirs;
       const baseSide = seriesWrite ? baseRuleOccurrence : baseOccurrence;
+      const tail =
+        vars.scope === "forward" && vars.isRecurring ? (vars.tailChanges ?? vars.changes) : null;
       const theirsRule =
-        vars.tailChanges && theirs ? pickRuleOccurrence(row, theirs.occurrenceKey, theme) : null;
+        tail && theirs ? pickRuleOccurrence(row, theirs.occurrenceKey, theme) : null;
 
       // Fehlt die Basis (theoretisch: der Konflikt trifft vor der
       // Hydration ein), bleibt `fields` leer — aber der Guard darunter prüft
@@ -694,7 +698,7 @@ export function EventEditScreen() {
       // muss der Dialog erscheinen — ohne Zeilen, aber sichtbar. Auch ohne
       // `theirs` wird nie still gespeichert: Weicht unter „Alle“ kein Feld der
       // Serie ab, bleibt immer noch der fehlende Termin zu melden.
-      // Für die Regel-Seite unter Nr. 7 gilt dasselbe: `ruleFields` ist `null`,
+      // Für die Regel-Seite von `tail` gilt dasselbe: `ruleFields` ist `null`,
       // wenn sie sich nicht feststellen lässt (keine fremde Regel-Occurrence
       // oder keine eingefrorene Basis), und `null` speichert nicht still
       // durch. Ist dann auch `fields` leer, erscheint der Dialog ohne Zeilen.
@@ -703,14 +707,15 @@ export function EventEditScreen() {
           ? differingEventFields(theirsSide, vars.changes, baseSide, vars.recurrence)
           : [];
       const ruleFields =
-        vars.tailChanges && theirsRule && baseRuleOccurrence
-          ? differingEventFields(theirsRule, vars.tailChanges, baseRuleOccurrence)
+        tail && theirsRule && baseRuleOccurrence
+          ? differingEventFields(theirsRule, tail, baseRuleOccurrence)
           : null;
       // Gegen die fremde Fassung gezählt, auf die das nächste Speichern trifft.
       const lost = await lostExceptions(row, vars);
       // Ein Regelwechsel löscht auch die Exception des bearbeiteten Termins, und
       // der Vergleich auf der Serien-Seite sieht sie nicht. Ist sie neu, weiß der
-      // Nutzer womöglich nichts von ihr. Ältere zählte schon der Hinweis im Formular.
+      // Nutzer womöglich nichts von ihr. Nur die dieses Termins: Eine neue an einem
+      // anderen Tag bleibt hier unbemerkt (docs/TODO.md).
       const losesForeignChange =
         lost > 0 &&
         theirs !== null &&
@@ -729,7 +734,7 @@ export function EventEditScreen() {
         baseSide &&
         !losesForeignChange &&
         fields.length === 0 &&
-        (!vars.tailChanges || ruleFields?.length === 0)
+        (!tail || ruleFields?.length === 0)
       ) {
         if (autoRetries < MAX_CONFLICT_AUTO_RETRIES) {
           save({ ...vars, baseVersion: theirs.version }, autoRetries + 1);
@@ -747,27 +752,38 @@ export function EventEditScreen() {
       });
       const mineSource = sourceOf(vars.changes);
       type FieldArgs = Parameters<typeof formatField>;
-      const sides = (field: FieldArgs[0], theirsOf: FieldArgs[1], mineOf: FieldArgs[1]) => ({
-        theirs: `${t("conflict.theirs")}: ${formatField(field, theirsOf)}`,
-        mine: `${t("conflict.mine")}: ${formatField(field, mineOf)}`,
+      const sides = (
+        field: FieldArgs[0],
+        theirsOf: FieldArgs[1],
+        mineOf: FieldArgs[1],
+        timeOnly = false,
+      ) => ({
+        theirs: `${t("conflict.theirs")}: ${formatField(field, theirsOf, timeOnly)}`,
+        mine: `${t("conflict.mine")}: ${formatField(field, mineOf, timeOnly)}`,
       });
 
-      // Die Regel-Zeilen unter Nr. 7: fremde Serie gegen `tailChanges`. Steht das
-      // Feld schon auf der Occurrence-Seite, trennt der Zusatz im Label die beiden;
-      // stünden dort dieselben Texte noch einmal, entfällt die Zeile.
-      // `tailChanges` führt keine Regel mit, `recurrence` kommt hier also nicht vor.
-      const tailSource = vars.tailChanges ? sourceOf(vars.tailChanges) : null;
+      // Die Zeilen der Folgetermine: fremde Serie gegen `tail`. Stünden auf der
+      // Occurrence-Seite dieselben Texte, entfällt die Zeile. Der Tag ist der der
+      // Regel, nicht der eines Folgetermins, und zählt nur, wenn die Seiten darin
+      // abweichen. `tail` führt keine Regel mit, `recurrence` kommt hier also nicht vor.
+      const tailSource = tail ? sourceOf(tail) : null;
       const ruleRows =
         theirsRule && tailSource && ruleFields
           ? ruleFields.flatMap((field) => {
               if (field === "recurrence") return [];
-              const label = t(FIELD_LABEL_KEY[field]);
-              const series = sides(field, theirsRule, tailSource);
-              if (!theirsSide || !fields.includes(field)) return [{ label, ...series }];
-              const own = sides(field, theirsSide, mineSource);
-              return own.theirs === series.theirs && own.mine === series.mine
-                ? []
-                : [{ label: t("conflict.followingField", { field: label }), ...series }];
+              if (theirsSide && fields.includes(field)) {
+                const own = sides(field, theirsSide, mineSource);
+                const series = sides(field, theirsRule, tailSource);
+                if (own.theirs === series.theirs && own.mine === series.mine) return [];
+              }
+              const at = field === "end_at" ? "endAt" : "startAt";
+              const timeOnly = isSameDay(theirsRule[at], tailSource[at]);
+              return [
+                {
+                  label: t("conflict.followingField", { field: t(FIELD_LABEL_KEY[field]) }),
+                  ...sides(field, theirsRule, tailSource, timeOnly),
+                },
+              ];
             })
           : [];
 
@@ -806,25 +822,32 @@ export function EventEditScreen() {
         return;
       }
 
-      // Nur unter „Alle“, sonst kam oben der Toast. Ohne eigene Seite, weil dort
-      // die Serie geschrieben wird und nicht dieser Termin.
+      // Was mit dem Termin selbst ist, nur unter „Alle“ (ohne `theirs` kam sonst
+      // oben der Toast). Ohne eigene Seite, weil dort die Serie geschrieben wird
+      // und nicht dieser Termin. `isException`, weil der Stempel auch abweicht,
+      // wenn die andere Seite die Einzeländerung aufgehoben hat.
       const cancelled = row.event_exceptions?.some(
         (ex) => ex.occurrence_date === vars.occurrenceKey && ex.action === "cancelled",
       );
-      const goneRows: ConflictRow[] = theirs
-        ? []
-        : [
+      let eventState: string | null = null;
+      if (!theirs) eventState = cancelled ? "conflict.cancelled" : "conflict.notInSeries";
+      else if (vars.scope === "all" && losesForeignChange && theirs.isException) {
+        eventState = "conflict.changedAlone";
+      }
+      const eventRows: ConflictRow[] = eventState
+        ? [
             {
               label: t("conflict.thisEvent"),
-              theirs: `${t("conflict.theirs")}: ${t(cancelled ? "conflict.cancelled" : "conflict.notInSeries")}`,
+              theirs: `${t("conflict.theirs")}: ${t(eventState)}`,
             },
-          ];
+          ]
+        : [];
 
       conflict.show({
         title: t("conflict.title"),
         body: t("conflict.body.event"),
         warning: lost > 0 ? t("conflict.losesChanges", { count: lost }) : undefined,
-        rows: goneRows.concat(
+        rows: eventRows.concat(
           theirsSide === null
             ? rowsWithoutOccurrence
             : fields
