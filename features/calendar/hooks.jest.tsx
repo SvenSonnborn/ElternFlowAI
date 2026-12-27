@@ -117,6 +117,14 @@ function LoadingProbe() {
   return <Text>{`${isLoading ? "lädt" : "fertig"}, ${data === null ? "null" : "Termin"}`}</Text>;
 }
 
+describe("useEvent ohne Sitzung", () => {
+  it("die deaktivierte Query zählt nicht als Laden", async () => {
+    useSessionStore.setState({ session: null, initialized: true });
+    const view = await renderScreen(<LoadingProbe />);
+    expect(view.getByText("fertig, null")).toBeTruthy();
+  });
+});
+
 describe("useEvent offline", () => {
   afterEach(() => onlineManager.setOnline(true));
 

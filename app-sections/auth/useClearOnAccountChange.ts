@@ -5,11 +5,13 @@ import { useConflictStore } from "@/app-sections/shared/conflictStore";
 import { useToastStore } from "@/app-sections/shared/toastStore";
 import { useSessionStore } from "@/features/auth/session";
 import { useOptimisticEventsStore } from "@/features/calendar/optimisticEvents";
+import { useTaskFilterStore } from "@/features/tasks/filterStore";
 
 /**
  * Räumt weg, was vom bisherigen Konto noch da ist, sobald die Konto-Id der
- * Sitzung wechselt: Konflikt-Dialoge, Toasts, Query-Cache und optimistische
- * Termine. Die Query-Keys tragen kein Konto, das nächste sähe sonst diese Daten.
+ * Sitzung wechselt: Konflikt-Dialoge, Toasts, Query-Cache, optimistische Termine
+ * und den Aufgabenfilter. Die Keys von Terminen, Aufgaben und Essensplänen tragen
+ * weder Konto noch Familie, das nächste sähe sonst diese Daten.
  *
  * Am Store statt am Knopf „Abmelden“, weil eine Sitzung auch von selbst endet.
  * Auch beim Anmelden, weil ohne Sitzung noch etwas eintreffen kann.
@@ -27,6 +29,7 @@ export function useClearOnAccountChange(): void {
         useToastStore.getState().clear();
         queryClient.clear();
         useOptimisticEventsStore.getState().clear();
+        useTaskFilterStore.getState().reset();
       }),
     [queryClient],
   );

@@ -8,6 +8,8 @@ import { useConflictStore } from "@/app-sections/shared/conflictStore";
 import { useToastStore } from "@/app-sections/shared/toastStore";
 import { useSessionStore } from "@/features/auth/session";
 import { useOptimisticEventsStore } from "@/features/calendar/optimisticEvents";
+import { DEFAULT_TASK_FILTER } from "@/features/tasks/filter";
+import { useTaskFilterStore } from "@/features/tasks/filterStore";
 
 import { useClearOnAccountChange } from "./useClearOnAccountChange";
 
@@ -35,23 +37,36 @@ function showConflict() {
   });
 }
 
-/** Legt in jeden der vier Orte etwas vom laufenden Konto. */
+/** Legt in jeden der fünf Orte etwas vom laufenden Konto. */
 function fill() {
   queryClient.setQueryData(["tasks"], ["Aufgabe"]);
   // `add` liest die Zeile nicht, ihr Inhalt zählt hier nicht.
   useOptimisticEventsStore.getState().add({ kind: "create", row: {} as never, serverId: "e1" });
   showConflict();
   useToastStore.getState().show({ title: "Hallo" });
+  useTaskFilterStore.getState().setStatus("done");
+  useTaskFilterStore.getState().setChild("c1");
 }
 
+const filter = () => {
+  const { status, due, childId } = useTaskFilterStore.getState();
+  return { status, due, childId };
+};
 const left = () => ({
   queries: queryClient.getQueryCache().getAll().length,
   entries: useOptimisticEventsStore.getState().entries.length,
   conflicts: useConflictStore.getState().queue.length,
   toasts: useToastStore.getState().toasts.length,
+  filter: filter(),
 });
-const NOTHING = { queries: 0, entries: 0, conflicts: 0, toasts: 0 };
-const EVERYTHING = { queries: 1, entries: 1, conflicts: 1, toasts: 1 };
+const NOTHING = { queries: 0, entries: 0, conflicts: 0, toasts: 0, filter: DEFAULT_TASK_FILTER };
+const EVERYTHING = {
+  queries: 1,
+  entries: 1,
+  conflicts: 1,
+  toasts: 1,
+  filter: { ...DEFAULT_TASK_FILTER, status: "done", childId: "c1" },
+};
 
 beforeEach(() => {
   queryClient = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } });
@@ -63,6 +78,7 @@ afterEach(() => {
   useOptimisticEventsStore.getState().clear();
   useConflictStore.setState({ queue: [] });
   useToastStore.getState().clear();
+  useTaskFilterStore.getState().reset();
   queryClient.clear();
 });
 
