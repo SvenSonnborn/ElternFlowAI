@@ -64,9 +64,9 @@ export function useSignIn() {
  *
  * Query-Cache, Toasts, Konflikte, optimistische Termine und den Aufgabenfilter
  * räumt nicht dieser Hook, sondern `useClearOnAccountChange`: So trifft es auch
- * eine Sitzung, die von selbst endet. Bei gescheitertem `global` bleiben Sitzung
- * und Daten; bei `"local"` entfernt auth-js die Sitzung vor der Anfrage, also
- * wird auch dann geräumt, wenn sie scheitert.
+ * eine Sitzung, die von selbst endet. Ein Fehler von `signOut` heißt nicht, dass
+ * sie noch da ist: Ohne Netz behält auth-js sie bei `global`, bei `"local"`
+ * entfernt es sie vor der Anfrage. Geräumt wird, sobald sie weg ist.
  *
  * Ohne Argument meldet `signOut` das Konto auf allen Geräten ab (Supabase-Default
  * `global`). `"local"` braucht der Kontowechsel über einen Einladungslink: Sein

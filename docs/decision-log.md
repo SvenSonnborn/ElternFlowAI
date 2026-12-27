@@ -2878,7 +2878,7 @@ Query-Cache und noch nicht bestätigte Terminänderungen leerte nur `useSignOut`
 1. **[useClearOnAccountChange](../app-sections/auth/useClearOnAccountChange.ts) leert, sobald die Konto-Id der Sitzung wechselt:** Konflikte, Toasts, Query-Cache, optimistische Termine und den Aufgabenfilter. `useSignOut` räumt nicht mehr selbst auf.
 2. **Als Abo auf den `useSessionStore`, nicht als Effekt.** So ist geräumt, bevor `signOut` auflöst, und der Toast „Passwort gespeichert“ direkt danach bleibt stehen.
 3. **Auch beim Anmelden.** Was ohne Sitzung noch eintrifft, erreicht das nächste Konto nicht. Bis dahin zeichnet `ConflictDialogHost` nichts.
-4. **Geräumt wird, wenn die Sitzung weg ist, nicht wenn `signOut` gelingt.** Scheitert das Abmelden auf allen Geräten, bleiben Sitzung und Daten. Beim Abmelden nur auf diesem Gerät (`local`) ist die Sitzung auch dann weg, wenn die Anfrage scheitert, und es wird geräumt.
+4. **Geräumt wird, wenn die Sitzung weg ist, nicht wenn `signOut` gelingt.** Scheitert das Abmelden auf allen Geräten am Netz, behält auth-js die Sitzung, und die Daten bleiben. Beim Abmelden nur auf diesem Gerät (`local`) oder mit einem ungültigen Refresh-Token ist die Sitzung trotz Fehler weg, und es wird geräumt.
 
 ### Verworfen
 
