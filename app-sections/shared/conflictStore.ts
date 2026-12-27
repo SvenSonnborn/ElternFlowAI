@@ -52,8 +52,10 @@ export interface ShowConflictOptions {
    * hierher kommt. Zwei Gründe für beide Aufrufer (Kalender und Aufgaben): Die
    * eigene Basis war beim Eintreffen des Konflikts noch nicht hydriert
    * (`baseOccurrence`/`baseTask === null`), oder das Auto-Retry-Limit ist
-   * erschöpft, ohne dass ein Feld abweicht. Fehlt im Kalender die Occurrence in
-   * der fremden Fassung, ist die Liste nicht leer: Die erste Zeile nennt sie.
+   * erschöpft, ohne dass ein Feld abweicht. Im Kalender kommt ein dritter dazu:
+   * Ein Regelwechsel löscht eine fremde Einzeländerung, und nur `warning` sagt
+   * es. Fehlt dort die Occurrence in der fremden Fassung, ist die Liste nicht
+   * leer: Die erste Zeile nennt sie.
    */
   rows: ConflictRow[];
   /**
