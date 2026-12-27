@@ -1976,7 +1976,7 @@ select is(
 
 -- ── Backfill: all_day in Overrides mit eigener Zeit ─────────────────────────
 
--- 53 Das `update` aus 20261226120000_event_change_all_day.sql, hier wiederholt: eine
+-- 53 Das `update` aus 20261227181639_event_change_all_day.sql, hier wiederholt: eine
 --    ganztägige Serie (53) und eine mit Uhrzeit (54). Vorlage ist e3, weil sie keine
 --    Exception mitbringt; die von e2 trägt je nach Datenbank schon ein all_day.
 do $$ begin
