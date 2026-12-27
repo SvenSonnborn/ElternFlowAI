@@ -94,7 +94,7 @@ export function EventEditScreen() {
   const dateLocale = lang === "de" ? deLocale : enLocale;
   const today = useToday();
 
-  const { data: occurrence, ruleOccurrence, row, isLoading } = useEvent(id ?? "", occ);
+  const { data: occurrence, ruleOccurrence, row, isLoading, error } = useEvent(id ?? "", occ);
   const navigation = useNavigation();
   const { show } = useToast();
   const conflict = useConflict();
@@ -1072,8 +1072,12 @@ export function EventEditScreen() {
         </View>
       ) : !source ? (
         <View className="flex-1 items-center justify-center px-6">
-          <Text variant="listTitle" tone="danger">
+          <Text variant="listTitle" tone="danger" className="mb-2">
             {t("cal.edit.title")}
+          </Text>
+          <Text variant="caption" tone="inkSecondary">
+            {/* Nie die rohe Meldung, siehe `EventDetailScreen`. */}
+            {t(error ? mapEventError(error) : "cal.error.eventGone")}
           </Text>
           <View className="mt-4">
             <Button label={t("cal.detail.close")} variant="soft" onPress={goBackOrToKalender} />
