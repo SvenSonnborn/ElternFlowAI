@@ -4,7 +4,7 @@ import type { Json } from "@/features/supabase/database.types";
  * Der Vertrag von `event_exceptions.override`.
  *
  * Die Spalte ist freies `jsonb`; ihr Comment in
- * [20261226120000_event_change_all_day.sql](../../supabase/migrations/20261226120000_event_change_all_day.sql)
+ * [20261227181639_event_change_all_day.sql](../../supabase/migrations/20261227181639_event_change_all_day.sql)
  * nennt sechs anerkannte Keys — `title`, `description`, `start_at`, `end_at`,
  * `location`, `all_day`. Wer sie liest, muss mit
  * allem rechnen, was tatsächlich darinsteht: Der einzige App-seitige Schreiber
