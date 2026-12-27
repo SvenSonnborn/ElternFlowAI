@@ -21,6 +21,8 @@ let mockPickerProps: DateTimePickerSheetProps | null = null;
 let mockFamilyOccurrences: CalendarOccurrence[] = [];
 /** Zählt die Läufe der Serienprüfung. */
 const mockSeriesCheck = jest.fn();
+/** Gesetzt, scheitert das Zählen der Einzeltermine, die ein Speichern löscht. */
+let mockLostError: Error | null = null;
 
 jest.mock("./eventConflicts", () => {
   const actual = jest.requireActual<typeof import("./eventConflicts")>("./eventConflicts");
@@ -42,11 +44,16 @@ jest.mock("@/app-sections/shared", () => ({
   },
 }));
 
-jest.mock("@/features/calendar", () => ({
-  ...jest.requireActual<typeof import("@/features/calendar")>("@/features/calendar"),
-  useFamilyEvents: () => ({ data: mockFamilyOccurrences, segments: [], hasData: true }),
-  useUpdateEvent: () => ({ mutateAsync: mockUpdateEvent, isPending: false, error: null }),
-}));
+jest.mock("@/features/calendar", () => {
+  const actual = jest.requireActual<typeof import("@/features/calendar")>("@/features/calendar");
+  return {
+    ...actual,
+    useFamilyEvents: () => ({ data: mockFamilyOccurrences, segments: [], hasData: true }),
+    useUpdateEvent: () => ({ mutateAsync: mockUpdateEvent, isPending: false, error: null }),
+    lostExceptions: (...args: Parameters<typeof actual.lostExceptions>) =>
+      mockLostError ? Promise.reject(mockLostError) : actual.lostExceptions(...args),
+  };
+});
 
 type NavState = {
   index: number;
@@ -1170,12 +1177,15 @@ describe("EventEditScreen: bearbeitete Occurrence fehlt in der fremden Fassung",
     });
   }
 
-  it("„Nur diesen“, fremde Seite hat die Occurrence abgesagt: Toast statt Dialog, nichts gespeichert", async () => {
-    await saveAgainst(cancelled, "this");
+  it.each<EditScope>(["this", "forward"])(
+    "Umfang „%s“, fremde Seite hat die Occurrence abgesagt: Toast statt Dialog, nichts gespeichert",
+    async (scope) => {
+      await saveAgainst(cancelled, scope);
 
-    await waitFor(expectGoneToast);
-    expect(mockUpdateEvent).toHaveBeenCalledTimes(1);
-  });
+      await waitFor(expectGoneToast);
+      expect(mockUpdateEvent).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it("„Dieser und folgende“, fremde Regel endet vor der Occurrence: Toast statt Dialog", async () => {
     await saveAgainst(
@@ -1187,13 +1197,206 @@ describe("EventEditScreen: bearbeitete Occurrence fehlt in der fremden Fassung",
     expect(mockUpdateEvent).toHaveBeenCalledTimes(1);
   });
 
-  it("„Alle“, Occurrence fehlt: Dialog wie bisher", async () => {
-    await saveAgainst(cancelled, "all");
-
+  /** Die Zeilen des Dialogs unter „Alle“; gespeichert ist bis dahin nur einmal, also nichts still. */
+  async function rowsForAll(theirs: EventWithRelations) {
+    await saveAgainst(theirs, "all");
     await waitFor(() => expect(useConflictStore.getState().queue).toHaveLength(1));
-    expect(mockShowToast).not.toHaveBeenCalledWith(
-      expect.objectContaining({ message: i18n.t("cal.error.eventGone") }),
+    expect(mockUpdateEvent).toHaveBeenCalledTimes(1);
+    expect(mockShowToast).not.toHaveBeenCalled();
+    return useConflictStore.getState().queue[0]!.rows;
+  }
+
+  it("„Alle“, fremde Absage ohne weitere Änderung: nur „Abgesagt“, ohne eigene Seite, nichts still gespeichert", async () => {
+    expect(await rowsForAll(cancelled)).toEqual([
+      { label: "Dieser Termin", theirs: "Jetzt gespeichert: Abgesagt" },
+    ]);
+  });
+
+  it("„Alle“, fremde Absage und neuer Titel der Serie: beide Zeilen, die Absage zuerst", async () => {
+    expect(await rowsForAll({ ...cancelled, title: "Musikschule Nord" })).toEqual([
+      { label: "Dieser Termin", theirs: "Jetzt gespeichert: Abgesagt" },
+      {
+        label: "Titel",
+        theirs: "Jetzt gespeichert: Musikschule Nord",
+        mine: "Deine Fassung: Musikschule",
+      },
+    ]);
+  });
+
+  it("„Alle“, die fremde Regel endet vorher: „Nicht mehr in der Serie“", async () => {
+    const shorter = { ...klavier, rrule_count: 2, event_exceptions: [] };
+    expect(await rowsForAll(shorter)).toEqual([
+      { label: "Dieser Termin", theirs: "Jetzt gespeichert: Nicht mehr in der Serie" },
+    ]);
+  });
+});
+
+describe("EventEditScreen: was „Deine Fassung speichern“ kostet", () => {
+  beforeEach(() => {
+    mockUpdateEvent.mockReset();
+    mockUpdateEvent.mockResolvedValue(undefined);
+    mockPickScope.mockReset();
+    mockShowToast.mockReset();
+    mockLostError = null;
+    mockNavState = stackedOverDetail();
+    useConflictStore.setState({ queue: [] });
+  });
+
+  afterEach(() => {
+    mockLostError = null;
+  });
+
+  const cancelledOn = (day: string) => ({
+    ...klavier.event_exceptions![0]!,
+    id: `x-${day}`,
+    occurrence_date: day,
+    action: "cancelled" as const,
+    override: null,
+  });
+
+  /** Fremd beendet am 20.01.2027, dazu die Einzeltermine `exceptions`. */
+  const endsInJanuary = (
+    ...exceptions: NonNullable<EventWithRelations["event_exceptions"]>
+  ): EventWithRelations => ({
+    ...klavier,
+    rrule_count: null,
+    rrule_until: "2027-01-20T22:59:59.999Z",
+    event_exceptions: exceptions,
+    updated_at: "2026-10-01T09:00:00.000Z",
+  });
+
+  async function open(row: EventWithRelations, occ: string) {
+    mockSearchParams = { id: "e1", occ };
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(calendarKeys.one("e1"), row);
+    await renderScreen(<EventEditScreen />, { queryClient });
+  }
+
+  const pressSave = () =>
+    fireEvent.press(screen.getByRole("button", { name: i18n.t("cal.edit.save") }));
+  const setCount = (count: string) =>
+    fireEvent.changeText(screen.getByLabelText(i18n.t("cal.create.fieldRecurrenceCount")), count);
+
+  /** Öffnet den 29.06., setzt die Anzahl auf 12 (erzwingt „Alle“) und speichert gegen `theirs`. */
+  async function saveCountAgainst(theirs: EventWithRelations) {
+    mockUpdateEvent.mockRejectedValueOnce(new EventConflictError(theirs));
+    await open(klavier, "2026-06-29");
+    await setCount("12");
+    await pressSave();
+  }
+
+  async function shownConflict() {
+    await waitFor(() => expect(useConflictStore.getState().queue).toHaveLength(1));
+    return useConflictStore.getState().queue[0]!;
+  }
+
+  it("Regelwechsel gegen eine beendete Serie mit einer Absage: Enddatum und Warnsatz mit 1", async () => {
+    await saveCountAgainst(endsInJanuary(cancelledOn("2026-07-06")));
+
+    const { rows, warning } = await shownConflict();
+    expect(rows).toEqual([
+      {
+        label: "Ende der Serie",
+        theirs: "Jetzt gespeichert: 20. Januar 2027",
+        mine: "Deine Fassung: nach 12 Terminen",
+      },
+    ]);
+    expect(warning).toBe(
+      "Speicherst du deine Fassung, geht 1 einzeln geänderter oder abgesagter Termin verloren.",
     );
+  });
+
+  it("Regelwechsel gegen eine Serie ohne Einzeländerungen: kein Warnsatz", async () => {
+    await saveCountAgainst(endsInJanuary());
+
+    expect((await shownConflict()).warning).toBeUndefined();
+  });
+
+  it("Regelwechsel, die fremde Serie endet vor dem Termin: erst der Termin, dann das Ende", async () => {
+    await saveCountAgainst({ ...klavier, rrule_count: 2, event_exceptions: [] });
+
+    expect((await shownConflict()).rows).toEqual([
+      { label: "Dieser Termin", theirs: "Jetzt gespeichert: Nicht mehr in der Serie" },
+      {
+        label: "Ende der Serie",
+        theirs: "Jetzt gespeichert: nach 2 Terminen",
+        mine: "Deine Fassung: nach 12 Terminen",
+      },
+    ]);
+  });
+
+  it("zweiter Konflikt nach „Deine Fassung speichern“: die Zahl der neuen fremden Fassung", async () => {
+    await saveCountAgainst(endsInJanuary(cancelledOn("2026-07-06")));
+    const first = await shownConflict();
+
+    useConflictStore.setState({ queue: [] });
+    mockUpdateEvent.mockRejectedValueOnce(
+      new EventConflictError(endsInJanuary(cancelledOn("2026-07-06"), cancelledOn("2026-07-13"))),
+    );
+    await act(() => {
+      first.onKeepMine();
+    });
+
+    expect((await shownConflict()).warning).toBe(
+      "Speicherst du deine Fassung, gehen 2 einzeln geänderte oder abgesagte Termine verloren.",
+    );
+  });
+
+  it("„Dieser und folgende“ am ersten Termin mit Override: die Einzeltermine dahinter, nicht der eigene", async () => {
+    // Nur mit `tailChanges` schneidet das Speichern hier die Serie; ohne sie behielte es
+    // alle Exceptions, und die Zahl wäre 0.
+    const row: EventWithRelations = {
+      ...klavier,
+      event_exceptions: [
+        {
+          ...klavier.event_exceptions![0]!,
+          occurrence_date: "2026-06-01",
+          override: { location: "Raum 2" },
+        },
+        cancelledOn("2026-07-06"),
+      ],
+    };
+    mockUpdateEvent.mockRejectedValueOnce(
+      new EventConflictError({ ...row, title: "Musikschule Nord" }),
+    );
+    await open(row, "2026-06-01");
+    await fireEvent.changeText(screen.getByLabelText(i18n.t("cal.edit.fieldNotes")), "Noten");
+    mockPickScope.mockResolvedValue("forward");
+    await pressSave();
+
+    expect((await shownConflict()).warning).toBe(
+      "Speicherst du deine Fassung, geht 1 einzeln geänderter oder abgesagter Termin verloren.",
+    );
+  });
+
+  it("scheitert das Zählen, erscheint der Toast mit „Erneut versuchen“ statt gar nichts", async () => {
+    mockLostError = new Error("Network request failed");
+    await saveCountAgainst(endsInJanuary(cancelledOn("2026-07-06")));
+
+    await waitFor(() =>
+      expect(mockShowToast).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: i18n.t("cal.edit.error.saveFailed"),
+          action: expect.objectContaining({ label: i18n.t("action.retry") }),
+        }),
+      ),
+    );
+    expect(useConflictStore.getState().queue).toHaveLength(0);
+  });
+
+  const appliesToAll = "Änderungen an der Wiederholung gelten für alle Termine der Serie.";
+
+  it.each([
+    [0, appliesToAll],
+    [1, `${appliesToAll} Dabei geht 1 einzeln geänderter oder abgesagter Termin verloren.`],
+    [2, `${appliesToAll} Dabei gehen 2 einzeln geänderte oder abgesagte Termine verloren.`],
+  ])("Formular, Regel geändert, %i Einzeltermine: Hinweis", async (count, hint) => {
+    const exceptions = [cancelledOn("2026-07-06"), cancelledOn("2026-07-13")].slice(0, count);
+    await open({ ...klavier, event_exceptions: exceptions }, "2026-06-29");
+    expect(screen.queryByText(/Dabei geh/)).toBeNull();
+    await setCount("12");
+
+    expect(screen.getByText(hint)).toBeTruthy();
   });
 });
 
@@ -1434,10 +1637,46 @@ describe("EventEditScreen: dieser und folgende auf einer Occurrence mit Override
     ]);
   });
 
-  it("Feld auf beiden Seiten abweichend: genau eine Zeile, die der Occurrence", async () => {
-    // Der Nutzer setzt den Ort auf „Raum 5“, die andere Seite auf „Raum 9“: Occurrence-
-    // und Serien-Seite weichen im selben Feld ab. ADR-070 und TODO.md halten fest, dass
-    // nur die Zeile der Occurrence-Seite erscheint.
+  it("Uhrzeit an Termin und Serie fremd geändert: „Von“ und „Von, folgende Termine“", async () => {
+    // Override und Serie beginnen fremd je eine halbe Stunde später; der Titel nur an der Serie.
+    mockUpdateEvent.mockRejectedValueOnce(
+      new EventConflictError({
+        ...klavier,
+        title: "Musikschule Nord",
+        start_at: "2026-06-01T14:30:00.000Z",
+        event_exceptions: klavier.event_exceptions!.map((ex) => ({
+          ...ex,
+          override: {
+            ...(ex.override as Record<string, string>),
+            start_at: "2026-06-23T16:30:00.000Z",
+          },
+        })),
+        updated_at: "2026-10-01T09:00:00.000Z",
+      }),
+    );
+    await pressSaveOn("2026-06-22", "forward", setLocation);
+
+    await waitFor(() => expect(useConflictStore.getState().queue).toHaveLength(1));
+    expect(useConflictStore.getState().queue[0]!.rows).toEqual([
+      {
+        label: "Von",
+        theirs: "Jetzt gespeichert: Di., 23. Juni 2026, 18:30",
+        mine: "Deine Fassung: Di., 23. Juni 2026, 18:00",
+      },
+      {
+        label: "Titel",
+        theirs: "Jetzt gespeichert: Musikschule Nord",
+        mine: "Deine Fassung: Musikschule",
+      },
+      {
+        label: "Von, folgende Termine",
+        theirs: "Jetzt gespeichert: Mo., 22. Juni 2026, 16:30",
+        mine: "Deine Fassung: Mo., 22. Juni 2026, 16:00",
+      },
+    ]);
+  });
+
+  it("Ort der Serie fremd geändert, vom Override nicht verdeckt: eine Zeile je Seite", async () => {
     mockUpdateEvent.mockRejectedValueOnce(
       new EventConflictError({
         ...klavier,
@@ -1452,6 +1691,11 @@ describe("EventEditScreen: dieser und folgende auf einer Occurrence mit Override
     expect(rows).toEqual([
       {
         label: i18n.t("cal.edit.fieldLocation"),
+        theirs: `${i18n.t("conflict.theirs")}: Raum 9`,
+        mine: `${i18n.t("conflict.mine")}: Raum 5`,
+      },
+      {
+        label: "Ort, folgende Termine",
         theirs: `${i18n.t("conflict.theirs")}: Raum 9`,
         mine: `${i18n.t("conflict.mine")}: Raum 5`,
       },
