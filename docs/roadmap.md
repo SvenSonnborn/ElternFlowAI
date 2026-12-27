@@ -63,8 +63,6 @@ Zeitzone ist ein eigenes Feature und deshalb übrig, dazu Kleinigkeiten.
 - [Calendar](./TODO.md#calendar-v1--siehe-adr-008)
   - Die Zone eines neuen Termins kommt unsichtbar vom Gerät
   - Bestandstermine tragen pauschal `Europe/Berlin`
-- [Auth / Onboarding](./TODO.md#auth--onboarding)
-  - Ein offener Konflikt-Dialog überlebt das Abmelden
 - [Weitere](./TODO.md#weitere-out-of-scope-items)
   - Kalender-Tageszellen sind bei 320 pt schmaler als 44
   - Auf Android folgt die Datumsauswahl dem Gerät, nicht der App

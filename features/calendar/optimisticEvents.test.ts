@@ -1577,7 +1577,7 @@ describe("Watchdog", () => {
   });
 
   test("`clear` leert den Store und lässt keinen Timer zurück", async () => {
-    // Das ist der Abmelde-Pfad: `useSignOut` räumt Query-Cache, Pending-Deletes
+    // Das ist der Abmelde-Pfad: `useClearOnAccountChange` räumt Query-Cache
     // und diesen Store, damit der Termin des Vorgängers nicht im Kalender des
     // nächsten Familienmitglieds steht.
     const spy = spyOn(console, "error").mockImplementation(() => {});

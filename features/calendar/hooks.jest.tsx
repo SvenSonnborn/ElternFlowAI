@@ -689,8 +689,8 @@ describe("Kalender-Mutationen: Overlay bis zur bestätigten Serverprojektion", (
     });
     expect(elternabende(OCTOBER)).toHaveLength(1);
 
-    // Dieselben zwei Schritte wie `useSignOut`, ohne auf die Mutation zu
-    // warten; danach lädt das nächste Konto denselben Range-Key.
+    // Dieselben zwei Schritte wie `useClearOnAccountChange`, ohne auf die
+    // Mutation zu warten; danach lädt das nächste Konto denselben Range-Key.
     await act(() => {
       queryClient.clear();
       useOptimisticEventsStore.getState().clear();
@@ -732,8 +732,8 @@ describe("Kalender-Mutationen: Overlay bis zur bestätigten Serverprojektion", (
     });
     expect(mockApplyChange).toHaveBeenCalledTimes(1);
 
-    // Dieselben zwei Schritte wie `useSignOut`, ohne auf die Mutation zu
-    // warten; danach lädt das nächste Konto denselben Range-Key.
+    // Dieselben zwei Schritte wie `useClearOnAccountChange`, ohne auf die
+    // Mutation zu warten; danach lädt das nächste Konto denselben Range-Key.
     await act(() => {
       queryClient.clear();
       useOptimisticEventsStore.getState().clear();

@@ -10,6 +10,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { InviteLinkHost } from "@/app-sections/auth/InviteLinkHost";
+import { useClearOnAccountChange } from "@/app-sections/auth/useClearOnAccountChange";
 import { ScopeSheetHost } from "@/app-sections/event/ScopeSheetHost";
 import { ConflictDialogHost, ToastProvider } from "@/app-sections/shared";
 import { useAppFonts } from "@/design-system/fonts";
@@ -27,6 +28,8 @@ void SplashScreen.preventAutoHideAsync();
 
 function ThemedStack() {
   const { theme, themeName } = useTheme();
+  // Vor `useInitSession`, damit das Abo schon vor dem ersten Sitzungswechsel steht.
+  useClearOnAccountChange();
   useInitSession();
   useEffect(() => initDeepLinkHandler(), []);
   // Offene Undo-Fenster schließen, wenn die App in den Hintergrund geht.

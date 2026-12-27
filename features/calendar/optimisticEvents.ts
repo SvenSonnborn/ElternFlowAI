@@ -456,10 +456,10 @@ interface OptimisticEventsState {
    */
   remove: (id: string) => void;
   /**
-   * Verwirft alle Einträge samt Watchdogs und Cache-Abos. Für das Abmelden:
-   * `useSignOut` räumt bereits den Query-Cache und die Pending-Deletes ab; ohne
-   * diesen dritten Store stünde der optimistische Termin des Vorgängers im
-   * Kalender des nächsten Familienmitglieds, das sich auf demselben Gerät
+   * Verwirft alle Einträge samt Watchdogs und Cache-Abos. Für den Wechsel des
+   * Kontos: `useClearOnAccountChange` leert den Query-Cache, der diesen Store
+   * nicht erreicht; ohne `clear` stünde der optimistische Termin des Vorgängers
+   * im Kalender des nächsten Familienmitglieds, das sich auf demselben Gerät
    * anmeldet — mit Titel, Ort und Kind-Zuordnung. Ohne das Ende der Abos liefe
    * die Prüfung jedes verworfenen Eintrags bei jedem Cache-Ereignis weiter.
    * Ein später Erfolg einer Mutation von vor dem Leeren legt nichts neu an,
