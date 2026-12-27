@@ -32,6 +32,14 @@ async function renderDialog(overrides: Partial<ConflictEntry> = {}, onKeepTheirs
 /** Alle sichtbaren Texte in Lesereihenfolge. */
 const texts = () => screen.getAllByText(/./).flatMap((node) => node.children);
 
+/** Ob ein Text in der scrollenden Fläche der Karte liegt. */
+function scrolls(text: ReturnType<typeof screen.getByText>) {
+  for (let node = text.parent; node; node = node.parent) {
+    if (node.type === "RCTScrollView") return true;
+  }
+  return false;
+}
+
 describe("ConflictDialog", () => {
   it("ohne Warnung: Vergleichszeilen, dann direkt die Knöpfe", async () => {
     await renderDialog();
@@ -69,10 +77,19 @@ describe("ConflictDialog", () => {
     const warning = screen.getByText(WARNING);
     expect(warning.props.className).toBe("text-accent-strong");
     expect(warning).toHaveStyle({ fontSize: textStyles.caption.fontSize });
-    const box = warning.parent!;
-    expect(box.props.className).toContain("bg-warning-soft");
-    // Der Kasten liegt direkt in der Karte, neben der Überschrift, nicht in der Liste.
-    expect(box.parent).toBe(screen.getByText("Gleichzeitig bearbeitet").parent);
+    expect(warning.parent!.props.className).toContain("bg-warning-soft");
+    expect(scrolls(warning)).toBe(false);
+  });
+
+  // Bei großer Systemschrift ist der Inhalt höher als der Bildschirm. Dann muss der
+  // Text scrollen und nicht der zweite Knopf unter den Rand rutschen.
+  it("Überschrift und Text scrollen mit, die Knöpfe nicht, und die Karte bleibt im Bild", async () => {
+    await renderDialog({ warning: WARNING });
+    expect(scrolls(screen.getByText("Gleichzeitig bearbeitet"))).toBe(true);
+    expect(scrolls(screen.getByText("Jemand anderes hat diesen Termin geändert."))).toBe(true);
+    expect(scrolls(screen.getByText("Deine Fassung speichern"))).toBe(false);
+    expect(scrolls(screen.getByText("Andere Fassung behalten"))).toBe(false);
+    expect(screen.getByText(WARNING).parent!.parent).toHaveStyle({ flexShrink: 1 });
   });
 
   it("die Warnung erscheint auch ohne Vergleichszeilen", async () => {

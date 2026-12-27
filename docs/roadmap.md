@@ -138,6 +138,7 @@ Datenschutz-Seite liefert kein Designer.
   - Die Spur eines ausgeschalteten Schalters ist im dunklen Design kaum sichtbar
   - Der Fokusrahmen der letzten Option in der Wiederholungsauswahl wird unten abgeschnitten
   - Die Tab-Leiste kürzt ihre Labels bei großer Systemschrift
+  - Knöpfe schneiden ihre Beschriftung bei sehr großer Systemschrift ab
 
 ### 19. Undo und Toast
 
