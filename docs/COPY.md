@@ -349,8 +349,8 @@ no form field names, have their own (`conflict.seriesEnd`, `conflict.thisEvent`)
 | `cal.create.recurrenceCountUnlimited` | Unbegrenzt | Unlimited |
 | `cal.create.noMember` | Niemand | Nobody |
 | `cal.create.save` | Hinzufügen | Add |
-| `cal.create.conflict_one` | Kollision mit {{title}} · {{from}}–{{to}} | Conflicts with {{title}} · {{from}}–{{to}} |
-| `cal.create.conflict_other` | {{count}} Kollisionen — {{title}} · {{from}}–{{to}} u.a. | {{count}} conflicts — {{title}} · {{from}}–{{to}} and more |
+| `cal.create.conflict_one` | Kollision mit {{title}} · {{when}} | Conflicts with {{title}} · {{when}} |
+| `cal.create.conflict_other` | {{count}} Kollisionen — {{title}} · {{when}} u.a. | {{count}} conflicts — {{title}} · {{when}} and more |
 | `cal.create.seriesConflict_one` | {{count}} Termin der Serie überschneidet sich, am {{date}} | {{count}} event in the series clashes, on {{date}} |
 | `cal.create.seriesConflict_other` | {{count}} Termine der Serie überschneiden sich, zuerst am {{date}} | {{count}} events in the series clash, first on {{date}} |
 | `cal.create.error.typeRequired` | Bitte einen Typ wählen | Pick a type |

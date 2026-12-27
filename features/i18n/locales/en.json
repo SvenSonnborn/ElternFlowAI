@@ -381,8 +381,8 @@
       "recurrenceCountUnlimited": "Unlimited",
       "noMember": "Nobody",
       "save": "Add",
-      "conflict_one": "Conflicts with {{title}} · {{from}}–{{to}}",
-      "conflict_other": "{{count}} conflicts — {{title}} · {{from}}–{{to}} and more",
+      "conflict_one": "Conflicts with {{title}} · {{when}}",
+      "conflict_other": "{{count}} conflicts — {{title}} · {{when}} and more",
       "seriesConflict_one": "{{count}} event in the series clashes, on {{date}}",
       "seriesConflict_other": "{{count}} events in the series clash, first on {{date}}",
       "error": {
