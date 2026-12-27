@@ -69,14 +69,16 @@ export function findSeriesConflicts(
 /**
  * Die Beginne aller Termine, die der Serientext der Warnung zählt; leer heißt, es
  * bleibt beim Text mit Titel und Uhrzeit. Der gilt, solange der Termin im Formular
- * selbst kollidiert und kein anderer Tag betroffen ist. Kollidiert an seinem Tag
+ * selbst kollidiert und kein anderer betroffen ist. Kollidiert an seinem Tag
  * nur ein Folgetermin (zu einer anderen Uhrzeit), gäbe es diesen Text nicht, und
  * die Kollision bliebe ohne Hinweis.
  *
  * `findConflicts` prüft das Datum im Formular, auch wenn die Serie dort gar nicht
  * oder schon mit einem Folgetermin steht. Dieser Tag zählt deshalb nur mit, wenn
  * - er mit einem **anderen** Termin kollidiert, nicht bloß mit der eigenen Serie,
- * - dort nicht schon ein Folgetermin kollidiert, sonst zählte er doppelt,
+ * - dort nicht schon ein Folgetermin kollidiert: Auf einem neuen Tag kann das je
+ *   nach Umfang derselbe Termin sein, er zählte doppelt. Sind Tag (`dayKept`) und
+ *   Regel unverändert, ist es immer ein anderer, und beide zählen,
  * - er zur Serie gehört. Bei unveränderter Regel (`ruleKept`) immer: Unter „Nur
  *   diesen“ und „Diesen und alle folgenden“ findet der Termin wirklich dort statt.
  *   Sonst nur, wenn die Vorschau `series` den Tag enthält („Werktags“ ab Samstag
@@ -93,16 +95,20 @@ export function seriesClashStarts(input: {
   /** Beginn im Formular. */
   startAt: Date;
   ruleKept: boolean;
+  /** Der Starttag im Formular ist der vom Öffnen. */
+  dayKept: boolean;
 }): Date[] {
-  const { series, followers, conflicts, startAt, ruleKept } = input;
+  const { series, followers, conflicts, startAt, ruleKept, dayKept } = input;
   const first = followers[0];
   if (!first) return [];
   const formDay = zonedDateKey(startAt, first.timezone);
   const onFormDay = (o: CalendarOccurrence) => zonedDateKey(o.startAt, o.timezone) === formDay;
   const formClashes = conflicts.some((o) => o.eventId !== first.eventId);
-  if (formClashes && followers.every(onFormDay)) return [];
+  const separate = ruleKept && dayKept;
+  if (formClashes && !separate && followers.every(onFormDay)) return [];
 
   const countsFormDay =
-    formClashes && !followers.some(onFormDay) && (ruleKept || series.some(onFormDay));
+    formClashes &&
+    (separate || (!followers.some(onFormDay) && (ruleKept || series.some(onFormDay))));
   return [...(countsFormDay ? [startAt] : []), ...followers.map((o) => o.startAt)];
 }

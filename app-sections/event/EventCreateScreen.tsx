@@ -183,6 +183,7 @@ export function EventCreateScreen() {
       conflicts,
       startAt,
       ruleKept: false,
+      dayKept: false,
     });
   }, [
     conflicts,

@@ -145,6 +145,7 @@ describe("seriesClashStarts", () => {
       conflicts: [on(form, "e2")],
       startAt: on(form).startAt,
       ruleKept: false,
+      dayKept: false,
       ...over,
     }).map((at) => at.getUTCDate());
 
@@ -167,6 +168,20 @@ describe("seriesClashStarts", () => {
     expect(days("08", { followers: [on("08"), on("15")] })).toEqual([8, 15]);
   });
 
+  test("bei unverändertem Tag ist ein Folgetermin dort ein anderer Termin und zählt eigens", () => {
+    const kept = { ruleKept: true, dayKept: true };
+    // Der vom 8. liegt einzeln auf dem 1., neben dem bearbeiteten.
+    expect(days("01", { followers: [on("01")], ...kept })).toEqual([1, 1]);
+    expect(days("01", { followers: [on("01"), on("15")], ...kept })).toEqual([1, 1, 15]);
+    expect(days("01", { followers: [on("01")], conflicts: [], ...kept })).toEqual([1]);
+    expect(days("01", { followers: [], ...kept })).toEqual([]);
+  });
+
+  test("mit neuer Regel zählt der Tag auch dann nur einmal, wenn er unverändert ist", () => {
+    // Die Einzeländerung fällt weg, am 8. steht nur noch der Termin der neuen Regel.
+    expect(days("08", { followers: [on("08"), on("15")], dayKept: true })).toEqual([8, 15]);
+  });
+
   test("eine Kollision nur mit der eigenen Serie zählt nicht", () => {
     expect(days("08", { conflicts: [on("08")] })).toEqual([15]);
     expect(days("08", { conflicts: [] })).toEqual([15]);
@@ -187,6 +202,7 @@ describe("seriesClashStarts", () => {
       conflicts: [occ({ eventId: "e2" })],
       startAt: new Date("2026-10-01T10:30:00.000Z"),
       ruleKept: true,
+      dayKept: false,
     });
     expect(starts).toHaveLength(2);
   });
