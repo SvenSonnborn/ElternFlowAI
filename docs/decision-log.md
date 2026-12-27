@@ -2837,3 +2837,28 @@ Accepted. Sven hat beide Eingriffe in die gesperrten Token-Dateien freigegeben. 
 
 - **Auf `bgRaised` tragen beide Töne keinen Text**, dort lägen sie unter 4,5:1. Wer das ändert, nimmt die Fläche in den Test auf und braucht einen dunkleren Ton.
 - **Nebentext, Platzhalter und Statusfarben verfehlen die Schwelle weiter.** Eintrag in [docs/TODO.md](./TODO.md).
+
+## ADR-088 — Nebentext, Platzhalter und Statusfarben im hellen Design dunkler (2026-12-27)
+
+### Status
+
+Accepted. Sven hat die Töne an Vorher-Nachher-Bildern gewählt und `themes.ts` und `colors.ts` dafür freigegeben. Ohne Spec. Löst den offenen Punkt aus [ADR-087](#adr-087--türkis-und-orange-als-textfarbe-stufe-800-türkis-dafür-nachgedunkelt-2026-12-27) ein.
+
+### Context
+
+Im hellen Design verfehlten auch Nebentext, Platzhalter, nicht gewählte Tabs, Fehlertexte und die Zahlen der Aufgaben-Kacheln die 4,5:1 der WCAG.
+
+### Decisions
+
+1. **Nebentext und Platzhalter rücken je eine Grau-Stufe dunkler**, `inkSecondary` auf 500, `inkTertiary` auf 400. Stufe 400 ist dafür auf `#616875` nachgedunkelt, damit sie auch auf `bgRaised` genügt.
+2. **`success`, `warning` und `danger` stehen im hellen Design auf Stufe 700**, Grün 700 ist dafür auf `#047857` nachgedunkelt. Eigene Texttöne braucht es nicht: Die hellen Flächen haben eigene `…Soft`-Töne, und wo eine Statusfarbe selbst Fläche ist (Häkchen, gefüllter Knopf), steht Weiß darauf und gewinnt ebenfalls.
+3. **Das Fach an einer Aufgabe steht in der Textfarbe**, die Typfarbe tönt nur die Fläche, wie bei den Terminpillen.
+
+### Verworfen
+
+- **Sanfter: Nebentext auf 400, Platzhalter auf dem alten Nebentext.** Beide wären kaum zu unterscheiden, und kleine Texte direkt auf dem App-Hintergrund blieben zu schwach.
+
+### Consequences
+
+- **Platzhalter heben sich weniger von echten Eingaben ab** als vorher.
+- **Weiße Schrift auf Türkis, Orange und in Avataren sowie zwei Töne im dunklen Design bleiben zu schwach.** Einträge in [docs/TODO.md](./TODO.md).
