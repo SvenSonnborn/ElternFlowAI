@@ -1,3 +1,6 @@
+import type { Session } from "@supabase/supabase-js";
+
+import { onlineManager } from "@tanstack/react-query";
 import { act, screen, waitFor, within } from "@testing-library/react-native";
 import { addDays, endOfMonth, startOfMonth } from "date-fns";
 import { useEffect } from "react";
@@ -5,6 +8,7 @@ import { Text, View } from "react-native";
 
 import type { Database } from "@/features/supabase/database.types";
 
+import { useSessionStore } from "@/features/auth/session";
 import { usePendingDeleteStore } from "@/features/shared";
 import { createTestQueryClient, renderScreen } from "@/testing/renderScreen";
 
@@ -105,6 +109,28 @@ describe("useEvent", () => {
   it("Einzeltermin, veralteter occ: seine Occurrence", async () => {
     const view = await renderProbe(row({ rrule_freq: null }), "2026-09-01");
     expect(view.getByText("2026-10-01")).toBeTruthy();
+  });
+});
+
+function LoadingProbe() {
+  const { data, isLoading } = useEvent("e1");
+  return <Text>{`${isLoading ? "lädt" : "fertig"}, ${data === null ? "null" : "Termin"}`}</Text>;
+}
+
+describe("useEvent offline", () => {
+  afterEach(() => onlineManager.setOnline(true));
+
+  it("ohne Cache: der pausierte Abruf zählt als Laden, nicht als fehlender Termin", async () => {
+    useSessionStore.setState({ session: { user: { id: "u1" } } as Session, initialized: true });
+    jest.mocked(fetchEventById).mockReset().mockResolvedValue(null);
+    onlineManager.setOnline(false);
+
+    const view = await renderScreen(<LoadingProbe />);
+    expect(view.getByText("lädt, null")).toBeTruthy();
+    expect(fetchEventById).not.toHaveBeenCalled();
+
+    await act(() => onlineManager.setOnline(true));
+    await waitFor(() => expect(view.getByText("fertig, null")).toBeTruthy());
   });
 });
 
