@@ -6,7 +6,7 @@ import type { CalendarOccurrence, EditScope, EventChanges } from "@/features/cal
 import type { EventWithRelations } from "@/features/calendar/expand";
 
 import { useConflictStore } from "@/app-sections/shared";
-import { EventConflictError, occurrenceVersion } from "@/features/calendar";
+import { EventConflictError, EventNotFoundError, occurrenceVersion } from "@/features/calendar";
 import { calendarKeys } from "@/features/calendar/queries";
 import i18n from "@/features/i18n";
 import { createTestQueryClient, renderScreen } from "@/testing/renderScreen";
@@ -397,7 +397,7 @@ describe("EventEditScreen: Rückfrage vor dem Verwerfen", () => {
     expect(mockPrevent).toBe(true);
   });
 
-  it("Termin remote gelöscht nach einer Änderung: keine Sperre mehr", async () => {
+  it("Termin remote gelöscht nach einer Änderung: Das Formular bleibt, die Sperre auch", async () => {
     const queryClient = await renderEdited(versionA);
     expect(mockPrevent).toBe(true);
 
@@ -405,6 +405,16 @@ describe("EventEditScreen: Rückfrage vor dem Verwerfen", () => {
       queryClient.setQueryData(calendarKeys.one("e1"), null);
     });
 
+    expect(screen.getByDisplayValue("Elternabend 2")).toBeTruthy();
+    expect(mockPrevent).toBe(true);
+  });
+
+  it("Termin beim Öffnen schon weg: Leerzustand mit „Schließen“, keine Sperre", async () => {
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(calendarKeys.one("e1"), null);
+    await renderScreen(<EventEditScreen />, { queryClient });
+
+    expect(screen.getByRole("button", { name: i18n.t("cal.detail.close") })).toBeTruthy();
     expect(mockPrevent).toBe(false);
   });
 
@@ -1230,6 +1240,94 @@ describe("EventEditScreen: bearbeitete Occurrence fehlt in der fremden Fassung",
     expect(await rowsForAll(shorter)).toEqual([
       { label: "Dieser Termin", theirs: "Jetzt gespeichert: Nicht mehr in der Serie" },
     ]);
+  });
+});
+
+describe("EventEditScreen: der Termin fällt weg, während das Formular offen ist", () => {
+  beforeEach(() => {
+    mockUpdateEvent.mockReset();
+    mockPickScope.mockReset();
+    mockShowToast.mockReset();
+    mockNavState = stackedOverDetail();
+    useConflictStore.setState({ queue: [] });
+  });
+
+  /** Der 29.06. ist fremd abgesagt; die Serie läuft weiter. */
+  const cancelled: EventWithRelations = {
+    ...klavier,
+    event_exceptions: [
+      ...klavier.event_exceptions!,
+      {
+        ...klavier.event_exceptions![0]!,
+        id: "x-2026-06-29",
+        occurrence_date: "2026-06-29",
+        action: "cancelled",
+        override: null,
+        updated_at: "2026-10-01T09:00:00.000Z",
+      },
+    ],
+  };
+
+  /**
+   * Öffnet den 29.06., tippt „Klavier“, dann liefert die Query `live` nach. Gespeichert wird mit
+   * `scope`, der Server lehnt mit `failure` ab.
+   */
+  async function typeLoseSave(
+    live: EventWithRelations | null,
+    scope: EditScope,
+    failure: Error,
+  ): Promise<void> {
+    mockSearchParams = { id: "e1", occ: "2026-06-29" };
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(calendarKeys.one("e1"), klavier);
+    await renderScreen(<EventEditScreen />, { queryClient });
+    await fireEvent.changeText(screen.getByDisplayValue("Musikschule"), "Klavier");
+    await act(() => {
+      queryClient.setQueryData(calendarKeys.one("e1"), live);
+    });
+
+    expect(screen.getByDisplayValue("Klavier")).toBeTruthy();
+    mockUpdateEvent.mockRejectedValueOnce(failure);
+    mockPickScope.mockResolvedValue(scope);
+    await fireEvent.press(screen.getByRole("button", { name: i18n.t("cal.edit.save") }));
+    await waitFor(() => expect(mockUpdateEvent).toHaveBeenCalledTimes(1));
+    expect(savedVars()).toMatchObject({
+      occurrenceKey: "2026-06-29",
+      baseVersion: occurrenceVersion(klavier, "2026-06-29"),
+      changes: { title: "Klavier", start_at: "2026-06-29T14:00:00.000Z" },
+    });
+  }
+
+  const expectGoneToast = () =>
+    waitFor(() =>
+      expect(mockShowToast).toHaveBeenLastCalledWith(
+        expect.objectContaining({ message: "Der Termin existiert nicht mehr." }),
+      ),
+    );
+
+  it("abgesagt, „Alle“: Der getippte Titel bleibt, der Dialog nennt die Absage", async () => {
+    await typeLoseSave(cancelled, "all", new EventConflictError(cancelled));
+
+    await waitFor(() => expect(useConflictStore.getState().queue).toHaveLength(1));
+    expect(useConflictStore.getState().queue[0]!.rows).toEqual([
+      { label: "Dieser Termin", theirs: "Jetzt gespeichert: Abgesagt" },
+    ]);
+  });
+
+  it.each<EditScope>(["this", "forward"])(
+    "abgesagt, Umfang „%s“: Der getippte Titel bleibt, der Toast nennt den Verlust",
+    async (scope) => {
+      await typeLoseSave(cancelled, scope, new EventConflictError(cancelled));
+
+      await expectGoneToast();
+      expect(useConflictStore.getState().queue).toHaveLength(0);
+    },
+  );
+
+  it("ganz gelöscht: Der getippte Titel bleibt, Speichern endet im Fehler-Toast", async () => {
+    await typeLoseSave(null, "all", new EventNotFoundError("e1"));
+
+    await expectGoneToast();
   });
 });
 
