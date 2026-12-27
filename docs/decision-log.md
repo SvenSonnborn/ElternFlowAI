@@ -2862,3 +2862,30 @@ Im hellen Design verfehlten auch Nebentext, Platzhalter, nicht gewählte Tabs, F
 
 - **Platzhalter heben sich weniger von echten Eingaben ab** als vorher.
 - **Weiße Schrift auf Türkis, Orange und in Avataren sowie zwei Töne im dunklen Design bleiben zu schwach.** Einträge in [docs/TODO.md](./TODO.md).
+
+## ADR-089 — Aufgeräumt wird beim Wechsel des Kontos, nicht am Knopf „Abmelden“ (2026-12-27)
+
+### Status
+
+Accepted. Spec: [2026-12-27-kalender-reste-design.md](./superpowers/specs/2026-12-27-kalender-reste-design.md).
+
+### Context
+
+Query-Cache und noch nicht bestätigte Terminänderungen leerte nur `useSignOut`. Eine Sitzung endet aber auch von selbst, etwa nach dem Abmelden auf einem anderen Gerät. Dann blieb alles stehen: ein offener Konflikt-Dialog über dem Login und die geladenen Daten im Speicher. Weil die Query-Keys kein Konto tragen, sah ein Konto aus einer anderen Familie danach deren Aufgaben, und solange sie als frisch galten, lud die App nicht einmal neu.
+
+### Decisions
+
+1. **[useClearOnAccountChange](../app-sections/auth/useClearOnAccountChange.ts) leert, sobald die Konto-Id der Sitzung wechselt:** Konflikte, Toasts, Query-Cache und optimistische Termine. `useSignOut` räumt nicht mehr selbst auf.
+2. **Als Abo auf den `useSessionStore`, nicht als Effekt.** So ist geräumt, bevor `signOut` auflöst, und der Toast „Passwort gespeichert“ direkt danach bleibt stehen.
+3. **Auch beim Anmelden.** Was ohne Sitzung noch eintrifft, erreicht das nächste Konto nicht. Bis dahin zeichnet `ConflictDialogHost` nichts.
+4. **Scheitert das Abmelden, bleiben die Daten**, denn die Sitzung besteht weiter.
+
+### Verworfen
+
+- **Nur den Konflikt-Dialog leeren:** Die geladenen Daten der vorigen Familie blieben im Speicher.
+
+### Consequences
+
+- **Ein neuer Store mit Familiendaten auf Modulebene gehört in diesen Hook**, sonst überlebt sein Inhalt das Konto.
+- **Läuft die Sitzung ab, während „Rückgängig“ noch offen ist, wird nicht gelöscht.** Der Eintrag ist nach dem nächsten Login wieder da.
+- **Eine Antwort nach dem Ende der Sitzung kann weiter einen Fehler-Toast über den Login stellen.** Kommt sie erst nach der nächsten Anmeldung, erscheint auch ihr Konflikt-Dialog dort. Dafür müsste eine Anfrage über einen ganzen Login hinweg hängen.
