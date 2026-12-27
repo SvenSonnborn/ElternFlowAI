@@ -2727,3 +2727,91 @@ React Query behält die Daten, wenn ein Neuladen scheitert, und setzt trotzdem `
 ### Consequences
 
 - **Ein gescheitertes Neuladen meldet sich nicht**, auch nicht nach dem Ziehen zum Aktualisieren. Dass Daten veraltet sein können, sagt nur `<SyncNotice />` in Dashboard, Kalender, Essen und Aufgaben.
+
+## ADR-084 — Kalender-Monatsansicht: eigener Monatskopf, keine Sprachkarte, Typfarben je Design (2026-12-27)
+
+### Status
+
+Accepted. Erster von drei ADRs zu Roadmap-Schritt 16, ohne Spec, mit Sven am Simulator entschieden. Weicht in Kopfzeile, Farben, Heute-Punkten und Sprachkarte von [patterns/calendar.md](../patterns/calendar.md) ab. Sven hat für die Typfarben die gesperrten Dateien `colors.ts` und `themes.ts` freigegeben.
+
+### Context
+
+Monat und Jahr standen zweimal untereinander, die Punkte am heutigen Tag waren weiß auf weiß, und Schule, Familie und Essen sahen als kleine Punkte fast gleich aus. Die Karte „Termin per Sprache“ tat nichts und lag halb unter dem Mikrofon-Knopf. Die Monatspfeile hatten für Screenreader weder Rolle noch Namen.
+
+### Decisions
+
+1. **Der Tab heißt „Familien-Kalender“, ohne Untertitel.** Monat und Jahr stehen nur im Raster.
+2. **Der Monatskopf ist eine eigene Komponente über dem `Calendar`** ([MonthHeader.tsx](<../app-sections/(tabs)/kalender/MonthHeader.tsx>)), nicht dessen `customHeader`: Das Wischen zwischen den Monaten läuft über den Originalkopf und fiele damit still aus.
+3. **Die Karte „Termin per Sprache“ entfällt.** Der Weg zur Sprache ist der Mikrofon-Knopf.
+4. **Jeder Termintyp hat einen Ton für hell und einen für dunkel**, Essen ist jetzt violett. Punkt, Balken und Symbol erreichen 3:1 auf der Karte (WCAG 1.4.11), und je zwei Typen bleiben auch bei Rot-Grün-Schwäche unterscheidbar. Für den Abstand zweier Farben kennt WCAG keine Schwelle, die Werte in [eventTones.test.ts](../design-system/eventTones.test.ts) sind unsere.
+5. **Typfarben sind nie Textfarbe.** Text auf getönten Pillen steht in `ink`.
+
+### Verworfen
+
+- **Schule blau, Familie violett, Essen grün:** Blau hieß bisher Familie, der Wechsel hätte Gelerntes umgedreht.
+
+### Consequences
+
+- **Eine neue Typfarbe muss durch den Farbtest**, für beide Designs und gegen alle anderen Typen.
+- **Tageszellen sind bei 320 pt weiter schmaler als 44.** Eintrag in [docs/TODO.md](./TODO.md).
+
+## ADR-085 — Termin bearbeiten: Ganztägig umschalten, der Tag wandert in die Folgetermine, Kollisionen der ganzen Serie (2026-12-27)
+
+### Status
+
+Accepted. Spec: [2026-12-26-termin-formular-design.md](./superpowers/specs/2026-12-26-termin-formular-design.md). Löst ab: aus [ADR-070](#adr-070--kalender-weggefallene-occurrence-meldet-sich-als-toast-dieser-und-folgende-auf-einem-override-spaltet-am-nächsten-regel-termin-2026-12-08) in Decision 3 den Satz, eine reine Datumsänderung gelte nur für diese Occurrence, und in Decision 5 die sofortige Anzeige für genau diesen Fall; aus [ADR-035](#adr-035--der-override-vertrag-kandidaten-aus-event_exceptions-description-im-vertrag-2026-09-15) in Decision 4, dass `all_day` nicht im Override-Vertrag steht.
+
+### Context
+
+„Ganztägig“ ließ sich nur beim Anlegen wählen. Ein neues Datum verfiel unter „Alle Termine“ ohne Hinweis. Unter „Diesen und alle folgenden“ verschwand der auf einen anderen Wochentag gezogene Termin sogar, und die Serie blieb, wo sie war. Kollisionen prüfte das Formular nur für einen Termin der Serie.
+
+### Decisions
+
+1. **`all_day` ist das sechste Feld in `EventChanges` und im Override**, in jedem Umfang. Es bildet mit den Zeiten eine Einheit: Wer die Zeiten von einer Seite nimmt, nimmt auch `all_day` von dort, und im Konfliktvergleich zählt eine Abweichung als Abweichung von „Von“ und „Bis“. Es aus 00:00–23:59 abzuleiten hätte echte Termine mit diesen Zeiten verschluckt.
+2. **Für den Server bleibt `all_day` optional.** Fehlt es bei einem Override mit eigenen Zeiten, ergänzt `apply_event_change` den bisherigen Wert, sonst erbte der Termin eine spätere Umstellung der Serie. Bestehende Overrides mit eigener Zeit bekommen den Wert in der Migration.
+3. **Beim ersten Ausschalten eines ganztägigen Termins gilt 09:00–10:00**, danach kommen beim Hin- und Herschalten die vorigen Uhrzeiten zurück.
+4. **Ein Banner sagt vor dem Speichern, dass unter „Alle Termine“ nur die Uhrzeit gilt**, sobald der Starttag einer Serie geändert ist, auch bei gleichem Wochentag. [ADR-032](#adr-032--alle-termine-verankert-die-serie-nicht-neu-2026-09-09) bleibt: „Alle“ verschiebt kein Datum.
+5. **Unter „Diesen und alle folgenden“ wandert der Tag in die Folgetermine mit**, mit Override genauso wie ohne. Hat die Regel genau einen Wochentag, wandert der auch. Bei mehreren (Mo–Fr) rückt nur der bearbeitete Termin, denn er sagt nichts über die anderen Tage; die Serie läuft ab dem nächsten Regel-Tag weiter.
+6. **Hat die Serie ein Enddatum und ist der neue Tag keiner ihrer Tage, wird aus dem Datum die Anzahl der Termine, die ab hier noch übrig waren.** Das Datum passt nur zu den alten Tagen und ließe hinten einen Termin wegfallen oder dazukommen. Liegt der neue Tag schon in der Serie, bleibt das Datum, sonst liefe sie über ihr Ende hinaus und brächte gelöschte Termine zurück.
+7. **Verschiebt der erste Termin die ganze Serie, bleiben ihre Einzeländerungen nur, wenn die verschobene Serie jeden späteren Tag noch erzeugt** und keine auf dem neuen Tag liegt. Sonst fallen alle: Eine einzelne kann `apply_event_change` nicht löschen.
+8. **Die Kollisionsprüfung sieht drei Monate der Serie**, gerechnet wie „Alle Termine“, weil der Umfang erst nach „Speichern“ feststeht. Sie beginnt am Regel-Tag des bearbeiteten Termins. Abgesagte Termine und Termine derselben Serie zählen nicht. Trifft es nur den Termin im Formular, bleibt der Text mit Titel und Uhrzeit.
+9. **Die iOS-Datumsauswahl folgt Sprache und Design der App.** Englisch heißt dort britisch, weil die App in beiden Sprachen 24 Stunden zeigt. Datumsfelder zeigen den Wochentag nur im laufenden Jahr, sonst stattdessen die Jahreszahl; beides zusammen passt nicht ins Feld.
+
+### Consequences
+
+- **Wandert der Tag mit, zeigt der Kalender die Folgetermine erst nach der Antwort des Servers**, wie bei jedem verschobenen Schnitt ohne Override.
+- **Eine um ganze Wochen nach hinten gezogene Serie mit Enddatum hat danach weniger Termine**, weil das Enddatum bleibt.
+- **Ändert eine alte App-Version die Uhrzeit eines einzeln auf ganztägig gestellten Termins, bleibt er „Ganztägig“.** Das nächste Speichern mit der neuen App zieht es glatt.
+- **Kollisionen nach drei Monaten meldet niemand**, und mit neuem Datum unter „Diesen und alle folgenden“ prüft die Vorschau noch die alten Tage. Eintrag in [docs/TODO.md](./TODO.md).
+- **Auf Android folgt die Datumsauswahl weiter dem Gerät.** Eintrag in [docs/TODO.md](./TODO.md).
+
+## ADR-086 — Der Konflikt-Dialog nennt, was „Deine Fassung speichern“ kostet (2026-12-27)
+
+### Status
+
+Accepted. Spec: [2026-12-27-konflikt-dialog-design.md](./superpowers/specs/2026-12-27-konflikt-dialog-design.md). Löst ab: aus [ADR-038](#adr-038--die-regel-im-konflikt-vergleich-ein-regel-vergleich-in-rulets-zwei-dialogzeilen-aus-vorhandenen-keys-2026-09-18) das „—“ als Serienende sowie die Consequences, dass der Dialog die Folgen nicht benennt und bei einer fremden Absage ohne Zeilen erscheint; aus [ADR-070](#adr-070--kalender-weggefallene-occurrence-meldet-sich-als-toast-dieser-und-folgende-auf-einem-override-spaltet-am-nächsten-regel-termin-2026-12-08) in Decision 1 den Dialog ohne Zeilen unter „Alle“ und die Consequence, dass ein auf beiden Seiten abweichendes Feld nur einmal erscheint.
+
+### Context
+
+Der Dialog fragte, welche Fassung gilt, sagte aber nicht, was die eigene kostet. Einzeln geänderte und abgesagte Termine fielen wortlos weg, ein fremdes Serienende stand als „—“ da, und bei einer fremden Absage blieb er unter „Alle Termine“ leer.
+
+### Decisions
+
+1. **Ein Warnsatz nennt die Zahl der Termine, die verloren gehen**, im Dialog und beim Regelwechsel auch im Formular. Gezählt wird, was `applyEditScope` gegen aufzeichnende Schritte wirklich löscht ([lostExceptions.ts](../features/calendar/lostExceptions.ts)), keine zweite Regel daneben. Unter „Diesen und alle folgenden“ zählt der bearbeitete Termin nicht mit, seinen Stand zeigen die Zeilen.
+2. **Eine Zeile „Dieser Termin“ sagt, was mit ihm geschehen ist:** „Abgesagt“, „Nicht mehr in der Serie“ oder „Einzeln geändert“. Das letzte erscheint, wenn ein Regelwechsel eine neue fremde Einzeländerung löschte.
+3. **Zeilen, die nur die Serie betreffen, heißen „…, folgende Termine“.** Weichen Termin und Serie im selben Feld ab, erscheinen beide Zeilen, bei gleichen Werten nur die erste. „Von“ und „Bis“ zeigen dort nur die Uhrzeit, solange beide Seiten am selben Tag liegen, weil das Datum nicht das der Folgetermine ist.
+4. **Unter „Diesen und alle folgenden“ wird die Serien-Seite immer mitverglichen**, nicht nur bei einem Override. Ein eben fremd angelegter Override verdeckte sonst eine fremde Änderung an der Serie, und das stille Nachspeichern überschriebe sie.
+5. **Still nachgespeichert wird nicht mehr, wenn dabei eine neue fremde Einzeländerung des bearbeiteten Termins verloren ginge.** Dann fragt der Dialog.
+6. **Die eigene Fassung gilt auch am ersten Termin.** Trägt er eine fremde Einzeländerung, schreibt „Diesen und alle folgenden“ ihn zusätzlich einzeln. Andere Einzeländerungen der Serie bleiben.
+7. **Ein offenes Formular bleibt bei fremder Absage oder Löschung stehen**, sonst wären die Eingaben weg. Was fehlt, meldet das Speichern; Schließen fragt „Änderungen verwerfen?“.
+8. **Der abgedunkelte Hintergrund liegt im Dialog neben der Karte, nicht um sie herum.** Ein `Pressable` um eine `ScrollView` sperrt auf iOS deren Scrollen, die unteren Zeilen waren nicht erreichbar.
+
+### Verworfen
+
+- **Beide Fassungen zusammenführen:** Es entstünde eine Serie, die niemand so eingegeben hat.
+
+### Consequences
+
+- **Die Zahl kann um eins zu hoch sein**, wenn die Regel den Tag einer alten Einzeländerung nicht mehr erzeugt oder deren Werte denen der Serie gleichen.
+- **Selten erscheint der Dialog nur mit Warnsatz, ohne Vergleichszeilen:** Unter „Diesen und alle folgenden“ haben beide dasselbe geändert, und spätere Einzeländerungen fielen weg.
+- **Offen bleiben** eine neue fremde Einzeländerung an einem anderen Tag, doppelte Termine nach einer fremden Teilung der Serie, fremde Feldänderungen an einem Termin, der aus der Serie fällt, und Einzeländerungen vor einem nach hinten verschobenen Serienstart. Einträge in [docs/TODO.md](./TODO.md).
