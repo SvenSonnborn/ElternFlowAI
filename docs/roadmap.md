@@ -27,7 +27,8 @@ entscheiden oder besorgen müssen, um sie zu entblocken.
 
 | Schritt                                                                               | Aufwand | Vorher nötig                                            |
 | ------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------- |
-| [16. Kalender-Design](#16-kalender-design) 🎨                                         | M–L     | gemeinsamer Durchgang                                   |
+| [36. Textfarben im hellen Design](#36-textfarben-im-hellen-design) 🎨                 | S       | — (Sven hat freigegeben)                                |
+| [16. Kalender: Zeitzone und Reste](#16-kalender-zeitzone-und-reste) 🎨                | M–L     | gemeinsamer Durchgang                                   |
 | [17. Dashboard-Design](#17-dashboard-design) 🎨                                       | M       | gemeinsamer Durchgang                                   |
 | [18. Familie, Einstellungen, Aufgaben](#18-familie-einstellungen-aufgaben) 🎨         | M       | gemeinsamer Durchgang, Zielscreens für Coming-soon-Rows |
 | [19. Undo und Toast](#19-undo-und-toast) 🎨                                           | M       | gemeinsamer Durchgang                                   |
@@ -55,24 +56,28 @@ entscheiden oder besorgen müssen, um sie zu entblocken.
 App. `patterns/*.md` bleiben gesperrt, bis Sven einen Schritt dafür freigibt. `docs/COPY.md` ist seit
 2026-12-25 dauerhaft frei ([ADR-081](./decision-log.md)).
 
-### 16. Kalender-Design
+### 36. Textfarben im hellen Design
 
-**M–L** · Was im Kalender nur mit Copy oder einer Designentscheidung weitergeht.
+**S** · Kommt zuerst, weil es jeden Screen betrifft und die Freigabe für `themes.ts` da ist.
+
+- [Weitere](./TODO.md#weitere-out-of-scope-items)
+  - Zwei Textfarben im hellen Design haben zu wenig Kontrast
+
+### 16. Kalender: Zeitzone und Reste
+
+**M–L** · Der Design-Durchgang ist fertig ([ADR-084 bis ADR-086](./decision-log.md)). Eine wählbare
+Zeitzone ist ein eigenes Feature und deshalb übrig, dazu Kleinigkeiten.
 
 - [Calendar](./TODO.md#calendar-v1--siehe-adr-008)
-  - Ganztägig ist im Edit-Form nicht umschaltbar
-  - Eine Datumsänderung unter Scope „alle Termine" wird stillschweigend verworfen
-  - Der Konflikt-Dialog verschweigt, was an einer Regeländerung hängt
-  - Eine fremde Absage der bearbeiteten Occurrence erscheint unter „alle Termine“ als Dialog ohne Zeilen
-  - Der Konflikt-Dialog zeigt ein Feld nur einmal, das auf beiden Seiten abweicht
   - Die Zone eines neuen Termins kommt unsichtbar vom Gerät
   - Bestandstermine tragen pauschal `Europe/Berlin`
-  - Punkte auf der Heute-Zelle sind unsichtbar
-  - Der Sprach-FAB verdeckt die Karte „Termin per Sprache“
+  - Der Kollisionshinweis zeigt einen ganztägigen Termin als „00:00–23:59“
+  - Der Leerzustand des Bearbeiten-Formulars erklärt nichts
+- [Auth / Onboarding](./TODO.md#auth--onboarding)
+  - Ein offener Konflikt-Dialog überlebt das Abmelden
 - [Weitere](./TODO.md#weitere-out-of-scope-items)
   - Kalender-Tageszellen sind bei 320 pt schmaler als 44
-  - Die Monatspfeile des Kalenders haben keine Rolle und keinen Namen
-  - Die Kollisionsprüfung sieht nur eine Occurrence einer Serie (Anlegen: die erste, Bearbeiten: die bearbeitete)
+  - Auf Android folgt die Datumsauswahl dem Gerät, nicht der App
 
 ### 17. Dashboard-Design
 
@@ -126,7 +131,7 @@ Datenschutz-Seite liefert kein Designer.
   - Für „du gehörst nicht mehr zur Familie" fehlt ein eigener Text
 - [Weitere](./TODO.md#weitere-out-of-scope-items)
   - Mehrere Screens zeigen ihre Fehlerbox ohne Ansage
-  - Zwei Sprach-Knöpfe sehen bedienbar aus und tun nichts
+  - Der Knopf „Aufgabe per Sprache“ sieht bedienbar aus und tut nichts
   - Scheitert nur das Nachladen, verdeckt die Fehlerkarte schon geladene Daten
   - Terminzeilen nennen im Screenreader die Person nicht, und Titel sind keine Überschriften
   - Tag-Pillen im Kinderprofil sagen nicht an, dass ein Tipp das Tag entfernt
@@ -331,25 +336,29 @@ kein Eintrag.
 Diese Einträge sind **absichtlich** offen. Sie jetzt zu erledigen hieße, ohne den nächsten
 Datenpunkt zu raten; die rechte Spalte nennt das Signal.
 
-| Eintrag                                                                                                                                                         | Wird fällig, wenn …                                                                                                                                                                                       |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Vereinigung der beiden Occurrence-Overlays** ([Optimistic UI](./TODO.md#calendar-optimistic-ui-siehe-adr-027))                                                | ein **drittes** Overlay dazukommt                                                                                                                                                                         |
-| **`TaskCreateScreen` und `TaskEditScreen` teilen sich weiterhin Kopfzeile und Shell** ([Aufgaben](./TODO.md#aufgaben--tasks-daten-layer-v1))                    | ein **dritter** Task-Screen dazukommt (ADR-010 Decision 4 nimmt die ~30 identischen Zeilen bewusst in Kauf)                                                                                               |
-| **`subscribeToFamilyChanges` entsorgt Altkanäle ohne Zustandsprüfung** ([Realtime](./TODO.md#realtime-siehe-adr-030))                                           | ein **zweiter** Abonnent desselben Topics existiert — an dem sich die richtige Verengung entscheiden lässt. Die Falle ist nicht hypothetisch: genau sie hat den Debug-Screen auf den Ringpuffer umgebaut. |
-| **`useTasksSections` hat keinen Aufrufer mehr** ([Aufgaben](./TODO.md#aufgaben--tasks-daten-layer-v1))                                                          | **gar nicht** — bleibt absichtlich. Der Eintrag steht da, damit der Hook bei der nächsten Aufräumrunde nicht als Löschkandidat wirkt.                                                                     |
-| **Reminder gelten für die ganze Serie, nicht pro Termin** ([Calendar](./TODO.md#calendar-v1--siehe-adr-008))                                                    | Pro-Occurrence-Erinnerungen real gebraucht werden (Schema-Erweiterung)                                                                                                                                    |
-| **Recurrence-Editor bleibt für nicht-darstellbare Regeln verborgen** ([Calendar](./TODO.md#calendar-v1--siehe-adr-008))                                         | Regeln aus einem iCal-Import oder echten RRULE-Editor stammen — beides existiert nicht                                                                                                                    |
-| **Wiederholung lässt sich nicht „ab hier“ ändern** ([Calendar](./TODO.md#calendar-v1--siehe-adr-008))                                                           | es ein Nutzersignal gibt; ohne das ist es Spekulation                                                                                                                                                     |
-| **Balken-Budget im Monatsraster ist zwei pro Tag** ([Calendar](./TODO.md#calendar-v1--siehe-adr-008))                                                           | drei parallele Spannen real vorkommen                                                                                                                                                                     |
-| **Deep-Links von vor diesem PR können auf die falsche Occurrence schreiben, nicht nur eine andere anzeigen** ([Calendar](./TODO.md#calendar-v1--siehe-adr-008)) | **gar nicht** — kein Fix vorgesehen. Der Eintrag hält fest, dass die Prämisse „nur ein falsches Ziel" nicht mehr uneingeschränkt gilt.                                                                    |
-| **Nach „dieser und folgende“ zeigt die Anzeige spätere Exceptions weiter an** ([Calendar](./TODO.md#calendar-v1--siehe-adr-008))                                | der Nachlauf bis zur Serverprojektion real auffällt                                                                                                                                                       |
-| **Toasts liegen hinter nativen Modal-Screens** ([Toast](./TODO.md#toast))                                                                                       | ein Sheet einen Toast zeigen will, solange es offen ist                                                                                                                                                   |
-| **Erledigte Tasks sind nur 7 Tage weit sichtbar** ([Aufgaben](./TODO.md#aufgaben--tasks-daten-layer-v1))                                                        | ein Verlauf-/Archiv-Screen entsteht (braucht eigene paginierte Query)                                                                                                                                     |
-| **`useCreateTask` ist nicht optimistisch** ([Aufgaben](./TODO.md#aufgaben--tasks-daten-layer-v1))                                                               | ein Screen die Latenz beim Anlegen spürbar macht                                                                                                                                                          |
-| **Ein verlorenes Broadcast ist stumm** ([Realtime](./TODO.md#realtime-siehe-adr-030))                                                                           | es serverseitige Beobachtbarkeit gibt (Alert auf die `WARNING`-Logzeile) oder einen Client-Heartbeat                                                                                                      |
-| **Der Debug-Screen steht nicht in `docs/COPY.md`** ([Realtime](./TODO.md#realtime-siehe-adr-030))                                                               | sein `__DEV__`-Guard fällt und der Screen ausgeliefert wird                                                                                                                                               |
-| **`expo-sdk-sync.yml` führt Paketcode im Job mit Schreib-Token aus** ([Renovate](./TODO.md#renovate--dependencies-siehe-adr-013))                               | der nächste Expo-SDK-Sprung ansteht — dann läuft der Sync mit `--minimum-release-age 0`                                                                                                                   |
-| **Auf Android verwerfen Wischen und Scrim-Tipp Formular-Sheets ohne Rückfrage** ([Weitere](./TODO.md#weitere-out-of-scope-items))                               | der Stack von expo-router `preventNativeDismiss` unter Android unterstützt                                                                                                                                |
+| Eintrag                                                                                                                                                             | Wird fällig, wenn …                                                                                                                                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Vereinigung der beiden Occurrence-Overlays** ([Optimistic UI](./TODO.md#calendar-optimistic-ui-siehe-adr-027))                                                    | ein **drittes** Overlay dazukommt                                                                                                                                                                         |
+| **`TaskCreateScreen` und `TaskEditScreen` teilen sich weiterhin Kopfzeile und Shell** ([Aufgaben](./TODO.md#aufgaben--tasks-daten-layer-v1))                        | ein **dritter** Task-Screen dazukommt (ADR-010 Decision 4 nimmt die ~30 identischen Zeilen bewusst in Kauf)                                                                                               |
+| **`subscribeToFamilyChanges` entsorgt Altkanäle ohne Zustandsprüfung** ([Realtime](./TODO.md#realtime-siehe-adr-030))                                               | ein **zweiter** Abonnent desselben Topics existiert — an dem sich die richtige Verengung entscheiden lässt. Die Falle ist nicht hypothetisch: genau sie hat den Debug-Screen auf den Ringpuffer umgebaut. |
+| **`useTasksSections` hat keinen Aufrufer mehr** ([Aufgaben](./TODO.md#aufgaben--tasks-daten-layer-v1))                                                              | **gar nicht** — bleibt absichtlich. Der Eintrag steht da, damit der Hook bei der nächsten Aufräumrunde nicht als Löschkandidat wirkt.                                                                     |
+| **Reminder gelten für die ganze Serie, nicht pro Termin** ([Calendar](./TODO.md#calendar-v1--siehe-adr-008))                                                        | Pro-Occurrence-Erinnerungen real gebraucht werden (Schema-Erweiterung)                                                                                                                                    |
+| **Recurrence-Editor bleibt für nicht-darstellbare Regeln verborgen** ([Calendar](./TODO.md#calendar-v1--siehe-adr-008))                                             | Regeln aus einem iCal-Import oder echten RRULE-Editor stammen — beides existiert nicht                                                                                                                    |
+| **Wiederholung lässt sich nicht „ab hier“ ändern** ([Calendar](./TODO.md#calendar-v1--siehe-adr-008))                                                               | es ein Nutzersignal gibt; ohne das ist es Spekulation                                                                                                                                                     |
+| **Balken-Budget im Monatsraster ist zwei pro Tag** ([Calendar](./TODO.md#calendar-v1--siehe-adr-008))                                                               | drei parallele Spannen real vorkommen                                                                                                                                                                     |
+| **Deep-Links von vor diesem PR können auf die falsche Occurrence schreiben, nicht nur eine andere anzeigen** ([Calendar](./TODO.md#calendar-v1--siehe-adr-008))     | **gar nicht** — kein Fix vorgesehen. Der Eintrag hält fest, dass die Prämisse „nur ein falsches Ziel" nicht mehr uneingeschränkt gilt.                                                                    |
+| **Nach „dieser und folgende“ zeigt die Anzeige spätere Exceptions weiter an** ([Calendar](./TODO.md#calendar-v1--siehe-adr-008))                                    | der Nachlauf bis zur Serverprojektion real auffällt                                                                                                                                                       |
+| **Der Konflikt-Dialog verschweigt, was an einer Regeländerung hängt** ([Calendar](./TODO.md#calendar-v1--siehe-adr-008))                                            | zwei Personen dieselbe Serie real gleichzeitig umbauen; braucht ein Zusammenführen beider Fassungen oder eine Version für die ganze Serie                                                                 |
+| **Fällt der bearbeitete Termin aus der fremden Serie, verschweigt der Konflikt-Dialog andere fremde Änderungen** ([Calendar](./TODO.md#calendar-v1--siehe-adr-008)) | dasselbe Signal                                                                                                                                                                                           |
+| **Verschiebt man den ersten Termin einer Serie nach hinten, zählt niemand die Einzeländerungen davor** ([Calendar](./TODO.md#calendar-v1--siehe-adr-008))           | die Zahl im Warnsatz jemanden real täuscht                                                                                                                                                                |
+| **Die Kollisionswarnung einer Serie prüft nur drei Monate und rechnet immer wie „Alle Termine“** ([Weitere](./TODO.md#weitere-out-of-scope-items))                  | jemand eine spätere Kollision real übersieht                                                                                                                                                              |
+| **Toasts liegen hinter nativen Modal-Screens** ([Toast](./TODO.md#toast))                                                                                           | ein Sheet einen Toast zeigen will, solange es offen ist                                                                                                                                                   |
+| **Erledigte Tasks sind nur 7 Tage weit sichtbar** ([Aufgaben](./TODO.md#aufgaben--tasks-daten-layer-v1))                                                            | ein Verlauf-/Archiv-Screen entsteht (braucht eigene paginierte Query)                                                                                                                                     |
+| **`useCreateTask` ist nicht optimistisch** ([Aufgaben](./TODO.md#aufgaben--tasks-daten-layer-v1))                                                                   | ein Screen die Latenz beim Anlegen spürbar macht                                                                                                                                                          |
+| **Ein verlorenes Broadcast ist stumm** ([Realtime](./TODO.md#realtime-siehe-adr-030))                                                                               | es serverseitige Beobachtbarkeit gibt (Alert auf die `WARNING`-Logzeile) oder einen Client-Heartbeat                                                                                                      |
+| **Der Debug-Screen steht nicht in `docs/COPY.md`** ([Realtime](./TODO.md#realtime-siehe-adr-030))                                                                   | sein `__DEV__`-Guard fällt und der Screen ausgeliefert wird                                                                                                                                               |
+| **`expo-sdk-sync.yml` führt Paketcode im Job mit Schreib-Token aus** ([Renovate](./TODO.md#renovate--dependencies-siehe-adr-013))                                   | der nächste Expo-SDK-Sprung ansteht — dann läuft der Sync mit `--minimum-release-age 0`                                                                                                                   |
+| **Auf Android verwerfen Wischen und Scrim-Tipp Formular-Sheets ohne Rückfrage** ([Weitere](./TODO.md#weitere-out-of-scope-items))                                   | der Stack von expo-router `preventNativeDismiss` unter Android unterstützt                                                                                                                                |
 
 ---
 

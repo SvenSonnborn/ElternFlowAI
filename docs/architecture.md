@@ -55,7 +55,9 @@ Two themes — `light` (default) and `dark` — defined in
 full semantic role set: `bg`, `bgRaised`, `card`, `cardSubtle`, `overlay`, `ink`, `inkSecondary`,
 `inkTertiary`, `onMint`, `onOrange`, `primary`, `primarySoft`, `primaryStrong`, `accent`,
 `accentSoft`, `accentStrong`, `success*`, `warning*`, `danger*`, `line`, `lineStrong`, `fabFrom`,
-`fabTo`. The same token names are used in two places that must stay in sync:
+`fabTo`. Five more roles (`eventSchule` … `eventMeal`) colour the event types; they are read through
+`eventColorFor` in [palette.ts](../features/calendar/palette.ts), never as a Tailwind class or text colour
+([ADR-084](./decision-log.md)). The other token names are used in two places that must stay in sync:
 
 - `themes.ts` — JS object consumed by React code via `useTheme()`
 - `tailwind.config.js` — Tailwind colors mapped to CSS variables
@@ -198,8 +200,10 @@ Geladen wird über die RPC `events_in_range` ([queries.ts](../features/calendar/
 Zeile kommt mit, wenn ihr eigener Bereich das Fenster berührt oder das Override-Intervall einer
 `modified`-Exception (`private.override_instant`) das gepolsterte Fenster schneidet — damit auch
 eine per Override weit verschobene Occurrence im Zielmonat erscheint ([ADR-058](./decision-log.md)).
-[ADR-035](./decision-log.md) nimmt `description` in den Vertrag von `event_exceptions.override` auf, der jetzt als
-eigenes Modul in [features/calendar/override.ts](../features/calendar/override.ts) liegt, und lässt
+Der Vertrag von `event_exceptions.override` liegt in
+[features/calendar/override.ts](../features/calendar/override.ts): Titel, Notizen, Ort, Anfang, Ende
+und `all_day`, das mit den Zeiten eine Einheit bildet ([ADR-035](./decision-log.md),
+[ADR-085](./decision-log.md)). ADR-035 lässt
 `eventLookupWindow` zusätzlich das Override-Intervall der angeforderten Occurrence abdecken, damit
 eine weit verschobene Occurrence über ihren eigenen Link erreichbar bleibt. Neue Termine bekommen
 ihre Zone unsichtbar von
@@ -270,18 +274,30 @@ Grenze. Getestet wird die Datenbankseite gegen eine lokale Supabase
 ([supabase/SETUP.md](../supabase/SETUP.md) §7): pgTAP und Integrationstests mit zwei Clients über
 `bun run test:db`.
 
-„Dieser und folgende“ auf einer Occurrence mit Override lässt diese Occurrence in der alten Serie
-stehen: Die Serie endet an ihrem Tag, die neue beginnt am nächsten Regel-Termin
-(`nextOccurrenceAfter`) mit den Serienwerten aus `tailChanges`, nicht mit dem Override.
-`showConflict` in [EventEditScreen.tsx](../app-sections/event/EventEditScreen.tsx) vergleicht bei
-gesetztem `tailChanges` auch die fremde Serie. Warum: [ADR-070](./decision-log.md).
+„Dieser und folgende“ schneidet die Serie an der bearbeiteten Occurrence, die neue beginnt mit ihr.
+Trägt die Occurrence einen Override, bleibt sie in der alten Serie: Die endet an ihrem Tag, die neue
+beginnt am nächsten Regel-Termin (`nextOccurrenceAfter`) mit den Serienwerten aus `tailChanges`, nicht mit
+dem Override. In beiden Fällen macht die neue Serie einen geänderten Starttag mit, samt Wochentag
+(`ruleOnNewDay`), wenn die Regel nicht mehrere Wochentage hat; dann rückt nur die Occurrence. Warum:
+[ADR-070](./decision-log.md), [ADR-085](./decision-log.md).
+
+Bei `EF409` rechnet `showConflict` in [EventEditScreen.tsx](../app-sections/event/EventEditScreen.tsx)
+die fremde Fassung aus der nachgelesenen Zeile und vergleicht drei Stände: geöffnet, eigen, fremd. „Alle
+Termine“ vergleicht die Serie, „Nur diesen“ den Termin, „Dieser und folgende“ beides. Weicht nichts ab und
+geht keine fremde Einzeländerung des Termins verloren, speichert der Screen still nach. Sonst öffnet er den
+Konflikt-Dialog. Dessen Warnsatz zählt mit `lostExceptions`, wie viele Einzeländerungen `applyEditScope`
+gegen die fremde Fassung löschte; dieselbe Zahl steht beim Regelwechsel im Formular
+([ADR-086](./decision-log.md)).
+
+Die Kollisionswarnung im Formular prüft bei einer Serie drei Monate: `previewSeries` in
+[seriesPreview.ts](../features/calendar/seriesPreview.ts) rechnet die Termine wie unter „Alle Termine“ voraus.
 
 Die Anzeige wartet nicht auf den Server: Ein Overlay über den Range-Queries (`visibleOccurrences` in
 [optimisticEvents.ts](../features/calendar/optimisticEvents.ts)) legt Einträge der Arten `create`,
 `update`, `series` und `delete` über die expandierten Occurrences. Ein Eintrag lebt, bis die
 bestätigte Serverprojektion jeder Ansicht ihn überholt hat, nicht bis zum ersten Refetch
 ([ADR-051](./decision-log.md)). Bei „dieser und folgende“ auf einem Override zeigt es denselben Stand
-wie der Schreibpfad. Wo ein Patch der Occurrences nicht reicht, ersetzt `series` die
+wie der Schreibpfad; wandert der Tag in die Folgetermine mit, wartet die Anzeige auf den Server. Wo ein Patch der Occurrences nicht reicht, ersetzt `series` die
 ganze Serie durch eine vorausgerechnete Masterzeile (`projectSeries` in
 [seriesProjection.ts](../features/calendar/seriesProjection.ts)); warum das Overlay die
 Occurrence-Ebene modelliert, steht in [ADR-027](./decision-log.md), warum die Serie ersetzt wird,
