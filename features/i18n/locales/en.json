@@ -734,6 +734,7 @@
     "thisEvent": "This event",
     "cancelled": "Cancelled",
     "notInSeries": "No longer in the series",
+    "changedAlone": "Changed individually",
     "followingField": "{{field}}, following events",
     "losesChanges_one": "If you save your version, {{count}} individually changed or cancelled event will be lost.",
     "losesChanges_other": "If you save your version, {{count}} individually changed or cancelled events will be lost."
