@@ -6,7 +6,7 @@ folder named here — see `CLAUDE.md` for the "do not silently diverge" rule.
 
 ```
 app/                     Expo Router routes — THIN re-export files; `_layout.tsx` holds navigator + providers, `+not-found.tsx` is its own screen
-├─ _layout.tsx           Root stack + i18n-Init (Import) + providers (QueryClient · ThemeProvider · SafeArea · GestureHandler · ToastProvider) + <ConflictDialogHost /> + <InviteLinkHost /> + <ScopeSheetHost /> + initDeepLinkHandler() + useFlushPendingDeletes() + useFamilyRealtime()
+├─ _layout.tsx           Root stack + i18n-Init (Import) + providers (QueryClient · ThemeProvider · SafeArea · GestureHandler · ToastProvider) + <ConflictDialogHost /> + <InviteLinkHost /> + <ScopeSheetHost /> + initDeepLinkHandler() + useFlushPendingDeletes() + useFamilyRealtime() + useClearOnAccountChange() (ADR-089)
 ├─ (auth)/               Stack-_layout.tsx + login · register · check-email · reset-password · new-password
 ├─ (onboarding)/         Stack-_layout.tsx + [step].tsx → OnboardingStepScreen
 ├─ (tabs)/_layout.tsx    Bottom tab navigator (5 tabs) + Voice FAB overlay
@@ -33,7 +33,7 @@ app/                     Expo Router routes — THIN re-export files; `_layout.t
 app-sections/            Real screen implementations
 ├─ (tabs)/<name>/<Name>Screen.tsx
 ├─ auth/                 Login · Registrieren · Passwort zurücksetzen · E-Mail bestätigen (ADR-005)
-│                        · InviteLinkHost (Registrierung oder Kontowechsel für einen gemerkten Einladungstoken, ADR-053)
+│                        · InviteLinkHost (Registrierung oder Kontowechsel für einen gemerkten Einladungstoken, ADR-053) · useClearOnAccountChange (räumt beim Kontowechsel, ADR-089)
 ├─ child-profile/        ChildProfileScreen
 ├─ debug/                Dev-Werkzeuge (Realtime-Debug) — Einstieg nur unter `__DEV__`
 ├─ event/                Termin anlegen/ansehen/bearbeiten · Scope-Auswahl (`pickScope` →
