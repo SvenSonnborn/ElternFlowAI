@@ -381,8 +381,8 @@
       "recurrenceCountUnlimited": "Unbegrenzt",
       "noMember": "Niemand",
       "save": "Hinzufügen",
-      "conflict_one": "Kollision mit {{title}} · {{from}}–{{to}}",
-      "conflict_other": "{{count}} Kollisionen — {{title}} · {{from}}–{{to}} u.a.",
+      "conflict_one": "Kollision mit {{title}} · {{when}}",
+      "conflict_other": "{{count}} Kollisionen — {{title}} · {{when}} u.a.",
       "seriesConflict_one": "{{count}} Termin der Serie überschneidet sich, am {{date}}",
       "seriesConflict_other": "{{count}} Termine der Serie überschneiden sich, zuerst am {{date}}",
       "error": {

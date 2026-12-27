@@ -3,9 +3,8 @@ import { de, enUS } from "date-fns/locale";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
-import type { CalendarOccurrence } from "@/features/calendar";
-
 import { Text } from "@/design-system/ui";
+import { isMultiDay, type CalendarOccurrence } from "@/features/calendar";
 
 interface ConflictNoticeProps {
   /** Womit der erste bzw. bearbeitete Termin kollidiert (`findConflicts`). */
@@ -17,7 +16,8 @@ interface ConflictNoticeProps {
 /**
  * Die Kollisionswarnung für Anlegen und Bearbeiten; ohne Kollision nichts.
  *
- * Titel und Uhrzeit des anderen Termins nennt sie nur für einen einzelnen Termin.
+ * Titel und Zeit des anderen Termins nennt sie nur für einen einzelnen Termin:
+ * bei mehreren Tagen die Tage, auch mit Uhrzeit, sonst „Ganztägig“ oder die Uhrzeiten.
  * Trifft es die Serie, zählt sie deren Termine und nennt den frühesten. Der wird
  * gesucht, nicht als erster genommen: Ein einzeln verschobener Folgetermin kann
  * vor den anderen liegen.
@@ -28,6 +28,17 @@ export function ConflictNotice({ conflicts, seriesClashes }: ConflictNoticeProps
   const first = conflicts[0];
   if (!first && seriesClashes.length === 0) return null;
 
+  // Mehrtägig zuerst: Uhrzeiten ohne Tage wären dort irreführend.
+  const when = (other: CalendarOccurrence) => {
+    if (isMultiDay(other)) {
+      const day = (date: Date) =>
+        format(date, isGerman ? "E, d. MMM" : "E, MMM d", { locale: isGerman ? de : enUS });
+      return `${day(other.startAt)} – ${day(other.endAt)}`;
+    }
+    if (other.allDay) return t("cal.span.allDay");
+    return `${format(other.startAt, "HH:mm")}–${format(other.endAt, "HH:mm")}`;
+  };
+
   return (
     <View className="rounded-xl bg-warning-soft px-3 py-2">
       <Text variant="caption" tone="accentStrong">
@@ -35,8 +46,7 @@ export function ConflictNotice({ conflicts, seriesClashes }: ConflictNoticeProps
           ? t("cal.create.conflict", {
               count: conflicts.length,
               title: first.title,
-              from: format(first.startAt, "HH:mm"),
-              to: format(first.endAt, "HH:mm"),
+              when: when(first),
             })
           : t("cal.create.seriesConflict", {
               count: seriesClashes.length,
