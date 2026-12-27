@@ -71,6 +71,8 @@ interface Case {
   save: Pick<ApplyEditScopeArgs, "scope" | "recurrence" | "tailChanges">;
   /** Der Tag im Formular; ohne Angabe der der Occurrence. */
   movedTo?: string;
+  /** Abweichende Regel der gespeicherten Serie. */
+  rule?: Partial<EventWithRelations>;
   lost: number;
 }
 
@@ -125,11 +127,21 @@ const cases: Case[] = [
     movedTo: "2026-12-02",
     lost: 2,
   },
+  {
+    name: "„Diesen und alle folgenden“ am ersten Termin einer Monatsserie, neuer Tag",
+    exceptions: ["2027-01-01", "2027-02-01"],
+    occurrenceKey: "2026-12-01",
+    save: { scope: "forward" },
+    movedTo: "2026-12-03",
+    rule: { rrule_freq: "monthly", rrule_byweekday: null },
+    lost: 2,
+  },
 ];
 
 describe("lostExceptions", () => {
   test.each(cases)("$name → $lost", async (row) => {
-    const lost = await lostExceptions(dienstags(row.exceptions), {
+    const master = { ...dienstags(row.exceptions), ...row.rule };
+    const lost = await lostExceptions(master, {
       ...row.save,
       eventId: "evt-1",
       occurrenceKey: row.occurrenceKey,

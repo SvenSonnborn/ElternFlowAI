@@ -107,7 +107,7 @@ export interface ApplyEditScopeArgs {
   /** Der Schlüssel der bearbeiteten Occurrence (ADR-034). */
   occurrenceKey: string;
   isRecurring: boolean;
-  /** Mit Exceptions: Liegt eine am neuen Tag, verdeckte sie den Termin. */
+  /** Mit Exceptions: Ein neuer Starttag kann sie kosten (`applyEditScope`). */
   master: EventRow & Pick<EventWithRelations, "event_exceptions">;
   changes: EventChanges;
   /**
@@ -359,17 +359,24 @@ function ruleOnNewDay(
   return { byweekday, untilAsCount };
 }
 
+/** Ob die Regel von `row` am Tag `day` (Zone des Termins) einen Termin erzeugt. */
+function occursOn(row: EventRow, day: string): boolean {
+  const next = nextOccurrenceAfter(row, dayBefore(day));
+  return next !== null && zonedDateKey(next, row.timezone) === day;
+}
+
 /**
  * Wendet eine Bearbeitung im gewählten Umfang an. „dieser und folgende"
  * schneidet die Serie an `occurrenceKey`, und die neue beginnt mit der
  * bearbeiteten Occurrence. Ist deren Starttag geändert, macht die neue Serie ihn
  * mit (`ruleOnNewDay`). Ab der ersten Occurrence schreibt das die Regel der
  * ganzen Serie um, und ihre Exceptions fallen, weil sie an den alten Tagen
- * hängen. Bleibt die Regel, bleiben auch sie, außer eine liegt am neuen Tag:
- * Sie träfe den bearbeiteten Termin selbst. Eine einzelne löschen kann
- * `apply_event_change` nicht, deshalb fallen dann alle. Bleibt auch der Tag und
- * die erste Occurrence trägt selbst eine Exception, bekommt sie die
- * Formularwerte zusätzlich per `modifyOccurrence`.
+ * hängen. Bleibt die Regel, bleiben auch sie, solange die verschobene Serie
+ * jeden ihrer späteren Tage noch erzeugt (täglich ja, monatlich vom 1. auf den
+ * 3. nicht) und keine am neuen Tag liegt, wo sie den bearbeiteten Termin selbst
+ * träfe. Sonst fallen alle: Eine einzelne löschen kann `apply_event_change`
+ * nicht. Bleibt auch der Tag und die erste Occurrence trägt selbst eine
+ * Exception, bekommt sie die Formularwerte zusätzlich per `modifyOccurrence`.
  *
  * Trägt die Occurrence einen Override (`tailChanges` gesetzt, Spec 2026-12-08,
  * Nr. 7), endet die alte Serie *mit* ihr, die neue beginnt am nächsten
@@ -464,8 +471,15 @@ export async function applyEditScope(args: ApplyEditScopeArgs): Promise<void> {
     const { byweekday, untilAsCount } = ruleOnNewDay(master, occurrenceKey, newStart);
     const updateWholeSeries = async () => {
       if (!byweekday && untilAsCount === null) {
-        const onNewDay = master.event_exceptions?.some((ex) => ex.occurrence_date === newDay);
-        if (newDay !== occurrenceKey && onNewDay) await ops.deleteAllExceptions(eventId);
+        const exceptionDays = (master.event_exceptions ?? []).map((ex) => ex.occurrence_date);
+        const onNewDay = exceptionDays.includes(newDay);
+        const moved = { ...master, start_at: changes.start_at };
+        if (
+          newDay !== occurrenceKey &&
+          (onNewDay || exceptionDays.some((day) => day > newDay && !occursOn(moved, day)))
+        ) {
+          await ops.deleteAllExceptions(eventId);
+        }
         await ops.updateMaster(eventId, changes);
         // Ein fremder Override aus der Zeit, in der das Formular offen war,
         // verdeckte hier sonst die eigene Fassung.
