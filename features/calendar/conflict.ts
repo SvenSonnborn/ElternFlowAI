@@ -82,8 +82,9 @@ export function ruleConflicts(
  * ([docs/superpowers/plans/2026-09-04-conflict-detection-verification.md](../../docs/superpowers/plans/2026-09-04-conflict-detection-verification.md)).
  *
  * Eine leere Liste heißt weiterhin: kein Dialog, der Schreibvorgang läuft
- * durch. Sie ist jetzt nur wieder das, was sie sein sollte — der Normalfall,
- * wenn niemand ins Gehege kommt (ADR-031).
+ * durch — außer er löschte eine fremde Einzeländerung (`showConflict`). Sie ist
+ * jetzt nur wieder das, was sie sein sollte — der Normalfall, wenn niemand ins
+ * Gehege kommt (ADR-031).
  *
  * **Uhrzeit und Ganztägig sind eine Einheit:** `start_at` und `end_at` werden
  * je als Paar aus Zeitpunkt und `all_day` verglichen. Eine abweichende

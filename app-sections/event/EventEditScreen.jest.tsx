@@ -1088,6 +1088,8 @@ describe("EventEditScreen: unter „Alle“ nur Geändertes in die Serie", () =>
   });
 
   it("Konflikt ohne fremde Änderung an der Serie: speichert still nach", async () => {
+    // Die neue Anzahl löscht den Override des 22.06. Den gab es schon beim Öffnen, und das
+    // Formular hat ihn vor dem Speichern genannt.
     const theirs = { ...klavier, updated_at: "2026-10-01T09:00:00.000Z" };
     await saveCountAgainst(theirs);
 
@@ -1099,8 +1101,8 @@ describe("EventEditScreen: unter „Alle“ nur Geändertes in die Serie", () =>
   });
 
   it("Konflikt nur am Override der geöffneten Occurrence: speichert still nach", async () => {
-    // Fremd geändert ist allein der Override des 22.06.; die Serie bleibt. „Alle“ schreibt den
-    // Master, der Override wird davon nicht erreicht: Es gibt nichts zu fragen.
+    // Fremd geändert ist allein der Override des 22.06.; die Serie bleibt. „Alle“ ohne neue Regel
+    // schreibt den Master, der Override wird davon nicht erreicht: Es gibt nichts zu fragen.
     expect(klavier.event_exceptions).toHaveLength(1);
     const theirs: EventWithRelations = {
       ...klavier,
@@ -1277,10 +1279,10 @@ describe("EventEditScreen: was „Deine Fassung speichern“ kostet", () => {
   const setCount = (count: string) =>
     fireEvent.changeText(screen.getByLabelText(i18n.t("cal.create.fieldRecurrenceCount")), count);
 
-  /** Öffnet den 29.06., setzt die Anzahl auf 12 (erzwingt „Alle“) und speichert gegen `theirs`. */
-  async function saveCountAgainst(theirs: EventWithRelations) {
+  /** Öffnet `mine` am 29.06., setzt die Anzahl auf 12 (erzwingt „Alle“) und speichert gegen `theirs`. */
+  async function saveCountAgainst(theirs: EventWithRelations, mine = klavier) {
     mockUpdateEvent.mockRejectedValueOnce(new EventConflictError(theirs));
-    await open(klavier, "2026-06-29");
+    await open(mine, "2026-06-29");
     await setCount("12");
     await pressSave();
   }
@@ -1340,6 +1342,44 @@ describe("EventEditScreen: was „Deine Fassung speichern“ kostet", () => {
     expect((await shownConflict()).warning).toBe(
       "Speicherst du deine Fassung, gehen 2 einzeln geänderte oder abgesagte Termine verloren.",
     );
+  });
+
+  describe("Regelwechsel, die andere Seite hat nur diesen Termin angefasst", () => {
+    const mine: EventWithRelations = { ...klavier, event_exceptions: [] };
+
+    it("verschoben und umbenannt: Dialog mit Warnsatz statt stillem Löschen", async () => {
+      // An der Serie weicht nichts ab, und trotzdem löschte das Speichern die fremde Änderung.
+      const theirs: EventWithRelations = {
+        ...mine,
+        event_exceptions: [{ ...klavier.event_exceptions![0]!, occurrence_date: "2026-06-29" }],
+      };
+      await saveCountAgainst(theirs, mine);
+
+      const { rows, warning, onKeepMine } = await shownConflict();
+      expect(rows).toEqual([]);
+      expect(warning).toBe(
+        "Speicherst du deine Fassung, geht 1 einzeln geänderter oder abgesagter Termin verloren.",
+      );
+      expect(mockUpdateEvent).toHaveBeenCalledTimes(1);
+
+      await act(() => {
+        onKeepMine();
+      });
+      expect(mockUpdateEvent).toHaveBeenCalledTimes(2);
+      expect(mockUpdateEvent.mock.calls[1][0].baseVersion).toBe(
+        occurrenceVersion(theirs, "2026-06-29"),
+      );
+    });
+
+    it("abgesagt: „Abgesagt“ und Warnsatz", async () => {
+      await saveCountAgainst({ ...mine, event_exceptions: [cancelledOn("2026-06-29")] }, mine);
+
+      const { rows, warning } = await shownConflict();
+      expect(rows).toEqual([{ label: "Dieser Termin", theirs: "Jetzt gespeichert: Abgesagt" }]);
+      expect(warning).toBe(
+        "Speicherst du deine Fassung, geht 1 einzeln geänderter oder abgesagter Termin verloren.",
+      );
+    });
   });
 
   it("„Dieser und folgende“ am ersten Termin mit Override: die Einzeltermine dahinter, nicht der eigene", async () => {

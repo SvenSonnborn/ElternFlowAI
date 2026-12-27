@@ -33,6 +33,7 @@ import {
   lostExceptions,
   mapEventError,
   occurrenceVersion,
+  parseOccurrenceVersion,
   parseRecurrenceCount,
   pickOccurrence,
   pickRuleOccurrence,
@@ -607,7 +608,9 @@ export function EventEditScreen() {
    * dasselbe geändert, oder etwas, das dieser Nutzer gar nicht angefasst hat.
    * Ein Dialog wäre dann nur im Weg (ADR-031). Der Wiederholungsversuch nimmt
    * die **frische** Version als Basis — kein `force`-Flag, kein Bypass: Er kann
-   * erneut kollidieren, wenn ein Dritter dazwischenschreibt.
+   * erneut kollidieren, wenn ein Dritter dazwischenschreibt. Ausnahme: Löschte
+   * dieses Speichern eine fremde Einzeländerung am bearbeiteten Termin, bleibt
+   * der Dialog und nennt den Verlust, auch ohne abweichendes Feld.
    *
    * Fehlt die bearbeitete Occurrence in der fremden Fassung, endet das unter
    * „Nur diesen“ und „Dieser und folgende“ im Fehler-Toast „Der Termin existiert
@@ -703,6 +706,16 @@ export function EventEditScreen() {
         vars.tailChanges && theirsRule && baseRuleOccurrence
           ? differingEventFields(theirsRule, vars.tailChanges, baseRuleOccurrence)
           : null;
+      // Gegen die fremde Fassung gezählt, auf die das nächste Speichern trifft.
+      const lost = await lostExceptions(row, vars);
+      // Ein Regelwechsel löscht auch die Exception des bearbeiteten Termins, und
+      // der Vergleich auf der Serien-Seite sieht sie nicht. Ist sie neu, weiß der
+      // Nutzer womöglich nichts von ihr. Ältere zählte schon der Hinweis im Formular.
+      const losesForeignChange =
+        lost > 0 &&
+        theirs !== null &&
+        parseOccurrenceVersion(theirs.version).exceptionUpdatedAt !==
+          parseOccurrenceVersion(vars.baseVersion).exceptionUpdatedAt;
       // Der Zähler begrenzt **nur** diese stille Wiederholung, nicht den Tap
       // auf „Deine Fassung speichern": Ohne ihn liefe `speichern → Konflikt →
       // kein Feld weicht ab → speichern` beliebig oft, solange ein zweiter
@@ -714,6 +727,7 @@ export function EventEditScreen() {
         theirs &&
         theirsSide &&
         baseSide &&
+        !losesForeignChange &&
         fields.length === 0 &&
         (!vars.tailChanges || ruleFields?.length === 0)
       ) {
@@ -805,9 +819,6 @@ export function EventEditScreen() {
               theirs: `${t("conflict.theirs")}: ${t(cancelled ? "conflict.cancelled" : "conflict.notInSeries")}`,
             },
           ];
-
-      // Gegen die fremde Fassung gezählt, auf die „Deine Fassung speichern“ trifft.
-      const lost = await lostExceptions(row, vars);
 
       conflict.show({
         title: t("conflict.title"),
