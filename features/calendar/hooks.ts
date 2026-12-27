@@ -193,7 +193,8 @@ export function useEvent(id: string, occurrenceKey?: string): UseEventResult {
     data: occurrence,
     ruleOccurrence,
     row: query.data ?? null,
-    isLoading: query.isLoading,
+    // Nicht `query.isLoading`: Offline pausiert der erste Abruf, und das hieße „Termin fehlt“.
+    isLoading: query.isPending && query.fetchStatus !== "idle",
     error: query.error,
   };
 }
