@@ -2816,3 +2816,24 @@ Der Dialog fragte, welche Fassung gilt, sagte aber nicht, was die eigene kostet.
 - **Die Zahl kann um eins zu hoch sein**, wenn die Regel den Tag einer alten Einzeländerung nicht mehr erzeugt oder deren Werte denen der Serie gleichen.
 - **Selten erscheint der Dialog nur mit Warnsatz, ohne Vergleichszeilen:** Unter „Diesen und alle folgenden“ haben beide dasselbe geändert, und spätere Einzeländerungen fielen weg.
 - **Offen bleiben** eine neue fremde Einzeländerung an einem anderen Tag, doppelte Termine nach einer fremden Teilung der Serie, fremde Feldänderungen an einem Termin, der aus der Serie fällt, und Einzeländerungen vor einem nach hinten verschobenen Serienstart. Einträge in [docs/TODO.md](./TODO.md).
+
+## ADR-087 — Türkis und Orange als Textfarbe: Stufe 800, Türkis dafür nachgedunkelt (2026-12-27)
+
+### Status
+
+Accepted. Sven hat beide Eingriffe in die gesperrten Token-Dateien freigegeben. Ohne Spec.
+
+### Context
+
+`primaryStrong` und `accentStrong` färben Links, den aktiven Tab, Pillen, gewählte Filter und Warnhinweise. Im hellen Design standen beide auf Stufe 700 und verfehlten die 4,5:1 der WCAG deutlich. Stufe 800 genügt bei Orange, bei Türkis nur auf weißen Karten, nicht auf dem App-Hintergrund und der hellen Türkis-Fläche.
+
+### Decisions
+
+1. **Beide Rollen stehen im hellen Design auf Stufe 800.** Das dunkle Design bleibt.
+2. **Türkis 800 selbst ist etwas dunkler geworden (`#1D7A73`)**, im gleichen Farbton. Die Stufe benutzte vorher niemand. Ein eigener Wert in `themes.ts` neben der Palette hätte dasselbe geleistet, aber eine Stufe hinterlassen, die als Textfarbe nicht taugt.
+3. **Ein Test hält 4,5:1 auf jeder Fläche, auf der die Töne als Text stehen**, und die Gleichheit mit `global.css` ([textTones.test.ts](../design-system/textTones.test.ts)).
+
+### Consequences
+
+- **Auf `bgRaised` tragen beide Töne keinen Text**, dort lägen sie unter 4,5:1. Wer das ändert, nimmt die Fläche in den Test auf und braucht einen dunkleren Ton.
+- **Nebentext, Platzhalter und Statusfarben verfehlen die Schwelle weiter.** Eintrag in [docs/TODO.md](./TODO.md).
