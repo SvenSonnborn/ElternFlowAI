@@ -514,6 +514,7 @@ export function EventEditScreen() {
         conflicts,
         startAt,
         ruleKept: initial.isRecurring && !recurrenceChanges,
+        dayKept: !startDayChanged,
       });
     },
     // `finalRange` und die beiden Funktionen entstehen je Render neu; ihre Quellen
