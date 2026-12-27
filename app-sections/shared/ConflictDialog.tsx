@@ -1,4 +1,5 @@
 import { Modal, Pressable, ScrollView, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { DS } from "@/design-system";
 import { useTheme } from "@/design-system/ThemeProvider";
@@ -36,10 +37,20 @@ interface ConflictDialogProps {
  */
 export function ConflictDialog({ entry, onKeepMine, onKeepTheirs }: ConflictDialogProps) {
   const { theme } = useTheme();
+  const insets = useSafeAreaInsets();
 
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onKeepTheirs}>
-      <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 24 }}>
+      <View
+        style={{
+          flex: 1,
+          justifyContent: "center",
+          alignItems: "center",
+          paddingHorizontal: 24,
+          // Oben und unten gleich, damit die Karte in der Mitte bleibt.
+          paddingVertical: Math.max(24, insets.top, insets.bottom),
+        }}
+      >
         {/*
           Der Scrim liegt neben der Karte, nicht um sie herum: Unter einem
           `Pressable`, das die Berührung annimmt, scrollt die Liste auf iOS nicht
@@ -72,38 +83,44 @@ export function ConflictDialog({ entry, onKeepMine, onKeepTheirs }: ConflictDial
             gap: 14,
             width: "100%",
             maxWidth: 420,
+            flexShrink: 1,
           }}
         >
-          <Text variant="h2">{entry.title}</Text>
-          <Text variant="body" tone="inkSecondary">
-            {entry.body}
-          </Text>
-
-          {entry.rows.length > 0 ? (
-            <ScrollView style={{ maxHeight: 260 }} contentContainerStyle={{ gap: 12 }}>
-              {entry.rows.map((row) => (
-                <View
-                  key={row.label}
-                  style={{
-                    backgroundColor: theme.cardSubtle,
-                    borderRadius: 14,
-                    padding: 12,
-                    gap: 6,
-                  }}
-                >
-                  <Text variant="caption" tone="inkTertiary">
-                    {row.label}
-                  </Text>
-                  <Text variant="body">{row.theirs}</Text>
-                  {row.mine === undefined ? null : (
-                    <Text variant="body" tone="primaryStrong">
-                      {row.mine}
+          {/*
+            Überschrift und Text scrollen mit: Bei großer Systemschrift füllen sie
+            allein den Bildschirm, und der zweite Knopf läge darunter.
+          */}
+          <ScrollView style={{ maxHeight: 360 }} contentContainerStyle={{ gap: 14 }}>
+            <Text variant="h2">{entry.title}</Text>
+            <Text variant="body" tone="inkSecondary">
+              {entry.body}
+            </Text>
+            {entry.rows.length > 0 ? (
+              <View style={{ gap: 12 }}>
+                {entry.rows.map((row) => (
+                  <View
+                    key={row.label}
+                    style={{
+                      backgroundColor: theme.cardSubtle,
+                      borderRadius: 14,
+                      padding: 12,
+                      gap: 6,
+                    }}
+                  >
+                    <Text variant="caption" tone="inkTertiary">
+                      {row.label}
                     </Text>
-                  )}
-                </View>
-              ))}
-            </ScrollView>
-          ) : null}
+                    <Text variant="body">{row.theirs}</Text>
+                    {row.mine === undefined ? null : (
+                      <Text variant="body" tone="primaryStrong">
+                        {row.mine}
+                      </Text>
+                    )}
+                  </View>
+                ))}
+              </View>
+            ) : null}
+          </ScrollView>
 
           {entry.warning ? (
             <View className="rounded-xl bg-warning-soft px-3 py-2">

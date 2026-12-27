@@ -2805,6 +2805,7 @@ Der Dialog fragte, welche Fassung gilt, sagte aber nicht, was die eigene kostet.
 6. **Die eigene Fassung gilt auch am ersten Termin.** Trägt er eine fremde Einzeländerung, schreibt „Diesen und alle folgenden“ ihn zusätzlich einzeln. Andere Einzeländerungen der Serie bleiben.
 7. **Ein offenes Formular bleibt bei fremder Absage oder Löschung stehen**, sonst wären die Eingaben weg. Was fehlt, meldet das Speichern; Schließen fragt „Änderungen verwerfen?“.
 8. **Der abgedunkelte Hintergrund liegt im Dialog neben der Karte, nicht um sie herum.** Ein `Pressable` um eine `ScrollView` sperrt auf iOS deren Scrollen, die unteren Zeilen waren nicht erreichbar.
+9. **Überschrift und Text scrollen mit den Zeilen, Warnsatz und Knöpfe bleiben stehen.** Die Karte wird nie höher als der Bildschirm. Bei großer Systemschrift läge der zweite Knopf sonst unter dem Rand.
 
 ### Verworfen
 
