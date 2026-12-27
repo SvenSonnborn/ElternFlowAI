@@ -57,14 +57,14 @@ App. `patterns/*.md` bleiben gesperrt, bis Sven einen Schritt dafür freigibt. `
 
 ### 16. Kalender: Zeitzone und Reste
 
-**M–L** · Der Design-Durchgang ist fertig ([ADR-084 bis ADR-086](./decision-log.md)). Eine wählbare
-Zeitzone ist ein eigenes Feature und deshalb übrig, dazu Kleinigkeiten.
+**M–L** · Der Design-Durchgang ist fertig ([ADR-084 bis ADR-086](./decision-log.md)). Übrig sind die
+wählbare Zeitzone, ein eigenes Feature, und zwei Punkte, die eine Design- bzw. Technikfrage sind.
 
 - [Calendar](./TODO.md#calendar-v1--siehe-adr-008)
   - Die Zone eines neuen Termins kommt unsichtbar vom Gerät
   - Bestandstermine tragen pauschal `Europe/Berlin`
 - [Weitere](./TODO.md#weitere-out-of-scope-items)
-  - Kalender-Tageszellen sind bei 320 pt schmaler als 44
+  - Kalender-Tageszellen sind auf vielen Handys schmaler als 44
   - Auf Android folgt die Datumsauswahl dem Gerät, nicht der App
 
 ### 17. Dashboard-Design

@@ -29,7 +29,8 @@ In order, outermost to innermost:
 5. `Stack` (Expo Router)
 
 Innerhalb von `ThemedStack` — also zwischen `Stack` und den Providern darüber —
-laufen zusätzlich drei Hooks ohne eigenes Provider-Element: `useInitSession()`,
+laufen zusätzlich vier Hooks ohne eigenes Provider-Element: `useClearOnAccountChange()` (leert
+beim Wechsel des Kontos Query-Cache und Stores, ADR-089), `useInitSession()`,
 `useFlushPendingDeletes()` und `useFamilyRealtime()`. Der Realtime-Hook steht
 dabei bewusst **vor** `<AuthGate>` (ADR-030): Der Gate rendert beim Kaltstart und
 ohne Sitzung Splash bzw. `<Redirect>` statt seiner Kinder. Mit Sitzung hängt er den
