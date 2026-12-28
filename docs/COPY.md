@@ -363,7 +363,7 @@ no form field names, have their own (`conflict.seriesEnd`, `conflict.thisEvent`)
 | `cal.recur.weekly` | Wöchentlich | Weekly |
 | `cal.recur.monthly` | Monatlich | Monthly |
 
-Shown only while the phone's clock differs from German time, e.g. on holiday:
+Shown only where the phone is not on German time, e.g. on holiday:
 
 | Key | DE | EN |
 | --- | --- | --- |
