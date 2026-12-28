@@ -329,10 +329,17 @@ function DayRow({
         accessible
         accessibilityRole="button"
         accessibilityLabel={a11yLabel}
+        // Ohne `onChangeEntry`: Die Zeile hat keinen Schreib-Knopf, ihre Navigation
+        // sperrt nicht (ADR-074), auch nicht nach einer Löschung in einer anderen.
         onPress={() =>
-          entry
-            ? onChangeEntry(entry)
-            : router.push({ pathname: "/meal/pick", params: { date, slot } })
+          router.push({
+            pathname: "/meal/pick",
+            params: {
+              date,
+              slot,
+              ...(entry && { entryId: entry.id, seenRecipeId: entry.recipe_id }),
+            },
+          })
         }
         className={`${containerClass} flex-row items-center gap-3 p-3 active:opacity-80`}
       >

@@ -14,6 +14,7 @@ import { KalenderScreen } from "./KalenderScreen";
 
 let mockSegments: DaySegment[] = [];
 let mockLoadFailed = false;
+let mockHasData = true;
 let mockIsLoading = false;
 const mockRefetch = jest.fn();
 
@@ -21,6 +22,7 @@ jest.mock("@/features/calendar", () => ({
   ...jest.requireActual<typeof import("@/features/calendar")>("@/features/calendar"),
   useFamilyEvents: () => ({
     segments: mockSegments,
+    hasData: mockHasData,
     loadFailed: mockLoadFailed,
     isLoading: mockIsLoading,
     refetch: mockRefetch,
@@ -188,10 +190,12 @@ describe("KalenderScreen gescheitertes Laden", () => {
     jest.useFakeTimers({ now: new Date(2026, 9, 30, 12), advanceTimers: true });
     setCalendarLocale("de");
     mockLoadFailed = true;
+    mockHasData = false;
     mockRefetch.mockClear();
   });
   afterEach(() => {
     mockLoadFailed = false;
+    mockHasData = true;
     mockIsLoading = false;
     mockSegments = [];
     jest.useRealTimers();
@@ -224,5 +228,20 @@ describe("KalenderScreen gescheitertes Laden", () => {
 
     expect(screen.getByText(MESSAGE)).toBeTruthy();
     expect(screen.getByText("Raclette-Abend")).toBeTruthy();
+  });
+});
+
+describe("KalenderScreen ohne geladene Daten", () => {
+  afterEach(() => {
+    mockHasData = true;
+  });
+
+  // Erstes Laden, und im Browser offline: React Query pausiert, nichts scheitert.
+  it("behauptet keinen freien Tag und zeigt keine Fehlerkarte", async () => {
+    mockHasData = false;
+    await renderScreen(<KalenderScreen />);
+
+    expect(screen.queryByText("Keine Termine an diesem Tag")).toBeNull();
+    expect(screen.queryByText("Termine konnten nicht geladen werden.")).toBeNull();
   });
 });

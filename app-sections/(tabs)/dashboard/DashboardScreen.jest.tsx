@@ -390,6 +390,30 @@ describe("DashboardScreen: gescheitertes Laden", () => {
     expect(meal.refetch).toHaveBeenCalledTimes(1);
   });
 
+  it("ein Druck lädt auch eine gescheiterte Familien-Abfrage", async () => {
+    const events = eventsResult(failed);
+    const family = { data: undefined, errorUpdateCount: 1, refetch: jest.fn() };
+    jest.mocked(useFamilyEvents).mockReturnValue(events);
+    jest.mocked(useFamily).mockReturnValue(family as never);
+    await renderScreen(<DashboardScreen />);
+
+    await fireEvent.press(retries()[0]!);
+
+    expect(events.refetch).toHaveBeenCalledTimes(1);
+    expect(family.refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("eine geladene Familien-Abfrage lädt der Knopf nicht neu", async () => {
+    const family = { data: { name: "Familie Muster" }, errorUpdateCount: 1, refetch: jest.fn() };
+    jest.mocked(useFamilyEvents).mockReturnValue(eventsResult(failed));
+    jest.mocked(useFamily).mockReturnValue(family as never);
+    await renderScreen(<DashboardScreen />);
+
+    await fireEvent.press(retries()[0]!);
+
+    expect(family.refetch).not.toHaveBeenCalled();
+  });
+
   it("was geladen ist, lädt der Knopf nicht neu", async () => {
     const events = eventsResult(failed);
     const meal = mealResult({ hasData: true });

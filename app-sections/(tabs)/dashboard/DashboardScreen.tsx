@@ -38,7 +38,7 @@ import {
   useTodaysMeal,
   needsWarning,
 } from "@/features/meals";
-import { useToday } from "@/features/shared";
+import { loadFailed, useToday } from "@/features/shared";
 import { useFamilyTasks } from "@/features/tasks";
 
 import { buildAvatarRow } from "./avatarRow";
@@ -195,9 +195,11 @@ export function DashboardScreen() {
   }, [expanded]);
   const prepPending = !hasData || !tasks.hasData;
   // Ohne Netz stehen mehrere Karten untereinander; jeder Knopf lädt deshalb alles
-  // Gescheiterte neu.
+  // Gescheiterte neu, auch die Familien-Abfragen, die keine eigene Karte haben.
   const retryFailed = () => {
     for (const query of [events, tasks, meal]) if (query.loadFailed) query.refetch();
+    for (const query of [family, familyParents, familyChildren, pendingInvitations])
+      if (loadFailed(query)) void query.refetch();
   };
 
   return (

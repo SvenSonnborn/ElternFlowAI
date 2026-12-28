@@ -225,6 +225,21 @@ describe("WeekPlanGrid — Zeilen-Menü", () => {
     expect(mockRemove).toHaveBeenCalledTimes(2);
   });
 
+  it("Löschen, dann Zeile ohne sichtbares Rezept: führt zum Ersetzen", async () => {
+    const hidden = entry({ id: "e2", date: "2026-10-29", recipe: null });
+    const both = weekWith(entry()).map((d) =>
+      d.date === hidden.date ? { ...d, slots: { ...d.slots, dinner: hidden } } : d,
+    );
+    await renderScreen(<Grid days={both} />);
+    await openMenu();
+    await fireEvent.press(screen.getByRole("button", { name: "Löschen" }));
+    await fireEvent.press(screen.getByLabelText("Donnerstag, Rezept nicht verfügbar"));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/meal/pick",
+      params: { date: "2026-10-29", slot: "dinner", entryId: "e2", seenRecipeId: "r1" },
+    });
+  });
+
   it("Doppeltipp auf Anderes Rezept wählen: ein Push", async () => {
     await renderScreen(<Grid days={weekWith(entry())} />);
     await openMenu();

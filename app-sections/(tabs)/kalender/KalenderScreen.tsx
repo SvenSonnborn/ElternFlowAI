@@ -66,7 +66,7 @@ export function KalenderScreen() {
   // gesetztes `en` erreichte den schon gezeichneten Kalender nie.
   setCalendarLocale(lang);
 
-  const { segments, loadFailed, isLoading, refetch } = useFamilyEvents(visibleMonth);
+  const { segments, hasData, loadFailed, isLoading, refetch } = useFamilyEvents(visibleMonth);
   const markedDates = useMarkedDates(segments, selectedDate, theme.primarySoft);
   const parent = useCurrentParent();
   const familyChildren = useFamilyChildren(parent.data?.family_id);
@@ -149,14 +149,15 @@ export function KalenderScreen() {
         </View>
       ) : null}
       {dayEvents.length === 0 ? (
-        // „Keine Termine“ wäre nach einem gescheiterten Laden eine Behauptung.
-        loadFailed ? null : (
+        // „Keine Termine“ belegen erst geladene Daten: nicht beim ersten Laden, nach dem
+        // Scheitern oder offline im Browser, wo React Query nur pausiert.
+        hasData ? (
           <View className="items-center rounded-2xl border border-line bg-card px-4 py-6">
             <Text variant="caption" tone="inkSecondary">
               {t("cal.empty")}
             </Text>
           </View>
-        )
+        ) : null
       ) : (
         <View className="gap-2">
           {dayEvents.map((seg) => {
