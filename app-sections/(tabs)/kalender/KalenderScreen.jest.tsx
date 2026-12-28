@@ -14,6 +14,7 @@ import { KalenderScreen } from "./KalenderScreen";
 
 let mockSegments: DaySegment[] = [];
 let mockLoadFailed = false;
+let mockIsLoading = false;
 const mockRefetch = jest.fn();
 
 jest.mock("@/features/calendar", () => ({
@@ -21,7 +22,7 @@ jest.mock("@/features/calendar", () => ({
   useFamilyEvents: () => ({
     segments: mockSegments,
     loadFailed: mockLoadFailed,
-    isLoading: false,
+    isLoading: mockIsLoading,
     refetch: mockRefetch,
   }),
 }));
@@ -187,9 +188,11 @@ describe("KalenderScreen gescheitertes Laden", () => {
     jest.useFakeTimers({ now: new Date(2026, 9, 30, 12), advanceTimers: true });
     setCalendarLocale("de");
     mockLoadFailed = true;
+    mockRefetch.mockClear();
   });
   afterEach(() => {
     mockLoadFailed = false;
+    mockIsLoading = false;
     mockSegments = [];
     jest.useRealTimers();
   });
@@ -201,6 +204,14 @@ describe("KalenderScreen gescheitertes Laden", () => {
     expect(screen.queryByText("Keine Termine an diesem Tag")).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: "Erneut versuchen" }));
     expect(mockRefetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("sperrt den Knopf während des erneuten Versuchs", async () => {
+    mockIsLoading = true;
+    await renderScreen(<KalenderScreen />);
+
+    await fireEvent.press(screen.getByRole("button", { name: "Erneut versuchen" }));
+    expect(mockRefetch).not.toHaveBeenCalled();
   });
 
   it("lässt einen schon vorhandenen Eintrag darunter stehen", async () => {

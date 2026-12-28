@@ -117,7 +117,9 @@ export async function fetchMealPlanWeek(weekStart: Date): Promise<MealPlanEntryW
     .select(ENTRY_SELECT)
     .gte("date", toDateKey(weekStart))
     .lte("date", toDateKey(addDays(weekStart, 6)))
-    .order("date", { ascending: true });
+    .order("date", { ascending: true })
+    // Sonst kommt die Fehlerkarte erst nach rund 15 s, siehe `fetchFamilyTasks`.
+    .retry(false);
   if (error) throw error;
 
   return (data ?? []).map(({ recipes, ...entry }) => ({

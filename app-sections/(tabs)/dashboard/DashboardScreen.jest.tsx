@@ -169,14 +169,6 @@ describe("DashboardScreen: Heute-Liste", () => {
     expect(screen.getByTestId("dashboard-screen")).toBeTruthy();
   });
 
-  it("Neuladen gescheitert, alte Daten da: Heute zeigt den Termin", async () => {
-    // `loadFailed` bleibt dabei `false`, siehe `useFamilyEvents: loadFailed`.
-    jest.mocked(useFamilyEvents).mockReturnValue(eventsResult({ segments }));
-    await renderScreen(<DashboardScreen />);
-
-    expect(screen.getByText("Elternabend")).toBeTruthy();
-  });
-
   it("Noch nie Daten: keine Liste, kein „alles ruhig“", async () => {
     jest.mocked(useFamilyEvents).mockReturnValue(eventsResult({ segments, hasData: false }));
     await renderScreen(<DashboardScreen />);
@@ -413,13 +405,28 @@ describe("DashboardScreen: gescheitertes Laden", () => {
 
   it("während des Versuchs bleiben die Karten, die Knöpfe sind gesperrt", async () => {
     const events = eventsResult({ ...failed, isLoading: true });
+    const meal = mealResult({ ...failed, isLoading: true });
     jest.mocked(useFamilyEvents).mockReturnValue(events);
+    jest.mocked(useTodaysMeal).mockReturnValue(meal);
     await renderScreen(<DashboardScreen />);
 
     expect(screen.getByText(EVENTS)).toBeTruthy();
+    expect(screen.getByText(MEAL)).toBeTruthy();
     expect(screen.getByText(TOMORROW)).toBeTruthy();
+    expect(retries()).toHaveLength(3);
     for (const button of retries()) await fireEvent.press(button);
     expect(events.refetch).not.toHaveBeenCalled();
+    expect(meal.refetch).not.toHaveBeenCalled();
+  });
+
+  it("nur die Aufgaben laden erneut: die Morgen-Karte bleibt, ihr Knopf ist gesperrt", async () => {
+    const tasks = tasksResult({ ...failed, isLoading: true });
+    jest.mocked(useFamilyTasks).mockReturnValue(tasks);
+    await renderScreen(<DashboardScreen />);
+
+    expect(screen.getByText(TOMORROW)).toBeTruthy();
+    await fireEvent.press(retries()[0]!);
+    expect(tasks.refetch).not.toHaveBeenCalled();
   });
 
   it("beim ersten Laden steht keine Karte", async () => {

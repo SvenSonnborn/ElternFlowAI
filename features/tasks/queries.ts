@@ -54,7 +54,12 @@ export async function fetchFamilyTasks(doneSince: string): Promise<TaskWithType[
     .from("tasks")
     .select(TASK_SELECT)
     .or(`is_done.eq.false,completed_at.gte.${doneSince}`)
-    .order("due_date", { ascending: true });
+    .order("due_date", { ascending: true })
+    // postgrest-js wiederholt GETs selbst dreimal (1 + 2 + 4 s), und React Querys
+    // `retry: 1` verdoppelt das: Die Fehlerkarte käme erst nach rund 15 s, bis
+    // dahin bliebe der Abschnitt leer. Hier wiederholt deshalb nur React Query.
+    // Nicht am Client: Das träfe auch die `parents`-Abfrage hinter dem AuthGate.
+    .retry(false);
   if (error) throw error;
   return data ?? [];
 }

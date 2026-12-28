@@ -71,6 +71,9 @@ function chain(call: RecordedCall) {
       call.calls.push({ method: "limit", args: [count] });
       return self;
     },
+    retry() {
+      return self;
+    },
     maybeSingle(): Promise<QueryResult> {
       return Promise.resolve(result);
     },
