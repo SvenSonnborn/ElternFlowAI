@@ -1,13 +1,13 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 
 import { hereTimeText, homeRangeText, homeTimeText } from "./homeTimeText";
 
 describe("auf einem Gerät in New York", () => {
   const previousTZ = process.env.TZ;
-  beforeAll(() => {
+  beforeEach(() => {
     process.env.TZ = "America/New_York";
   });
-  afterAll(() => {
+  afterEach(() => {
     process.env.TZ = previousTZ ?? "Etc/UTC";
   });
 
@@ -45,10 +45,10 @@ describe("auf einem Gerät in New York", () => {
 
 describe("auf einem Gerät in Bangkok", () => {
   const previousTZ = process.env.TZ;
-  beforeAll(() => {
+  beforeEach(() => {
     process.env.TZ = "Asia/Bangkok";
   });
-  afterAll(() => {
+  afterEach(() => {
     process.env.TZ = previousTZ ?? "Etc/UTC";
   });
 

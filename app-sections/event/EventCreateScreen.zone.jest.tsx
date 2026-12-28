@@ -218,6 +218,7 @@ describe("EventCreateScreen: Hier oder Zuhause", () => {
     await choose("home");
     const [start, end] = mockUseFamilyEvents.mock.calls.at(-1)!;
     expect(start).toEqual(new Date("2027-01-12T14:00:00.000Z"));
+    expect(end).toEqual(new Date("2027-01-12T15:00:00.000Z"));
     mockUseFamilyEvents.mockClear();
 
     await typeTitle("Yoga");
