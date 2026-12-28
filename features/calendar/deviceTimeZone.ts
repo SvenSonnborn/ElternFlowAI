@@ -5,13 +5,11 @@ const FALLBACK = "Europe/Berlin";
 
 /**
  * Die IANA-Zone des Geräts — die Zone, in der ein neu angelegter Termin
- * verankert wird.
+ * verankert wird, außer jemand wählt im Urlaub „Zuhause“ (`homeTimeZone.ts`).
  *
  * Drei Stufen, weil jede für sich ausfallen kann: `expo-localization` liefert
  * `timeZone` als `string | null`, und `Intl.DateTimeFormat().resolvedOptions()`
- * kann in einer ICU-losen Umgebung einen leeren Wert melden. V1 nimmt an, dass
- * der Anlegende in der Zone lebt, in der der Termin stattfindet — ein
- * Zonen-Picker wäre ein eigenes Feature (siehe `docs/TODO.md`).
+ * kann in einer ICU-losen Umgebung einen leeren Wert melden.
  *
  * Eigenes Modul statt eines Exports aus `timezone.ts`: `expo-localization` ist
  * ein natives Modul, und `timezone.test.ts` soll unter `bun test` ohne

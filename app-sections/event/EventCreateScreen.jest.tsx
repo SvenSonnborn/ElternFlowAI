@@ -365,3 +365,13 @@ describe("EventCreateScreen: Datumsformat folgt der Sprache", () => {
     expect(startDateButton("Do., 1. Okt.")).toBeTruthy();
   });
 });
+
+describe("EventCreateScreen: Hier oder Zuhause", () => {
+  it("zu Hause gibt es die Wahl nicht", async () => {
+    await renderScreen(<EventCreateScreen />);
+
+    expect(screen.queryByText("Zeiten gelten")).toBeNull();
+    // Gegen einen leeren Test: Das Formular steht da.
+    expect(screen.getByText(i18n.t("cal.create.fieldRecurrence"))).toBeTruthy();
+  });
+});

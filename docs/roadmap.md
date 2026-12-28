@@ -61,8 +61,8 @@ App. `patterns/*.md` bleiben gesperrt, bis Sven einen Schritt dafür freigibt. `
 wählbare Zeitzone, ein eigenes Feature, und zwei Punkte, die eine Design- bzw. Technikfrage sind.
 
 - [Calendar](./TODO.md#calendar-v1--siehe-adr-008)
-  - Die Zone eines neuen Termins kommt unsichtbar vom Gerät
   - Bestandstermine tragen pauschal `Europe/Berlin`
+  - „Zuhause“ ist fest Berlin
 - [Weitere](./TODO.md#weitere-out-of-scope-items)
   - Kalender-Tageszellen sind auf vielen Handys schmaler als 44
   - Auf Android folgt die Datumsauswahl dem Gerät, nicht der App

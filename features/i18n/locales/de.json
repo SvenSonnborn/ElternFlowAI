@@ -398,6 +398,14 @@
       "weekdays": "Werktags",
       "weekly": "Wöchentlich",
       "monthly": "Monatlich"
+    },
+    "zone": {
+      "label": "Zeiten gelten",
+      "here": "Hier",
+      "home": "Zuhause",
+      "hereIsHome": "{{here}} hier ist {{home}} in Deutschland.",
+      "homeIsHere": "{{home}} in Deutschland ist {{here}} hier.",
+      "detail": "In Deutschland: {{from}} – {{to}}"
     }
   },
   "meals": {

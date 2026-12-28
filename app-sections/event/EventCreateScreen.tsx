@@ -8,6 +8,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import {
   DateTimePickerSheet,
   Field,
+  FilterChipRow,
   MemberPicker,
   createSubmitLock,
   newRequestId,
@@ -28,6 +29,8 @@ import {
   eventColorFor,
   eventRowOf,
   expandEvents,
+  HOME_TIME_ZONE,
+  isAwayFromHome,
   isDateRangeInvalid,
   isTimeRangeInvalid,
   mapEventError,
@@ -35,6 +38,7 @@ import {
   rangeFieldLabelKey,
   seriesCheckEnd,
   toAllDayRange,
+  toHomeTime,
   typeLabelsForSlug,
   useCreateEvent,
   useEventTypes,
@@ -52,6 +56,7 @@ import { ConflictNotice } from "./ConflictNotice";
 import { findConflicts, findSeriesConflicts, seriesClashStarts } from "./eventConflicts";
 import { eventFormChanged } from "./eventFormChanged";
 import { formatFieldDate } from "./formatFieldDate";
+import { HomeTimeNotice } from "./HomeTimeNotice";
 import { RecurrenceCountField } from "./RecurrenceCountField";
 import { RecurrenceRadio } from "./RecurrenceRadio";
 
@@ -98,7 +103,14 @@ export function EventCreateScreen() {
   const [countText, setCountText] = useState("");
   const [picker, setPicker] = useState<RangeField | null>(null);
   const [typeHydrated, setTypeHydrated] = useState(false);
+  const [atHome, setAtHome] = useState(false);
+  const [deviceZone] = useState(deviceTimeZone);
+  const timezone = atHome ? HOME_TIME_ZONE : deviceZone;
   const { startAt, endAt } = range;
+  // `range` ist die getippte Uhrzeit: Felder, Auswahl, „geändert?“. `resolved`
+  // sind die Zeitpunkte, die sie meint: Laden, Kollision, Speichern. Memoisiert
+  // und unter „Hier“ dieselben `Date`s, weil `useFamilyEvents` an ihnen hängt.
+  const resolved = useMemo(() => (atHome ? toHomeTime(range) : range), [atHome, range]);
 
   // Der automatisch gesetzte Typ ist der Ausgangsstand, keine Eingabe: Ein
   // frisch geöffnetes Formular soll ohne Rückfrage schließen.
@@ -115,12 +127,13 @@ export function EventCreateScreen() {
   // Liegt das Ende vor dem Start (ungültige Eingabe), bleibt es beim Monat des
   // Starts, statt das Fenster umzukehren. Eines der vorhandenen `Date`-Objekte,
   // kein neues: Das Memo in `useFamilyEvents` hängt an der Referenz.
-  const occurrences = useFamilyEvents(startAt, endAt > startAt ? endAt : startAt).data;
+  const loadUntil = resolved.endAt > resolved.startAt ? resolved.endAt : resolved.startAt;
+  const occurrences = useFamilyEvents(resolved.startAt, loadUntil).data;
   const childId = member?.kind === "child" ? member.id : null;
   const parentId = member?.kind === "parent" ? member.id : null;
   const finalRange = useMemo(
-    () => (allDay ? toAllDayRange(range, deviceTimeZone()) : range),
-    [range, allDay],
+    () => (allDay ? toAllDayRange(resolved, timezone) : resolved),
+    [resolved, allDay, timezone],
   );
   const conflicts = useMemo(
     () => findConflicts(occurrences, finalRange, { childId, parentId }),
@@ -130,8 +143,12 @@ export function EventCreateScreen() {
   const titleMissing = !title.trim();
   const titleError = titleTouched && titleMissing ? t("cal.edit.error.titleRequired") : "";
   const dateError = isDateRangeInvalid(range) ? t("cal.edit.error.invalidDateRange") : "";
+  // Beide: In der Sprunglücke zu Hause rückt der Start hinter ein Ende, das
+  // getippt noch danach lag.
   const timeError =
-    !dateError && isTimeRangeInvalid(range, allDay) ? t("cal.edit.error.invalidTimeRange") : "";
+    !dateError && (isTimeRangeInvalid(range, allDay) || isTimeRangeInvalid(resolved, allDay))
+      ? t("cal.edit.error.invalidTimeRange")
+      : "";
   const typeError = !typeId ? t("cal.create.error.typeRequired") : "";
   const parsedCount = recurrence === "none" ? null : parseRecurrenceCount(countText);
   const countError = parsedCount === "invalid" ? t("cal.create.error.invalidCount") : "";
@@ -139,15 +156,17 @@ export function EventCreateScreen() {
   // Die Folgetermine einer Serie kommen aus einem eigenen, längeren Fenster statt
   // aus `occurrences`: Solange es lädt, bleibt die Warnung zum ersten Termin
   // stehen. Ohne Wiederholung ist es dasselbe Fenster und lädt nichts dazu.
-  const seriesEnd = useMemo(() => seriesCheckEnd(startAt, deviceTimeZone()), [startAt]);
+  const seriesEnd = useMemo(
+    () => seriesCheckEnd(resolved.startAt, timezone),
+    [resolved.startAt, timezone],
+  );
   const seriesOccurrences = useFamilyEvents(
-    startAt,
-    recurrence !== "none" ? seriesEnd : endAt > startAt ? endAt : startAt,
+    resolved.startAt,
+    recurrence !== "none" ? seriesEnd : loadUntil,
   ).data;
   const eventType = eventTypes.data?.find((row) => row.id === typeId);
   const seriesClashes = useMemo(() => {
     if (recurrence === "none" || parsedCount === "invalid" || !familyId || !eventType) return [];
-    const timezone = deviceTimeZone();
     // Ohne Titel, Ort und Notizen: Sie ändern keine Kollision, und so rechnet die
     // Prüfung nicht bei jedem Buchstaben neu.
     const row = eventRowOf(
@@ -181,16 +200,17 @@ export function EventCreateScreen() {
         zonedDateKey(finalRange.startAt, timezone),
       ),
       conflicts,
-      startAt,
+      startAt: resolved.startAt,
       ruleKept: false,
       dayKept: false,
     });
   }, [
     conflicts,
     seriesOccurrences,
-    startAt,
+    resolved.startAt,
     finalRange,
     seriesEnd,
+    timezone,
     allDay,
     childId,
     parentId,
@@ -230,7 +250,7 @@ export function EventCreateScreen() {
         recurrence: "none",
         countText: "",
       },
-    ),
+    ) || atHome,
   );
 
   /**
@@ -293,7 +313,7 @@ export function EventCreateScreen() {
       startAt: finalRange.startAt.toISOString(),
       endAt: finalRange.endAt.toISOString(),
       allDay,
-      timezone: deviceTimeZone(),
+      timezone,
       location: location.trim() || null,
       description: notes.trim() || null,
       recurrence,
@@ -450,6 +470,32 @@ export function EventCreateScreen() {
             />
           </View>
         </View>
+
+        {isAwayFromHome(today) ? (
+          <View>
+            <Text
+              variant="caption"
+              tone="inkSecondary"
+              style={{ textTransform: "uppercase", fontWeight: "700", letterSpacing: 1.2 }}
+            >
+              {t("cal.zone.label")}
+            </Text>
+            <FilterChipRow
+              accessibilityLabel={t("cal.zone.label")}
+              options={[
+                { id: "here", label: t("cal.zone.here") },
+                { id: "home", label: t("cal.zone.home") },
+              ]}
+              selectedId={atHome ? "home" : "here"}
+              onSelect={(id) => setAtHome(id === "home")}
+            />
+            {/* Ein ganzer Tag hat keine Uhrzeit zum Umrechnen. Die Wahl bleibt:
+                Sie bestimmt, wessen Tag gemeint ist. */}
+            {allDay ? null : (
+              <HomeTimeNotice startAt={resolved.startAt} reading={atHome ? "home" : "here"} />
+            )}
+          </View>
+        ) : null}
 
         <ConflictNotice conflicts={conflicts} seriesClashes={seriesClashes} />
 
