@@ -3005,4 +3005,4 @@ Scheiterte das erste Laden, blieben „Heute“, „Was essen wir heute?“ und 
 ### Consequences
 
 - **Aufgaben- und Essen-Tab zeigen ihre Fehlerkarte ebenfalls früher**, denn sie nutzen dieselben Abfragen. Ein Aussetzer von wenigen Sekunden, den der Client bisher still überbrückte, ist dafür jetzt zu sehen.
-- **Eine neue Listen-Abfrage mit Fehlerkarte braucht `.retry(false)`**, sonst wartet ihre Karte wieder rund 15 Sekunden.
+- **Eine neue Listen-Abfrage mit Fehlerkarte braucht `.retry(false)`**, sonst kommt ihre Karte wieder viel zu spät.
