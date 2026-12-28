@@ -13,15 +13,21 @@
  * `chooseTheme` und `chooseLanguage` sind die einzigen Wege, eine Wahl zu
  * ändern, die einen Neustart übersteht. Wer `useThemeStore` oder
  * `i18n.changeLanguage` direkt setzt, ändert nur die laufende Sitzung.
+ *
+ * Dieselben Stellen melden die Wahl dem System, damit Datumsauswahl und
+ * Rückfragen der App folgen und nicht dem Gerät (ADR-092).
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import i18next from "i18next";
+import { Appearance, Platform } from "react-native";
 import { create } from "zustand";
 
 import type { ThemeName } from "@/design-system/themes";
 import type { SupportedLanguage } from "@/features/i18n";
 
 import { useThemeStore } from "@/design-system/themeStore";
+
+import { applySystemLanguage } from "./systemLanguage";
 
 // Nur der Typ aus `@/features/i18n`: Ein Wert-Import initialisierte i18next
 // beim Laden, und `bun test` hält i18next uninitialisiert (ADR-020, Wächter in
@@ -57,6 +63,11 @@ function isSupportedLanguage(value: string | null): value is SupportedLanguage {
   return value !== null && Object.hasOwn(SUPPORTED_LANGUAGES, value);
 }
 
+/** react-native-web kennt `setColorScheme` nicht. */
+function applySystemTheme(name: ThemeName): void {
+  if (Platform.OS !== "web") Appearance.setColorScheme(name);
+}
+
 /**
  * Liest die gemerkte Wahl einmal und wendet sie an. Fehlt sie, ist sie
  * unbekannt oder scheitert das Lesen, bleibt das Verhalten ohne gespeicherte
@@ -67,6 +78,10 @@ function isSupportedLanguage(value: string | null): value is SupportedLanguage {
  * Geprüft wird erst *nach* dem Lesen (wie `hydratePendingInvite`): Ein zweiter
  * Aufruf im StrictMode oder nach Fast Refresh überschreibt keine Wahl, die in
  * der laufenden App schon getroffen wurde.
+ *
+ * Auf einem Gerät, das weder Deutsch noch Englisch spricht, bleibt es ab
+ * Android 13 beim Deutschen vom ersten Start, auch wenn das Gerät später auf
+ * Englisch wechselt: Das System merkt sich die gemeldete Sprache (ADR-092).
  */
 export async function hydrateDevicePreferences(): Promise<void> {
   let theme: string | null = null;
@@ -82,12 +97,14 @@ export async function hydrateDevicePreferences(): Promise<void> {
   }
   if (useDevicePreferencesStore.getState().hydrated) return;
   if (isThemeName(theme)) useThemeStore.setState({ themeName: theme });
+  applySystemTheme(useThemeStore.getState().themeName);
   try {
     // eslint-disable-next-line import/no-named-as-default-member -- siehe Kopf der Datei
     if (isSupportedLanguage(language)) await i18next.changeLanguage(language);
   } catch (e) {
     console.warn("[devicePreferences] failed to apply language", e);
   }
+  void applySystemLanguage(i18next.language);
   useDevicePreferencesStore.setState({ hydrated: true });
 }
 
@@ -97,6 +114,7 @@ export async function hydrateDevicePreferences(): Promise<void> {
  */
 export async function chooseTheme(name: ThemeName): Promise<void> {
   useThemeStore.setState({ themeName: name });
+  applySystemTheme(name);
   try {
     await AsyncStorage.setItem(THEME_KEY, name);
   } catch (e) {
@@ -106,11 +124,13 @@ export async function chooseTheme(name: ThemeName): Promise<void> {
 
 /**
  * Wechselt die Sprache und merkt sie. Scheitert das Speichern, gilt die Wahl
- * trotzdem bis zum nächsten Neustart.
+ * trotzdem bis zum nächsten Neustart, ab Android 13 meist darüber hinaus, weil
+ * das System die gemeldete Sprache behält.
  */
 export async function chooseLanguage(language: SupportedLanguage): Promise<void> {
   // eslint-disable-next-line import/no-named-as-default-member -- siehe Kopf der Datei
   await i18next.changeLanguage(language);
+  void applySystemLanguage(language);
   try {
     await AsyncStorage.setItem(LANGUAGE_KEY, language);
   } catch (e) {

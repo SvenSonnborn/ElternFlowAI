@@ -43,6 +43,8 @@ void mock.module("react-native", () => ({
   // so neither module could be imported in any suite without the stubs. Tests
   // that care about a call spy on it (`spyOn(Alert, "alert")`).
   Alert: { alert() {} },
+  // Für `features/settings/devicePreferences.ts`, aus demselben Grund.
+  Appearance: { setColorScheme() {} },
   ActionSheetIOS: { showActionSheetWithOptions() {} },
   // `design-system/ThemeProvider` importiert `View` als benannten Export; fehlt
   // er im Mock, scheitert das Laden. Ein Stub-Wert genügt, gerendert wird nie.
