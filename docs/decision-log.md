@@ -2889,3 +2889,35 @@ Query-Cache und noch nicht bestätigte Terminänderungen leerte nur `useSignOut`
 - **Ein neuer Store mit Familiendaten auf Modulebene gehört in diesen Hook**, sonst überlebt sein Inhalt das Konto.
 - **Läuft die Sitzung ab, während „Rückgängig“ noch offen ist, wird nicht gelöscht.** Der Eintrag ist nach dem nächsten Login wieder da.
 - **Eine Antwort nach dem Ende der Sitzung kann weiter einen Fehler-Toast über den Login stellen.** Kommt sie erst nach der nächsten Anmeldung, erscheint auch ihr Konflikt-Dialog dort, und eine gescheiterte Änderung an Aufgaben oder Essensplan schreibt beim Zurückrollen die alte Liste in den Cache des neuen Kontos, bis das Nachladen danach sie ersetzt. Dafür müsste eine Anfrage über einen ganzen Login hinweg hängen. Eintrag in [docs/TODO.md](./TODO.md).
+
+## ADR-090 — Termin aus dem Urlaub: „Hier“ oder „Zuhause“, Zuhause ist Berlin (2026-12-28)
+
+### Status
+
+Accepted. Ergänzt [ADR-033](#adr-033--serien-werten-in-wandzeit-aus-eventstimezone-kein-tzid-2026-09-09) und löst dort Punkt 6 ab, nach dem die Zone im Formular unsichtbar ist. Spec: [2026-12-28-termin-zeitzone-design.md](./superpowers/specs/2026-12-28-termin-zeitzone-design.md).
+
+### Context
+
+Ein neuer Termin bekam immer die Zone des Handys, ohne dass die App es sagte. Wer von den Kanaren aus „15:00“ für den Zahnarzt zu Hause eintrug, hatte ihn dort um 16:00 im Kalender.
+
+### Decisions
+
+1. **Beim Anlegen steht unter den Uhrzeiten die Wahl „Hier / Zuhause“, wenn das Handy nicht in deutscher Zeit läuft.** Sie bestimmt Zone, ganze Tage, Wiederholung und Kollision des neuen Termins. Darunter steht die Uhrzeit in der jeweils anderen Zeit, ebenso beim Bearbeiten und im Termin-Detail.
+2. **„Zuhause“ ist fest `Europe/Berlin`**, an einer Stelle: [homeTimeZone.ts](../features/calendar/homeTimeZone.ts).
+3. **Umgerechnet wird der ausgewertete Bereich, nicht die Eingabe.** Das Formular hält die eingetippte Uhrzeit wie bisher als Zeit des Geräts; `toHomeTime` in [homeTime.ts](../features/calendar/homeTime.ts) liest dieselbe Wanduhrzeit als deutsche. Die Uhrzeit-Auswahl bleibt auf allen Plattformen unberührt.
+4. **„Hier“ ist vorausgewählt.** Ohne Zutun bleibt es beim bisherigen Verhalten, und der Kalender zeigt danach die Uhrzeit, die im Formular stand.
+5. **Verglichen wird der Abstand, nicht der Name der Zone, und zwar im Januar und im Juli.** Wien und Madrid gelten als zu Hause. Tunis weicht nur im Sommer ab und zeigt die Wahl trotzdem das ganze Jahr, weil eine im Winter angelegte Serie in den Sommer läuft.
+
+### Verworfen
+
+- **Freie Zonenwahl mit Suchliste:** ein Feld mehr für jeden Termin, das fast nie jemand braucht. Gebraucht wurde nur der Urlaubsfall.
+- **Ein Zuhause pro Familie:** stimmt auch im Ausland, braucht aber eine Einstellung und eine Antwort für „noch nicht geladen“, „offline“ und „umgezogen“. Bleibt der Ausbauweg, `families.settings` ist dafür frei.
+- **Ein Zuhause pro Handy:** falsch, wenn jemand die App im Urlaub einrichtet, und zwei Handys können sich widersprechen.
+- **Die Auswahl selbst in deutscher Zeit zeigen** (`timeZoneName`): können iOS und Android, die Web-Fassung und jede Anzeige im Formular müssten eigens umgebaut werden.
+
+### Consequences
+
+- **Kalender, Dashboard und Kollisionshinweis zeigen weiter die Zeit am Ort des Handys.** Ein unter „Zuhause“ für 15:00 angelegter Termin steht auf den Kanaren um 14:00.
+- **Die Zone eines bestehenden Termins bleibt, wie sie ist.** Ändern lässt sich nur die Uhrzeit. Eintrag in [docs/TODO.md](./TODO.md).
+- **Familien außerhalb der deutschen Zeit sehen die Wahl immer**, mit einem für sie falschen Zuhause. Eintrag in [docs/TODO.md](./TODO.md).
+- **Eine Uhrzeit, die es am Ort des Handys nicht gibt, lässt sich auch unter „Zuhause“ nicht eingeben**, siehe Punkt 3. Eintrag in [docs/TODO.md](./TODO.md).

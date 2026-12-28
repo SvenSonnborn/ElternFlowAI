@@ -27,7 +27,7 @@ entscheiden oder besorgen müssen, um sie zu entblocken.
 
 | Schritt                                                                               | Aufwand | Vorher nötig                                            |
 | ------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------- |
-| [16. Kalender: Zeitzone und Reste](#16-kalender-zeitzone-und-reste) 🎨                | M–L     | gemeinsamer Durchgang                                   |
+| [16. Kalender: Zeitzone und Reste](#16-kalender-zeitzone-und-reste) 🎨                | S–M     | gemeinsamer Durchgang                                   |
 | [17. Dashboard-Design](#17-dashboard-design) 🎨                                       | M       | gemeinsamer Durchgang                                   |
 | [18. Familie, Einstellungen, Aufgaben](#18-familie-einstellungen-aufgaben) 🎨         | M       | gemeinsamer Durchgang, Zielscreens für Coming-soon-Rows |
 | [19. Undo und Toast](#19-undo-und-toast) 🎨                                           | M       | gemeinsamer Durchgang                                   |
@@ -57,12 +57,14 @@ App. `patterns/*.md` bleiben gesperrt, bis Sven einen Schritt dafür freigibt. `
 
 ### 16. Kalender: Zeitzone und Reste
 
-**M–L** · Der Design-Durchgang ist fertig ([ADR-084 bis ADR-086](./decision-log.md)). Übrig sind die
-wählbare Zeitzone, ein eigenes Feature, und zwei Punkte, die eine Design- bzw. Technikfrage sind.
+**S–M** · Der Design-Durchgang ([ADR-084 bis ADR-086](./decision-log.md)) und die Wahl „Hier / Zuhause“
+([ADR-090](./decision-log.md)) sind fertig. Übrig sind zwei Punkte, die eine Design- bzw. Technikfrage
+sind, und drei Grenzen der Zonenwahl, die auf ein Signal warten.
 
 - [Calendar](./TODO.md#calendar-v1--siehe-adr-008)
   - Bestandstermine tragen pauschal `Europe/Berlin`
   - „Zuhause“ ist fest Berlin
+  - Eine Uhrzeit, die es am Urlaubsort nicht gibt, geht auch unter „Zuhause“ nicht
 - [Weitere](./TODO.md#weitere-out-of-scope-items)
   - Kalender-Tageszellen sind auf vielen Handys schmaler als 44
   - Auf Android folgt die Datumsauswahl dem Gerät, nicht der App

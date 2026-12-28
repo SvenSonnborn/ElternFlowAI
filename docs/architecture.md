@@ -206,10 +206,16 @@ Der Vertrag von `event_exceptions.override` liegt in
 und `all_day`, das mit den Zeiten eine Einheit bildet ([ADR-035](./decision-log.md),
 [ADR-085](./decision-log.md)). ADR-035 lässt
 `eventLookupWindow` zusätzlich das Override-Intervall der angeforderten Occurrence abdecken, damit
-eine weit verschobene Occurrence über ihren eigenen Link erreichbar bleibt. Neue Termine bekommen
-ihre Zone unsichtbar von
-[features/calendar/deviceTimeZone.ts](../features/calendar/deviceTimeZone.ts) — ein Zonen-Picker
-fehlt (siehe [docs/TODO.md](./TODO.md)).
+eine weit verschobene Occurrence über ihren eigenen Link erreichbar bleibt.
+
+Neue Termine bekommen ihre Zone von
+[features/calendar/deviceTimeZone.ts](../features/calendar/deviceTimeZone.ts). Läuft das Handy nicht
+in deutscher Zeit (`isAwayFromHome`), bietet das Anlegen „Hier / Zuhause“ an; „Zuhause“ liest die
+eingetippte Wanduhrzeit über `toHomeTime` als deutsche Zeit und speichert `HOME_TIME_ZONE`
+([features/calendar/homeTime.ts](../features/calendar/homeTime.ts)). Das Formular hält deshalb zwei
+Bereiche: `range` ist, was die Felder zeigen, `resolved` sind die echten Zeitpunkte für Kollision,
+Serie und Speichern. Termin-Detail und Bearbeiten nennen unterwegs zusätzlich die deutsche Zeit
+([ADR-090](./decision-log.md)).
 
 ## Realtime
 
