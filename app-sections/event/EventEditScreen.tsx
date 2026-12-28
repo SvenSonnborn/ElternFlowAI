@@ -63,6 +63,7 @@ import { ConflictNotice } from "./ConflictNotice";
 import { findConflicts, findSeriesConflicts, seriesClashStarts } from "./eventConflicts";
 import { eventFormChanged } from "./eventFormChanged";
 import { formatFieldDate } from "./formatFieldDate";
+import { HomeTimeNotice } from "./HomeTimeNotice";
 import {
   recurrenceConflictRows,
   recurrenceRowsWithoutOccurrence,
@@ -1176,6 +1177,8 @@ export function EventEditScreen() {
                 />
               </View>
             </View>
+
+            {allDay ? null : <HomeTimeNotice startAt={startAt} reading="here" />}
 
             <ConflictNotice conflicts={conflicts} seriesClashes={seriesClashes} />
 

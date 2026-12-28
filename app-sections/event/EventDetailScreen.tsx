@@ -22,6 +22,7 @@ import { useTheme } from "@/design-system/ThemeProvider";
 import { Button, Text } from "@/design-system/ui";
 import { useCurrentParent, useFamilyChildren, useFamilyParents } from "@/features/auth";
 import {
+  differsFromHome,
   EventConflictError,
   isMultiDay,
   mapEventError,
@@ -36,6 +37,7 @@ import {
   type EditScope,
 } from "@/features/calendar";
 
+import { homeTimeText } from "./homeTimeText";
 import { pickScope } from "./scopeDialog";
 
 function ReminderRow({
@@ -360,17 +362,28 @@ export function EventDetailScreen() {
           </Text>
 
           <View className="mt-3 gap-2">
-            <View className="flex-row items-center gap-2">
-              <Icon name="clock" size={14} color={theme.inkSecondary} />
-              <Text variant="caption" tone="inkSecondary">
-                {isMultiDay(data)
-                  ? `${format(data.startAt, multiDayPattern, { locale: dateLocale })} – ${format(data.endAt, multiDayPattern, { locale: dateLocale })}`
-                  : format(data.startAt, singleDayPattern, { locale: dateLocale })}
-                {" · "}
-                {data.allDay
-                  ? "—"
-                  : `${format(data.startAt, "HH:mm")} – ${format(data.endAt, "HH:mm")}`}
-              </Text>
+            <View>
+              <View className="flex-row items-center gap-2">
+                <Icon name="clock" size={14} color={theme.inkSecondary} />
+                <Text variant="caption" tone="inkSecondary">
+                  {isMultiDay(data)
+                    ? `${format(data.startAt, multiDayPattern, { locale: dateLocale })} – ${format(data.endAt, multiDayPattern, { locale: dateLocale })}`
+                    : format(data.startAt, singleDayPattern, { locale: dateLocale })}
+                  {" · "}
+                  {data.allDay
+                    ? "—"
+                    : `${format(data.startAt, "HH:mm")} – ${format(data.endAt, "HH:mm")}`}
+                </Text>
+              </View>
+              {!data.allDay && (differsFromHome(data.startAt) || differsFromHome(data.endAt)) ? (
+                // 22 = Uhr-Icon (14) plus `gap-2`: bündig mit der Zeit darüber.
+                <Text variant="caption" tone="primaryStrong" className="pl-[22px]">
+                  {t("cal.zone.detail", {
+                    from: homeTimeText(data.startAt, lang),
+                    to: homeTimeText(data.endAt, lang),
+                  })}
+                </Text>
+              ) : null}
             </View>
             {data.location ? (
               <View className="flex-row items-center gap-2">

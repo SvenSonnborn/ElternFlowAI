@@ -123,6 +123,16 @@ describe("EventDetailScreen: Typ-Pille", () => {
   });
 });
 
+describe("EventDetailScreen: zu Hause", () => {
+  it("zeigt keine zweite Zeile mit der deutschen Zeit", async () => {
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(calendarKeys.one("e1"), event);
+    await renderScreen(<EventDetailScreen />, { queryClient });
+    expect(screen.getByText(/12:00 – 13:30$/)).toBeTruthy();
+    expect(screen.queryByText(/In Deutschland/)).toBeNull();
+  });
+});
+
 describe("EventDetailScreen: gesperrte Erinnerung", () => {
   afterEach(() => {
     mockRemindersError = false;
