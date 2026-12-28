@@ -27,7 +27,6 @@ entscheiden oder besorgen müssen, um sie zu entblocken.
 
 | Schritt                                                                               | Aufwand | Vorher nötig                                            |
 | ------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------- |
-| [16. Kalender: Zeitzone und Reste](#16-kalender-zeitzone-und-reste) 🎨                | S–M     | gemeinsamer Durchgang                                   |
 | [17. Dashboard-Design](#17-dashboard-design) 🎨                                       | M       | gemeinsamer Durchgang                                   |
 | [18. Familie, Einstellungen, Aufgaben](#18-familie-einstellungen-aufgaben) 🎨         | M       | gemeinsamer Durchgang, Zielscreens für Coming-soon-Rows |
 | [19. Undo und Toast](#19-undo-und-toast) 🎨                                           | M       | gemeinsamer Durchgang                                   |
@@ -54,15 +53,6 @@ entscheiden oder besorgen müssen, um sie zu entblocken.
 **Entschieden am 2026-12-23:** Diese Phase machen Sven und Claude zusammen, einheitlich mit der aktuellen
 App. `patterns/*.md` bleiben gesperrt, bis Sven einen Schritt dafür freigibt. `docs/COPY.md` ist seit
 2026-12-25 dauerhaft frei ([ADR-081](./decision-log.md)).
-
-### 16. Kalender: Zeitzone und Reste
-
-**S–M** · Der Design-Durchgang ([ADR-084 bis ADR-086](./decision-log.md)), die Wahl „Hier / Zuhause“
-([ADR-090](./decision-log.md)) und die Breite der Tageszellen ([ADR-091](./decision-log.md)) sind
-fertig; die Grenzen der Wahl stehen unter „Geparkt“. Übrig ist ein Punkt, der eine Technikfrage ist.
-
-- [Weitere](./TODO.md#weitere-out-of-scope-items)
-  - Auf Android folgt die Datumsauswahl dem Gerät, nicht der App
 
 ### 17. Dashboard-Design
 
@@ -353,6 +343,7 @@ Datenpunkt zu raten; die rechte Spalte nennt das Signal.
 | **Der Debug-Screen steht nicht in `docs/COPY.md`** ([Realtime](./TODO.md#realtime-siehe-adr-030))                                                                   | sein `__DEV__`-Guard fällt und der Screen ausgeliefert wird                                                                                                                                               |
 | **`expo-sdk-sync.yml` führt Paketcode im Job mit Schreib-Token aus** ([Renovate](./TODO.md#renovate--dependencies-siehe-adr-013))                                   | der nächste Expo-SDK-Sprung ansteht — dann läuft der Sync mit `--minimum-release-age 0`                                                                                                                   |
 | **Auf Android verwerfen Wischen und Scrim-Tipp Formular-Sheets ohne Rückfrage** ([Weitere](./TODO.md#weitere-out-of-scope-items))                                   | der Stack von expo-router `preventNativeDismiss` unter Android unterstützt                                                                                                                                |
+| **Vor Android 13 kann die Datumsauswahl in die Gerätesprache zurückfallen** ([Weitere](./TODO.md#weitere-out-of-scope-items))                                       | es jemandem auf einem solchen Gerät auffällt                                                                                                                                                              |
 
 ---
 

@@ -2948,3 +2948,33 @@ Ein Tag im Monatsraster war auf vielen Handys schmaler als die 44, die für Tipp
 
 - **Bei 360 pt bleibt kein Spielraum.** Mehr Rand am Screen, an der Karte oder im Raster bringt die Tage dort wieder unter 44; der Test in [KalenderScreen.jest.tsx](<../app-sections/(tabs)/kalender/KalenderScreen.jest.tsx>) fängt nur die Karte ab, die übrigen Ränder stehen darin als feste Zahlen.
 - **Andere Karten mit `p-0` haben denselben wirkungslosen Innenabstand.** Eintrag in [docs/TODO.md](./TODO.md).
+
+## ADR-092 — Systemdialoge folgen Design und Sprache der App (2026-12-28)
+
+### Status
+
+Accepted. Ohne Spec, mit Sven an einem Vergleich zweier Wege entschieden.
+
+### Context
+
+Datumsauswahl und Rückfragen (`Alert`) sind Dialoge des Systems und nahmen Design und Sprache vom Gerät. Auf einem dunkel gestellten Handy lag ein dunkler Dialog über der hellen App. Auf Android kamen dazu Monat und Wochentage in der Sprache des Geräts, die Woche ab Sonntag und eine AM/PM-Uhr neben „09:00“ im Formular. Auf iOS setzt `DateTimePickerSheet` Sprache und Design der Auswahl selbst, die Rückfragen folgten auch dort dem Gerät.
+
+### Decisions
+
+1. **Die App meldet ihr Design dem System** über `Appearance.setColorScheme`, auf iOS und Android. Das trifft alle Systemdialoge auf einmal, nicht nur die Datumsauswahl.
+2. **Die Sprache meldet sie auf Android über ein eigenes Modul**, [modules/app-locale](../modules/app-locale), das `AppCompatDelegate.setApplicationLocales` aufruft. Die Datumsauswahl kennt auf Android keine Angabe für die Sprache, und keines der vorhandenen Pakete setzt sie.
+3. **Gemeldet wird in `devicePreferences.ts`**, beim Hydrieren und in `chooseTheme`/`chooseLanguage`. Das sind die einzigen Stellen, an denen sich die Wahl ändert ([ADR-073](#adr-073--design-und-sprache-pro-gerät-gemerkt-der-kaltstart-wartet-hinter-dem-nativen-splash-und-im-gate-darauf-2026-12-15)); ein Effekt im `ThemeProvider` liefe zusätzlich vor dem Hydrieren mit dem falschen Wert.
+4. **Das Modul setzt die Sprache nur, wenn sie von der geltenden abweicht.** Ab Android 13 merkt sich das System die Einstellung, und `getLocales()` liefert danach die App-Sprache statt der des Geräts. Immer zu setzen hieße, dass die App einem Wechsel der Gerätesprache nie mehr folgt.
+5. **Uhr, Wochenbeginn und Knöpfe stehen als Props an der Auswahl:** immer 24 Stunden, immer Montag, „Abbrechen“ und „Fertig“ aus dem Copy-Deck.
+
+### Verworfen
+
+- **Nur Design und Props, ohne Modul:** kommt ohne eigenen nativen Code aus, mischt aber zwei Sprachen in einem Dialog, sobald App und Gerät auseinanderliegen.
+- **Eine eigene Datumsauswahl in JavaScript:** folgte der App von selbst, müsste aber Bedienung, Screenreader und große Schrift nachbauen, die der Systemdialog mitbringt.
+- **Die Bibliothek patchen:** träfe nur die Datumsauswahl und müsste mit jedem Update neu angesetzt werden.
+
+### Consequences
+
+- **Das Repo enthält zum ersten Mal eigenen nativen Code.** Nach dem Holen dieses Stands braucht Android einen neuen Debug-Build. Ein alter Build startet weiter, warnt im Log und zeigt den Dialog in der Sprache des Geräts.
+- **Den Kotlin-Teil deckt kein Test ab.** Die CI kompiliert ihn und startet die App; ob die Sprache ankommt, zeigt nur ein Blick auf den Dialog, auch auf einem Gerät vor Android 13, wo AppCompat einen anderen Weg geht.
+- **Steht das Gerät weder auf Deutsch noch auf Englisch, bleibt die App ab Android 13 bei Deutsch**, auch wenn das Gerät später auf Englisch wechselt, bis jemand die Sprache in der App wählt.
