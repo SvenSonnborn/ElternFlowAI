@@ -82,6 +82,12 @@ ersten Mount des Navigators; nativ liegt er unter dem nativen Splash, auf Web is
 Deckfläche. Das vorgerenderte HTML zeigt bis zum Laden des Skripts den hellen Splash
 (ADR-073).
 
+**Systemdialoge.** Dieselben Stellen melden die Wahl dem System, damit Datumsauswahl und Rückfragen
+der App folgen und nicht dem Gerät: das Design über `Appearance.setColorScheme` (iOS und Android),
+die Sprache auf Android über `systemLanguage.android.ts` und das lokale Expo-Modul
+[modules/app-locale](../modules/app-locale). Auf iOS bekommt die Datumsauswahl ihre Sprache als Prop
+(ADR-092).
+
 **Maße.** `metro.config.js` setzt `inlineRem: 16`; ohne die Option rechnet NativeWind nativ mit
 14, das Web ohnehin mit 16. Eine rem-Klasse ist damit auf iOS, Android und Web gleich groß. Radien
 (px in `tailwind.config.js`) und Schriftgrößen (px-Tokens über `Text`) hängen nicht daran

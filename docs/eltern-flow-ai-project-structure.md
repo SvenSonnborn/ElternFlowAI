@@ -99,6 +99,7 @@ features/                Cross-cutting feature logic
 │  └─ allergens/         EU-14-Vokabular · DE/EN-Begriffslisten · Zutaten-Klassifizierer · Urteil in Warnstufen (ADR-079) · Laktose-Hinweis (ADR-077)
 ├─ settings/             Design- und Sprachwahl pro Gerät (ADR-073): devicePreferences (Store mit `hydrated`,
 │                        `chooseTheme`/`chooseLanguage`) · useHydrateDevicePreferences (liest beim Kaltstart, gibt den Splash frei)
+│                        · systemLanguage (Sprache der Systemdialoge, nur `.android.ts` tut etwas, ADR-092)
 ├─ shared/               Feature-übergreifende Hooks + Typen (useToday · Translate
 │                        · pendingDeletes — verzögerte Löschungen mit Undo-Fenster)
 ├─ sample-data/          Mock-Daten für noch nicht verdrahtete Screens (Copy aus `sample.*`)
@@ -124,6 +125,9 @@ scripts/                 Shell-Werkzeuge für CI und Repo-Pflege
    ├─ flush.yaml         löscht eine Aufgabe, drückt Home, prüft den Flush vor Ablauf des Undo-Fensters
    ├─ login.yaml         meldet sich mit dem Seed-Konto an, für jeden Flow mit Konto
    └─ server.js          REST-Abfragen des Flows: Seed vorhanden, Zeile weg vor der Frist
+
+modules/                 Lokale Expo-Module, per Autolinking eingebunden
+└─ app-locale/           Android: Sprache der Systemdialoge (Kotlin, ADR-092)
 
 plugins/                 Expo-Config-Plugins (in `app.json` eingetragen)
 ├─ withE2eCleartext.ts   erlaubt Klartext-HTTP im Android-Manifest, nur mit `ELTERNFLOW_E2E=1` (ADR-068)
