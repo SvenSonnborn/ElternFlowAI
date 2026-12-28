@@ -89,7 +89,7 @@ describe("KalenderScreen Kopf", () => {
 describe("KalenderScreen Raster", () => {
   // jest legt kein Layout an, deshalb rechnet der Test die Spalte aus den Rändern
   // nach. Die Karte zählt mit den 16 aus `Card`, solange kein Style sie überschreibt:
-  // Eine `p-*`-Klasse kommt gegen dessen `p-4` nicht an.
+  // Ein kleineres `p-*` kommt gegen dessen `p-4` nicht an.
   it("lässt jedem Tag bei 360 Bildschirmbreite mindestens 44", async () => {
     await renderScreen(<KalenderScreen />);
     let card = screen.getByRole("button", { name: "Nächster Monat" });

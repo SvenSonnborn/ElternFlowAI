@@ -96,7 +96,7 @@ export function KalenderScreen() {
       <SyncNotice />
 
       {/* Ohne Innenrand an den Seiten, erst damit sind die Tage ab 360 pt Breite 44
-          breit (ADR-091). Als Style, weil `p-4` aus `Card` jede `p-*`-Klasse schlägt. */}
+          breit (ADR-091). Als Style, weil `p-4` aus `Card` ein kleineres `p-*` schlägt. */}
       <Card style={{ paddingHorizontal: 0 }}>
         <MonthHeader month={visibleMonth} onChange={setVisibleMonth} />
         <Calendar
