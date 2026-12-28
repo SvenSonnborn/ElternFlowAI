@@ -239,7 +239,7 @@ no form field names, have their own (`conflict.seriesEnd`, `conflict.thisEvent`)
 | `dash.meal.swapped` | Getauscht: {{recipe}} | Swapped: {{recipe}} |
 | `dash.meal.toShopping`     | Zur Einkaufsliste                                                                                                              | Add to shopping list                                                                                     |
 | `dash.meal.empty.title`    | Noch nichts geplant                                                                                                            | Nothing planned yet                                                                                      |
-| `dash.meal.empty.sub`      | Für diese Mahlzeit steht noch nichts im Wochenplan.                                                                            | Nothing in this week's plan for this meal yet.                                                           |
+| `dash.meal.empty.sub`      | Für {{slotPhrase}} steht noch nichts im Wochenplan. | Nothing in this week's plan for {{slotPhrase}} yet. |
 | `dash.meal.empty.cta`      | Essen planen                                                                                                                   | Plan meals                                                                                               |
 | `dash.tomorrow.empty`      | Für morgen ist nichts vorzubereiten.                                                                                           | Nothing to prep for tomorrow.                                                                            |
 | `dash.tomorrow.more` | +{{count}} weitere | +{{count}} more |
@@ -419,6 +419,7 @@ Shown only where the phone is not on German time, e.g. on holiday:
 | `meals.planning.allergyUnknownBody` | Die Allergien eurer Familie konnten nicht geprüft werden. Trotzdem einplanen? | We couldn't check your family's allergies. Plan it anyway? |
 | `meals.planning.allergyConfirm` | Trotzdem hinzufügen | Add anyway |
 | `meals.plan.emptyDay` | Noch nichts geplant | Nothing planned |
+| `meals.plan.recipeUnavailable` | Rezept nicht verfügbar | Recipe not available |
 | `meals.plan.loadError` | Der Wochenplan konnte nicht geladen werden. | The weekly plan could not be loaded. |
 | `meals.shoppingSub` | 23 Zutaten · automatisch aus Plan | 23 ingredients · auto from plan |
 | `meals.today` | heute | today |

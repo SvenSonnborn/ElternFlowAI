@@ -117,7 +117,8 @@ export function MealHeroCard({
           className="flex-1 flex-row items-center justify-center gap-2 rounded-xl bg-white active:opacity-85"
         >
           <Icon name="book-open" size={15} color={palette.slate[700]} />
-          <Text variant="button" tone="ink">
+          {/* Fest dunkel wie das Symbol: der Knopf ist in beiden Designs weiß. */}
+          <Text variant="button" tone="ink" style={{ color: palette.slate[700] }}>
             {t("dash.meal.openRecipe")}
           </Text>
         </Pressable>

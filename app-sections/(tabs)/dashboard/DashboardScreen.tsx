@@ -19,6 +19,7 @@ import { Card, Screen, Text } from "@/design-system/ui";
 import {
   onboardingResumeStep,
   useCurrentParent,
+  useFamily,
   useFamilyChildren,
   useFamilyParents,
   useFamilyPendingInvitations,
@@ -36,7 +37,6 @@ import {
   useTodaysMeal,
   needsWarning,
 } from "@/features/meals";
-import { getSampleFamilyName } from "@/features/sample-data";
 import { useToday } from "@/features/shared";
 import { useFamilyTasks } from "@/features/tasks";
 
@@ -99,6 +99,7 @@ export function DashboardScreen() {
   });
 
   const parent = useCurrentParent();
+  const family = useFamily(parent.data?.family_id);
   const familyChildren = useFamilyChildren(parent.data?.family_id);
   const familyParents = useFamilyParents(parent.data?.family_id);
   // Teilt den Query-Key mit dem Familie-Tab; auf dem Dashboard ist die Liste
@@ -116,12 +117,13 @@ export function DashboardScreen() {
   });
 
   const greeting = t(`dash.greeting.${greetingKey(new Date())}`, {
-    name: parent.data?.short ?? "",
+    name: parent.data?.name ?? "",
   });
-  const subtitle = t("dash.subtitle", {
-    family: getSampleFamilyName(t),
-    date: format(today, "EEEE, d. MMMM", { locale: dateLocale }),
-  });
+  const date = format(today, "EEEE, d. MMMM", { locale: dateLocale });
+  // Ohne Namen (lädt noch) nur das Datum, sonst stünde dort „ · Montag, …“.
+  const subtitle = family.data?.name
+    ? t("dash.subtitle", { family: family.data.name, date })
+    : date;
 
   // Vor dem ersten Fetch ist die Reihe leer — der `+`-Chip bleibt trotzdem
   // stehen, Anlegen funktioniert auch ohne geladene Familie.
@@ -347,10 +349,17 @@ export function DashboardScreen() {
         />
       ) : (
         <MealHeroEmptyCard
+          slot={slot}
+          // Ein Eintrag ohne sichtbares Rezept: die Auswahl ersetzt ihn.
+          recipeUnavailable={Boolean(mealEntry && !mealRecipe)}
           onPressPlan={() =>
             router.push({
               pathname: "/meal/pick",
-              params: { date: todayKey, slot },
+              params: {
+                date: todayKey,
+                slot,
+                ...(mealEntry && { entryId: mealEntry.id, seenRecipeId: mealEntry.recipe_id }),
+              },
             })
           }
         />

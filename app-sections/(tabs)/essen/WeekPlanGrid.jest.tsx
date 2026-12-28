@@ -139,6 +139,24 @@ async function openMenu() {
   await fireEvent.press(screen.getByLabelText("Aktionen für Mittwoch"));
 }
 
+describe("WeekPlanGrid — Eintrag ohne sichtbares Rezept", () => {
+  it("heißt nicht „nichts geplant“ und führt zum Ersetzen", async () => {
+    jest.mocked(router.push).mockClear();
+    await renderScreen(<Grid days={weekWith(entry({ recipe: null }))} />);
+    await fireEvent.press(screen.getByRole("tab", { name: "Abendessen" }));
+
+    expect(screen.getAllByText("Rezept nicht verfügbar")).toHaveLength(1);
+    expect(screen.getAllByText("Noch nichts geplant")).toHaveLength(6);
+    expect(screen.queryByLabelText("Aktionen für Mittwoch")).toBeNull();
+
+    await fireEvent.press(screen.getByLabelText("Mittwoch, Rezept nicht verfügbar"));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/meal/pick",
+      params: { date: "2026-10-28", slot: "dinner", entryId: "e1", seenRecipeId: "r1" },
+    });
+  });
+});
+
 describe("WeekPlanGrid — Zeilen-Menü", () => {
   beforeEach(() => {
     jest.clearAllMocks();

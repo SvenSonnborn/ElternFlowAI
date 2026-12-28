@@ -246,7 +246,7 @@
       "toShopping": "Zur Einkaufsliste",
       "empty": {
         "title": "Noch nichts geplant",
-        "sub": "Für diese Mahlzeit steht noch nichts im Wochenplan.",
+        "sub": "Für {{slotPhrase}} steht noch nichts im Wochenplan.",
         "cta": "Essen planen"
       }
     },
@@ -446,6 +446,7 @@
     },
     "plan": {
       "emptyDay": "Noch nichts geplant",
+      "recipeUnavailable": "Rezept nicht verfügbar",
       "loadError": "Der Wochenplan konnte nicht geladen werden."
     },
     "aiPlan": "KI plant die Woche",
@@ -748,9 +749,6 @@
     "losesChanges_other": "Speicherst du deine Fassung, gehen {{count}} einzeln geänderte oder abgesagte Termine verloren."
   },
   "sample": {
-    "family": {
-      "name": "Familie Becker"
-    },
     "school": {
       "ben": "Grundschule am Park",
       "mia": "Kita Sonnenblume",

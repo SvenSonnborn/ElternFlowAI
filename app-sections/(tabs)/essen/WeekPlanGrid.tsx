@@ -117,18 +117,14 @@ export function WeekPlanGrid({
   const rows = useMemo(
     () =>
       days.map((day) => {
-        // Ein Eintrag ohne sichtbares Rezept zählt als „nichts geplant": das
-        // Embed ist `null`, wenn RLS die Rezept-Zeile nicht freigibt (ein
-        // privates Rezept einer fremden Familie). Praktisch unerreichbar,
-        // solange die App nur globale und eigene Rezepte verplant — die Zeile
-        // wäre sonst ein Kästchen ohne Titel und ohne Ziel (docs/TODO.md).
+        // `recipe` ist `null`, wenn RLS die Rezept-Zeile nicht freigibt; der
+        // Eintrag bleibt dann erhalten und die Zeile führt zum Ersetzen.
         const entry = day.slots[slot] ?? null;
         const recipe = entry?.recipe ?? null;
         return {
           date: day.date,
           isToday: day.isToday,
-          // Ohne sichtbares Rezept gibt es auch keinen Eintrag zu bearbeiten.
-          entry: recipe ? entry : null,
+          entry,
           recipe,
           verdict: recipe ? judge(recipe) : null,
         };
@@ -207,7 +203,7 @@ interface DayRowProps {
   /** ISO-Kalendertag, `yyyy-MM-dd`. */
   date: string;
   isToday: boolean;
-  /** Der Eintrag hinter `recipe`; `null`, wo nichts geplant ist. */
+  /** `null`, wo nichts geplant ist. */
   entry: MealPlanEntryWithRecipe | null;
   recipe: RecipeRow | null;
   verdict: RecipeAllergenVerdict | null;
@@ -244,7 +240,9 @@ function DayRow({
     locale: isGerman ? deLocale : enLocale,
   });
 
-  const title = recipe ? localize(recipe.title, i18n.language) : t("meals.plan.emptyDay");
+  const title = recipe
+    ? localize(recipe.title, i18n.language)
+    : t(entry ? "meals.plan.recipeUnavailable" : "meals.plan.emptyDay");
 
   const meta = useMemo(() => {
     const parts: string[] = [];
@@ -259,13 +257,13 @@ function DayRow({
     // Leere Zeile ist ein Knopf: das Label nennt die Handlung, nicht den Zustand
     // — und das Datum, denn „Mittwoch" allein sagt nicht, welche Woche gerade
     // offen ist, seit sich blättern lässt. Dasselbe Muster wie im Ersetzen-Dialog.
-    if (!recipe) {
+    if (!entry) {
       const day = format(parsed, isGerman ? "EEEE, d.M." : "EEEE, M/d", { locale });
       return t("meals.a11y.planDay", { slot: t(`meals.tabs.${slot}`), day });
     }
     const label = `${dayName}, ${title}`;
     return verdict ? recipeA11yLabel(t, label, verdict) : label;
-  }, [parsed, isGerman, title, verdict, recipe, slot, t]);
+  }, [parsed, isGerman, title, verdict, entry, slot, t]);
 
   const body = (
     <>
@@ -283,7 +281,7 @@ function DayRow({
           isToday ? "bg-card" : "bg-bg-raised"
         }`}
       >
-        {recipe ? (
+        {entry ? (
           <Text style={{ fontSize: 24 }}>{MEAL_PLACEHOLDER_EMOJI}</Text>
         ) : (
           <Icon name="plus" size={18} color={theme.inkTertiary} />
@@ -293,7 +291,7 @@ function DayRow({
       <View className="flex-1">
         <Text
           variant="listTitle"
-          tone={recipe ? "ink" : "inkTertiary"}
+          tone={entry ? "ink" : "inkTertiary"}
           numberOfLines={1}
           style={{ flexShrink: 1 }}
         >
@@ -326,11 +324,16 @@ function DayRow({
     return (
       // Ein leerer Tag ist die Einladung, etwas zu planen — Datum und Slot
       // kennt die Zeile bereits, die Auswahl (`/meal/pick`) braucht nur beides.
+      // Ein Eintrag ohne sichtbares Rezept wird stattdessen ersetzt.
       <Pressable
         accessible
         accessibilityRole="button"
         accessibilityLabel={a11yLabel}
-        onPress={() => router.push({ pathname: "/meal/pick", params: { date, slot } })}
+        onPress={() =>
+          entry
+            ? onChangeEntry(entry)
+            : router.push({ pathname: "/meal/pick", params: { date, slot } })
+        }
         className={`${containerClass} flex-row items-center gap-3 p-3 active:opacity-80`}
       >
         {body}

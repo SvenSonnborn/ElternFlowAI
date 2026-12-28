@@ -8,9 +8,11 @@ import type { EventWithRelations } from "@/features/calendar/expand";
 import type { TaskWithType } from "@/features/tasks/types";
 
 import { themes } from "@/design-system";
+import { useCurrentParent, useFamily } from "@/features/auth";
 import { toDaySegments, useFamilyEvents } from "@/features/calendar";
 import { expandEvents } from "@/features/calendar/expand";
 import i18n from "@/features/i18n";
+import { useTodaysMeal } from "@/features/meals";
 import { useFamilyTasks } from "@/features/tasks";
 import { renderScreen } from "@/testing/renderScreen";
 
@@ -23,7 +25,8 @@ jest.mock("@/features/calendar", () => ({
 
 jest.mock("@/features/auth", () => ({
   ...jest.requireActual<typeof import("@/features/auth")>("@/features/auth"),
-  useCurrentParent: () => ({ data: undefined }),
+  useCurrentParent: jest.fn(),
+  useFamily: jest.fn(),
   useFamilyChildren: () => ({ data: [] }),
   useFamilyParents: () => ({ data: [] }),
   useFamilyPendingInvitations: () => ({ data: [] }),
@@ -31,7 +34,7 @@ jest.mock("@/features/auth", () => ({
 
 jest.mock("@/features/meals", () => ({
   ...jest.requireActual<typeof import("@/features/meals")>("@/features/meals"),
-  useTodaysMeal: () => ({ entry: null, slot: "dinner", hasData: false }),
+  useTodaysMeal: jest.fn(),
   useRecipeJudge: () => () => null,
   useReplaceMeal: () => ({ mutate: jest.fn(), isPending: false }),
   useMealAlternative: () => ({ data: null }),
@@ -85,6 +88,15 @@ jest.mock("@/app-sections/shared", () => ({
   ...jest.requireActual<typeof import("@/app-sections/shared")>("@/app-sections/shared"),
   useToast: () => ({ show: jest.fn(), dismiss: jest.fn() }),
 }));
+
+// Vorgaben der überschreibbaren Mocks: kein Elternteil, keine Familie, kein Essensplan.
+beforeEach(() => {
+  jest.mocked(useCurrentParent).mockReturnValue({ data: undefined } as never);
+  jest.mocked(useFamily).mockReturnValue({ data: undefined } as never);
+  jest
+    .mocked(useTodaysMeal)
+    .mockReturnValue({ entry: null, slot: "dinner", hasData: false } as never);
+});
 
 /** Einzeltermin "Elternabend" heute (Fr 30.10.2026, 19:00 Berlin) als Tagessegment. */
 const event: EventWithRelations = {
@@ -277,6 +289,50 @@ describe("DashboardScreen: Prep-Karte", () => {
 
       expect(screen.getByText("Aufgabe 5")).toBeTruthy();
       expect(screen.queryByRole("button", { name: moreName() })).toBeNull();
+    });
+  });
+});
+
+describe("DashboardScreen: Namen und Mahlzeit", () => {
+  beforeEach(() => {
+    jest.mocked(router.push).mockClear();
+    jest.mocked(useFamilyEvents).mockReturnValue({ data: [], segments: [], hasData: true });
+  });
+
+  it("grüßt mit dem Namen, nicht mit dem Avatar-Kürzel", async () => {
+    const parent = { data: { id: "p1", name: "Anna", short: "AN", family_id: "f1" } };
+    jest.mocked(useCurrentParent).mockReturnValue(parent as never);
+    await renderScreen(<DashboardScreen />);
+
+    expect(screen.getByText(/, Anna$/)).toBeTruthy();
+    expect(screen.queryByText(/, AN$/)).toBeNull();
+  });
+
+  it("nennt im Untertitel die echte Familie", async () => {
+    jest.mocked(useFamily).mockReturnValue({ data: { name: "Familie Muster" } } as never);
+    await renderScreen(<DashboardScreen />);
+
+    expect(screen.getByText("Familie Muster · Freitag, 30. Oktober")).toBeTruthy();
+  });
+
+  it("zeigt ohne Familiennamen nur das Datum", async () => {
+    await renderScreen(<DashboardScreen />);
+
+    expect(screen.getByText("Freitag, 30. Oktober")).toBeTruthy();
+  });
+
+  it("ersetzt einen Eintrag ohne sichtbares Rezept", async () => {
+    jest.mocked(useTodaysMeal).mockReturnValue({
+      entry: { id: "m1", recipe_id: "r9", recipe: null },
+      slot: "dinner",
+      hasData: true,
+    } as never);
+    await renderScreen(<DashboardScreen />);
+
+    await fireEvent.press(screen.getByRole("button", { name: "Anderes Rezept wählen" }));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/meal/pick",
+      params: { date: "2026-10-30", slot: "dinner", entryId: "m1", seenRecipeId: "r9" },
     });
   });
 });
