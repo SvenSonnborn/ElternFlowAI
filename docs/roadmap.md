@@ -56,20 +56,11 @@ App. `patterns/*.md` bleiben gesperrt, bis Sven einen Schritt dafür freigibt. `
 
 ### 17. Dashboard-Design
 
-**M** · Fehler- und Leerzustände, die heute gar nichts rendern.
+**M** · Was vom Dashboard-Durchgang übrig ist und Entwürfe mit Bildern braucht. Namen, Leer- und
+Fehlerzustände sind erledigt ([ADR-093](./decision-log.md)).
 
 - [Dashboard](./TODO.md#dashboard)
-  - „Rezept öffnen“ ist im Dunkelmodus weiß auf weiß
-  - Die Leer-Karte des Heros benennt die Mahlzeit nicht
-  - Ein geplanter Eintrag ohne sichtbares Rezept liest sich auch im Hero als „nichts geplant“
-  - Fehlgeschlagene Meal-Query bleibt stumm
-  - Die Copy der Prep-Karte gehört gegengelesen
-  - Auch die Prep-Karte schweigt bei Fehlern
-  - Der Familienname ist weiter Sample-Data
   - Die Avatar-Reihe filtert nichts (Filter-Teil; der Long-Press folgt in Schritt 29)
-  - Fehlgeschlagene Event-Query bleibt stumm
-- [Essen](./TODO.md#essen--meal-planner-daten-layer-v1)
-  - Ein geplanter Eintrag ohne sichtbares Rezept liest sich als „nichts geplant“
 - [Aufgaben](./TODO.md#aufgaben--tasks-daten-layer-v1)
   - Kein Einstieg ins Anlegen vom Dashboard
 - [Weitere](./TODO.md#weitere-out-of-scope-items)

@@ -43,7 +43,8 @@ Each type has one tone for the light and one for the dark theme (`palette.event`
 **States**
 
 - **Keine Verbindung:** when the live connection has been down for more than ten seconds, a warning card under the top bar says the user may not see the latest changes. It goes away by itself once the connection is back.
-- If loading fails and nothing was ever loaded, the list shows the normal empty text; if a reload fails, the last state stays. No error is shown (open item).
+- **Not loaded** — the day list stays blank until data has arrived. "Keine Termine an diesem Tag" appears only once events were loaded and the day has none.
+- **Loading failed** — if nothing was ever loaded, a card above the day list says "Termine konnten nicht geladen werden." with "Erneut versuchen". The button is disabled while it retries, and an event the user has just created stays visible below the card. If a reload fails, the last state stays and no card is shown.
 
 ### V2 · Week grid — idea, **not built yet**
 

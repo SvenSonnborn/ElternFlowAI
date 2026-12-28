@@ -4,7 +4,7 @@ import { createInstance, type i18n as I18nInstance } from "i18next";
 import de from "@/features/i18n/locales/de.json";
 import en from "@/features/i18n/locales/en.json";
 
-import { getSampleChildren, getSampleFamilyName, sampleParents } from "./family";
+import { getSampleChildren, sampleParents } from "./family";
 
 /**
  * A private i18next bound to the real catalogs, so these tests exercise the
@@ -24,13 +24,6 @@ function catalog(lng: "de" | "en"): I18nInstance {
 
 const deT = catalog("de").t;
 const enT = catalog("en").t;
-
-describe("getSampleFamilyName", () => {
-  test("translates the family name", () => {
-    expect(getSampleFamilyName(deT)).toBe("Familie Becker");
-    expect(getSampleFamilyName(enT)).toBe("The Becker family");
-  });
-});
 
 describe("getSampleChildren", () => {
   test("translates school and grade", () => {

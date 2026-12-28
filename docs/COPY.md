@@ -239,10 +239,11 @@ no form field names, have their own (`conflict.seriesEnd`, `conflict.thisEvent`)
 | `dash.meal.swapped` | Getauscht: {{recipe}} | Swapped: {{recipe}} |
 | `dash.meal.toShopping`     | Zur Einkaufsliste                                                                                                              | Add to shopping list                                                                                     |
 | `dash.meal.empty.title`    | Noch nichts geplant                                                                                                            | Nothing planned yet                                                                                      |
-| `dash.meal.empty.sub`      | Für diese Mahlzeit steht noch nichts im Wochenplan.                                                                            | Nothing in this week's plan for this meal yet.                                                           |
+| `dash.meal.empty.sub`      | Für {{slotPhrase}} steht noch nichts im Wochenplan. | Nothing in this week's plan for {{slotPhrase}} yet. |
 | `dash.meal.empty.cta`      | Essen planen                                                                                                                   | Plan meals                                                                                               |
 | `dash.tomorrow.empty`      | Für morgen ist nichts vorzubereiten.                                                                                           | Nothing to prep for tomorrow.                                                                            |
 | `dash.tomorrow.more` | +{{count}} weitere | +{{count}} more |
+| `dash.tomorrow.loadError` | Der Überblick für morgen konnte nicht geladen werden. | Tomorrow's overview could not be loaded. |
 | `dash.a11y.openChild` | Profil von {{name}} öffnen | Open {{name}}'s profile |
 | `dash.a11y.openFamily` | {{name}} · Familie öffnen | Open the family view for {{name}} |
 | `dash.a11y.moreMembers` | {{count}} weitere Familienmitglieder anzeigen | Show {{count}} more family members |
@@ -290,6 +291,7 @@ no form field names, have their own (`conflict.seriesEnd`, `conflict.thisEvent`)
 | `cal.legend.family` | Familie | Family |
 | `cal.legend.meal` | Essen | Meal |
 | `cal.empty` | Keine Termine an diesem Tag | No events on this day |
+| `cal.loadError` | Termine konnten nicht geladen werden. | Events could not be loaded. |
 | `cal.error.notAuthenticated` | Bitte erneut anmelden. | Please sign in again. |
 | `cal.error.eventGone` | Der Termin existiert nicht mehr. | This event no longer exists. |
 | `cal.error.conflict` | Jemand anderes hat den Termin geändert. | Someone else changed this event. |
@@ -419,6 +421,7 @@ Shown only where the phone is not on German time, e.g. on holiday:
 | `meals.planning.allergyUnknownBody` | Die Allergien eurer Familie konnten nicht geprüft werden. Trotzdem einplanen? | We couldn't check your family's allergies. Plan it anyway? |
 | `meals.planning.allergyConfirm` | Trotzdem hinzufügen | Add anyway |
 | `meals.plan.emptyDay` | Noch nichts geplant | Nothing planned |
+| `meals.plan.recipeUnavailable` | Rezept nicht verfügbar | Recipe not available |
 | `meals.plan.loadError` | Der Wochenplan konnte nicht geladen werden. | The weekly plan could not be loaded. |
 | `meals.shoppingSub` | 23 Zutaten · automatisch aus Plan | 23 ingredients · auto from plan |
 | `meals.today` | heute | today |

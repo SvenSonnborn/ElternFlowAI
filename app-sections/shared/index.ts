@@ -25,6 +25,7 @@ export { EventRow, type EventRowProps } from "./EventRow";
 export { Field, type FieldProps, type FieldType } from "./Field";
 export { FilterChipRow, type FilterChipOption } from "./FilterChipRow";
 export { Icon, type IconName } from "./Icon";
+export { LoadErrorCard } from "./LoadErrorCard";
 export { MEAL_PLACEHOLDER_EMOJI } from "./mealPlaceholder";
 export { newRequestId } from "./newRequestId";
 export {

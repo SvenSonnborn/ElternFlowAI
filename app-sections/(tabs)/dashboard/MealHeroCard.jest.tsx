@@ -1,7 +1,9 @@
 import { fireEvent, screen } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 
 import type { RecipeAllergenVerdict, RecipeRow } from "@/features/meals";
 
+import { palette } from "@/design-system";
 import { renderScreen } from "@/testing/renderScreen";
 
 import { MealHeroCard } from "./MealHeroCard";
@@ -17,6 +19,14 @@ const verdict: RecipeAllergenVerdict = {
 };
 
 describe("MealHeroCard", () => {
+  it("schreibt „Rezept öffnen“ in jedem Design dunkel: der Knopf ist immer weiß", async () => {
+    await renderScreen(
+      <MealHeroCard recipe={recipe} slot="dinner" verdict={verdict} onOpenRecipe={jest.fn()} />,
+    );
+    const style = StyleSheet.flatten(screen.getByText("Rezept öffnen").props.style);
+    expect(style.color).toBe(palette.slate[700]);
+  });
+
   it("löst den Tausch aus und benennt das Ausweichgericht im Label", async () => {
     const onSwapAlternative = jest.fn();
     await renderScreen(

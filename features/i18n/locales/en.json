@@ -246,7 +246,7 @@
       "toShopping": "Add to shopping list",
       "empty": {
         "title": "Nothing planned yet",
-        "sub": "Nothing in this week's plan for this meal yet.",
+        "sub": "Nothing in this week's plan for {{slotPhrase}} yet.",
         "cta": "Plan meals"
       }
     },
@@ -261,7 +261,8 @@
     },
     "tomorrow": {
       "empty": "Nothing to prep for tomorrow.",
-      "more": "+{{count}} more"
+      "more": "+{{count}} more",
+      "loadError": "Tomorrow's overview could not be loaded."
     }
   },
   "voice": {
@@ -406,7 +407,8 @@
       "hereIsHome": "{{here}} here is {{home}} in Germany.",
       "homeIsHere": "{{home}} in Germany is {{here}} here.",
       "detail": "In Germany: {{from}} – {{to}}"
-    }
+    },
+    "loadError": "Events could not be loaded."
   },
   "meals": {
     "title": "Meal plan",
@@ -446,6 +448,7 @@
     },
     "plan": {
       "emptyDay": "Nothing planned",
+      "recipeUnavailable": "Recipe not available",
       "loadError": "The weekly plan could not be loaded."
     },
     "aiPlan": "Let AI plan the week",
@@ -748,9 +751,6 @@
     "losesChanges_other": "If you save your version, {{count}} individually changed or cancelled events will be lost."
   },
   "sample": {
-    "family": {
-      "name": "The Becker family"
-    },
     "school": {
       "ben": "Park Primary School",
       "mia": "Sunflower Nursery",

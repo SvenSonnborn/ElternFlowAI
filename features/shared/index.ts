@@ -8,4 +8,5 @@ export {
 } from "./pendingDeletes";
 export { useFlushPendingDeletes } from "./useFlushPendingDeletes";
 export { useToday } from "./useToday";
+export { loadFailed } from "./loadFailed";
 export type { Translate } from "./translate";

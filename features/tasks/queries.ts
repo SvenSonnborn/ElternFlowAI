@@ -6,7 +6,7 @@ import type { RowsResponse } from "@/features/supabase/rows";
 
 import { useCurrentParent, useFamilyChildren } from "@/features/auth";
 import { useIsSignedIn } from "@/features/auth/session";
-import { useToday } from "@/features/shared";
+import { loadFailed, useToday } from "@/features/shared";
 import { supabase } from "@/features/supabase";
 
 import type { TaskSections, TaskStats, TaskTypeRow, TaskWithType } from "./types";
@@ -54,7 +54,12 @@ export async function fetchFamilyTasks(doneSince: string): Promise<TaskWithType[
     .from("tasks")
     .select(TASK_SELECT)
     .or(`is_done.eq.false,completed_at.gte.${doneSince}`)
-    .order("due_date", { ascending: true });
+    .order("due_date", { ascending: true })
+    // postgrest-js wiederholt GETs selbst dreimal (1 + 2 + 4 s), und React Querys
+    // `retry: 1` verdoppelt das: Die Fehlerkarte käme erst nach rund 15 s, bis
+    // dahin bliebe der Abschnitt leer. Hier wiederholt deshalb nur React Query.
+    // Nicht am Client: Das träfe auch die `parents`-Abfrage hinter dem AuthGate.
+    .retry(false);
   if (error) throw error;
   return data ?? [];
 }
@@ -66,6 +71,8 @@ interface UseFamilyTasksResult {
    * mehr ist als „nicht lädt, kein Fehler“: siehe `UseFamilyEventsResult.hasData`.
    */
   hasData: boolean;
+  /** Nie Daten und ein Versuch gescheitert, siehe `loadFailed` in features/shared. */
+  loadFailed: boolean;
   isLoading: boolean;
   /** True while a pull-to-refresh (or any background refetch) is in flight. */
   isRefetching: boolean;
@@ -105,6 +112,7 @@ export function useFamilyTasks(): UseFamilyTasksResult {
   return {
     data,
     hasData: query.data !== undefined,
+    loadFailed: loadFailed(query),
     isLoading: query.isLoading,
     isRefetching: query.isRefetching,
     error: query.error,

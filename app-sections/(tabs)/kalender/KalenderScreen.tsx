@@ -10,6 +10,7 @@ import { Calendar } from "react-native-calendars";
 import {
   ChildAvatar,
   Icon,
+  LoadErrorCard,
   SectionHeader,
   showAlert,
   SyncNotice,
@@ -65,7 +66,7 @@ export function KalenderScreen() {
   // gesetztes `en` erreichte den schon gezeichneten Kalender nie.
   setCalendarLocale(lang);
 
-  const { segments } = useFamilyEvents(visibleMonth);
+  const { segments, hasData, loadFailed, isLoading, refetch } = useFamilyEvents(visibleMonth);
   const markedDates = useMarkedDates(segments, selectedDate, theme.primarySoft);
   const parent = useCurrentParent();
   const familyChildren = useFamilyChildren(parent.data?.family_id);
@@ -140,12 +141,23 @@ export function KalenderScreen() {
         onPressAdd={() => openAdd(selectedDate)}
         addLabel={t("cal.add.new")}
       />
-      {dayEvents.length === 0 ? (
-        <View className="items-center rounded-2xl border border-line bg-card px-4 py-6">
-          <Text variant="caption" tone="inkSecondary">
-            {t("cal.empty")}
-          </Text>
+      {/* Über den Einträgen, nicht an ihrer Stelle: Ein gerade angelegter Termin
+          steht auch ohne geladene Daten im Overlay. */}
+      {loadFailed ? (
+        <View className="mb-2">
+          <LoadErrorCard message={t("cal.loadError")} retrying={isLoading} onRetry={refetch} />
         </View>
+      ) : null}
+      {dayEvents.length === 0 ? (
+        // „Keine Termine“ belegen erst geladene Daten: nicht beim ersten Laden, nach dem
+        // Scheitern oder offline im Browser, wo React Query nur pausiert.
+        hasData ? (
+          <View className="items-center rounded-2xl border border-line bg-card px-4 py-6">
+            <Text variant="caption" tone="inkSecondary">
+              {t("cal.empty")}
+            </Text>
+          </View>
+        ) : null
       ) : (
         <View className="gap-2">
           {dayEvents.map((seg) => {

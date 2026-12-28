@@ -6,6 +6,7 @@ import type { Database } from "@/features/supabase/database.types";
 
 import { useTheme } from "@/design-system/ThemeProvider";
 import { useIsSignedIn } from "@/features/auth/session";
+import { loadFailed } from "@/features/shared";
 
 import type { EventWithRelations } from "./expand";
 import type { DaySegment } from "./spans";
@@ -37,6 +38,12 @@ interface UseFamilyEventsResult {
    * nichts.
    */
   hasData: boolean;
+  /** Nie Daten und ein Versuch gescheitert, siehe `loadFailed` in features/shared. */
+  loadFailed: boolean;
+  /** Ohne Daten wahr, solange ein Abruf läuft, also auch beim erneuten Versuch. */
+  isLoading: boolean;
+  /** Auf `() => void` verengt, wie bei `useFamilyTasks`. */
+  refetch: () => void;
 }
 
 /**
@@ -133,6 +140,9 @@ export function useFamilyEvents(
     data,
     segments,
     hasData: query.data !== undefined,
+    loadFailed: loadFailed(query),
+    isLoading: query.isLoading,
+    refetch: () => void query.refetch(),
   };
 }
 

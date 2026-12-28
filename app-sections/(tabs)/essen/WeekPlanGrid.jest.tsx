@@ -139,6 +139,24 @@ async function openMenu() {
   await fireEvent.press(screen.getByLabelText("Aktionen für Mittwoch"));
 }
 
+describe("WeekPlanGrid — Eintrag ohne sichtbares Rezept", () => {
+  it("heißt nicht „nichts geplant“ und führt zum Ersetzen", async () => {
+    jest.mocked(router.push).mockClear();
+    await renderScreen(<Grid days={weekWith(entry({ recipe: null }))} />);
+    await fireEvent.press(screen.getByRole("tab", { name: "Abendessen" }));
+
+    expect(screen.getAllByText("Rezept nicht verfügbar")).toHaveLength(1);
+    expect(screen.getAllByText("Noch nichts geplant")).toHaveLength(6);
+    expect(screen.queryByLabelText("Aktionen für Mittwoch")).toBeNull();
+
+    await fireEvent.press(screen.getByLabelText("Mittwoch, Rezept nicht verfügbar"));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/meal/pick",
+      params: { date: "2026-10-28", slot: "dinner", entryId: "e1", seenRecipeId: "r1" },
+    });
+  });
+});
+
 describe("WeekPlanGrid — Zeilen-Menü", () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -205,6 +223,21 @@ describe("WeekPlanGrid — Zeilen-Menü", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Löschen" }));
     await act(() => usePendingDeleteStore.getState().flush());
     expect(mockRemove).toHaveBeenCalledTimes(2);
+  });
+
+  it("Löschen, dann Zeile ohne sichtbares Rezept: führt zum Ersetzen", async () => {
+    const hidden = entry({ id: "e2", date: "2026-10-29", recipe: null });
+    const both = weekWith(entry()).map((d) =>
+      d.date === hidden.date ? { ...d, slots: { ...d.slots, dinner: hidden } } : d,
+    );
+    await renderScreen(<Grid days={both} />);
+    await openMenu();
+    await fireEvent.press(screen.getByRole("button", { name: "Löschen" }));
+    await fireEvent.press(screen.getByLabelText("Donnerstag, Rezept nicht verfügbar"));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/meal/pick",
+      params: { date: "2026-10-29", slot: "dinner", entryId: "e2", seenRecipeId: "r1" },
+    });
   });
 
   it("Doppeltipp auf Anderes Rezept wählen: ein Push", async () => {
