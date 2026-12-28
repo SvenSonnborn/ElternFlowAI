@@ -398,6 +398,14 @@
       "weekdays": "Weekdays",
       "weekly": "Weekly",
       "monthly": "Monthly"
+    },
+    "zone": {
+      "label": "Times are for",
+      "here": "Here",
+      "home": "Home",
+      "hereIsHome": "{{here}} here is {{home}} in Germany.",
+      "homeIsHere": "{{home}} in Germany is {{here}} here.",
+      "detail": "In Germany: {{from}} – {{to}}"
     }
   },
   "meals": {

@@ -363,6 +363,17 @@ no form field names, have their own (`conflict.seriesEnd`, `conflict.thisEvent`)
 | `cal.recur.weekly` | Wöchentlich | Weekly |
 | `cal.recur.monthly` | Monatlich | Monthly |
 
+Shown only while the phone's clock differs from German time, e.g. on holiday:
+
+| Key | DE | EN |
+| --- | --- | --- |
+| `cal.zone.label` | Zeiten gelten | Times are for |
+| `cal.zone.here` | Hier | Here |
+| `cal.zone.home` | Zuhause | Home |
+| `cal.zone.hereIsHome` | {{here}} hier ist {{home}} in Deutschland. | {{here}} here is {{home}} in Germany. |
+| `cal.zone.homeIsHere` | {{home}} in Deutschland ist {{here}} hier. | {{home}} in Germany is {{here}} here. |
+| `cal.zone.detail` | In Deutschland: {{from}} – {{to}} | In Germany: {{from}} – {{to}} |
+
 ## Meals
 
 | Key                          | DE                                       | EN                               |
