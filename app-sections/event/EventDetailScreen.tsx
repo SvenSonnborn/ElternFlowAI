@@ -37,7 +37,7 @@ import {
   type EditScope,
 } from "@/features/calendar";
 
-import { homeTimeText } from "./homeTimeText";
+import { homeRangeText } from "./homeTimeText";
 import { pickScope } from "./scopeDialog";
 
 function ReminderRow({
@@ -378,10 +378,7 @@ export function EventDetailScreen() {
               {!data.allDay && (differsFromHome(data.startAt) || differsFromHome(data.endAt)) ? (
                 // 22 = Uhr-Icon (14) plus `gap-2`: bündig mit der Zeit darüber.
                 <Text variant="caption" tone="primaryStrong" className="pl-[22px]">
-                  {t("cal.zone.detail", {
-                    from: homeTimeText(data.startAt, lang),
-                    to: homeTimeText(data.endAt, lang),
-                  })}
+                  {t("cal.zone.detail", homeRangeText(data.startAt, data.endAt, lang))}
                 </Text>
               ) : null}
             </View>

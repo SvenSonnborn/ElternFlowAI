@@ -90,6 +90,14 @@ describe("EventDetailScreen: deutsche Zeit unterwegs", () => {
     ).toBeTruthy();
   });
 
+  it("nennt den Tag an beiden Enden, auch wenn nur eines abweicht", async () => {
+    await renderEvent("2027-01-13T02:00:00.000Z", "2027-01-13T09:00:00.000Z");
+
+    expect(
+      screen.getByText("In Deutschland: Di., 12. Jan., 21:00 – Mi., 13. Jan., 04:00"),
+    ).toBeTruthy();
+  });
+
   it("entfällt bei ganztägigen Terminen", async () => {
     await renderEvent("2027-01-11T23:00:00.000Z", "2027-01-12T22:59:00.000Z", true);
 
