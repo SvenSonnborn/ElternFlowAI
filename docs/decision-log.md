@@ -2894,7 +2894,7 @@ Query-Cache und noch nicht bestätigte Terminänderungen leerte nur `useSignOut`
 
 ### Status
 
-Accepted. Ergänzt [ADR-033](#adr-033--serien-werten-in-wandzeit-aus-eventstimezone-kein-tzid-2026-09-09) und löst dort Punkt 6 ab, nach dem die Zone im Formular unsichtbar ist. Spec: [2026-12-28-termin-zeitzone-design.md](./superpowers/specs/2026-12-28-termin-zeitzone-design.md).
+Accepted. Ergänzt [ADR-033](#adr-033--serien-werten-in-wandzeit-aus-eventstimezone-kein-tzid-2026-09-09) und löst dort Punkt 6 ab, nach dem die Zone im Formular unsichtbar ist, samt der Folge „Ein Zonen-Picker fehlt weiterhin“. Ergänzt [ADR-049](#adr-049--stille-fehler-kein-rückfall-in-useevent-ganztägig-in-der-terminzone-allergien-unbekannt-statt-keine-2026-10-28), Punkt 2: Anlegen übergibt `deviceTimeZone()` oder `HOME_TIME_ZONE`. Spec: [2026-12-28-termin-zeitzone-design.md](./superpowers/specs/2026-12-28-termin-zeitzone-design.md).
 
 ### Context
 
@@ -2902,11 +2902,11 @@ Ein neuer Termin bekam immer die Zone des Handys, ohne dass die App es sagte. We
 
 ### Decisions
 
-1. **Beim Anlegen steht unter den Uhrzeiten die Wahl „Hier / Zuhause“, wenn das Handy nicht in deutscher Zeit läuft.** Sie bestimmt Zone, ganze Tage, Wiederholung und Kollision des neuen Termins. Darunter steht die Uhrzeit in der jeweils anderen Zeit, ebenso beim Bearbeiten und im Termin-Detail.
+1. **Beim Anlegen steht unter den Uhrzeiten die Wahl „Hier / Zuhause“, wenn das Handy nicht in deutscher Zeit läuft.** Sie bestimmt Zone, ganze Tage, Wiederholung und Kollision des neuen Termins. Ein Satz darunter nennt die Uhrzeit in der jeweils anderen Zeit; Bearbeiten und Termin-Detail nennen unterwegs die deutsche. Satz und Zeile stehen nur da, wenn die Uhrzeit bei diesem Termin abweicht, und nie bei „Ganztägig“.
 2. **„Zuhause“ ist fest `Europe/Berlin`**, an einer Stelle: [homeTimeZone.ts](../features/calendar/homeTimeZone.ts).
 3. **Umgerechnet wird der ausgewertete Bereich, nicht die Eingabe.** Das Formular hält die eingetippte Uhrzeit wie bisher als Zeit des Geräts; `toHomeTime` in [homeTime.ts](../features/calendar/homeTime.ts) liest dieselbe Wanduhrzeit als deutsche. Die Uhrzeit-Auswahl bleibt auf allen Plattformen unberührt.
 4. **„Hier“ ist vorausgewählt.** Ohne Zutun bleibt es beim bisherigen Verhalten, und der Kalender zeigt danach die Uhrzeit, die im Formular stand.
-5. **Verglichen wird der Abstand, nicht der Name der Zone, und zwar im Januar und im Juli.** Wien und Madrid gelten als zu Hause. Tunis weicht nur im Sommer ab und zeigt die Wahl trotzdem das ganze Jahr, weil eine im Winter angelegte Serie in den Sommer läuft.
+5. **Verglichen wird der Abstand, nicht der Name der Zone:** für die Wahl im Januar und im Juli, für Satz und Zeile am Termin selbst. Wien und Madrid gelten als zu Hause. Tunis weicht nur im Sommer ab und zeigt die Wahl trotzdem das ganze Jahr, weil eine im Winter angelegte Serie in den Sommer läuft.
 
 ### Verworfen
 

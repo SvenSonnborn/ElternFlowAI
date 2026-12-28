@@ -58,13 +58,9 @@ App. `patterns/*.md` bleiben gesperrt, bis Sven einen Schritt dafür freigibt. `
 ### 16. Kalender: Zeitzone und Reste
 
 **S–M** · Der Design-Durchgang ([ADR-084 bis ADR-086](./decision-log.md)) und die Wahl „Hier / Zuhause“
-([ADR-090](./decision-log.md)) sind fertig. Übrig sind zwei Punkte, die eine Design- bzw. Technikfrage
-sind, und drei Grenzen der Zonenwahl, die auf ein Signal warten.
+([ADR-090](./decision-log.md)) sind fertig; die Grenzen der Wahl stehen unter „Geparkt“. Übrig sind
+zwei Punkte, die eine Design- bzw. Technikfrage sind.
 
-- [Calendar](./TODO.md#calendar-v1--siehe-adr-008)
-  - Bestandstermine tragen pauschal `Europe/Berlin`
-  - „Zuhause“ ist fest Berlin
-  - Eine Uhrzeit, die es am Urlaubsort nicht gibt, geht auch unter „Zuhause“ nicht
 - [Weitere](./TODO.md#weitere-out-of-scope-items)
   - Kalender-Tageszellen sind auf vielen Handys schmaler als 44
   - Auf Android folgt die Datumsauswahl dem Gerät, nicht der App
@@ -344,6 +340,9 @@ Datenpunkt zu raten; die rechte Spalte nennt das Signal.
 | **Der Konflikt-Dialog verschweigt, was an einer Regeländerung hängt** ([Calendar](./TODO.md#calendar-v1--siehe-adr-008))                                            | zwei Personen dieselbe Serie real gleichzeitig umbauen; braucht ein Zusammenführen beider Fassungen oder eine Version für die ganze Serie                                                                 |
 | **Fällt der bearbeitete Termin aus der fremden Serie, verschweigt der Konflikt-Dialog andere fremde Änderungen** ([Calendar](./TODO.md#calendar-v1--siehe-adr-008)) | dasselbe Signal                                                                                                                                                                                           |
 | **Verschiebt man den ersten Termin einer Serie nach hinten, zählt niemand die Einzeländerungen davor** ([Calendar](./TODO.md#calendar-v1--siehe-adr-008))           | die Zahl im Warnsatz jemanden real täuscht                                                                                                                                                                |
+| **Die Zone eines bestehenden Termins lässt sich nicht ändern** ([Calendar](./TODO.md#calendar-v1--siehe-adr-008))                                                   | jemand einen ganztägigen Termin oder eine Serie real in der falschen Zone hat                                                                                                                             |
+| **„Zuhause“ ist fest Berlin** ([Calendar](./TODO.md#calendar-v1--siehe-adr-008))                                                                                    | eine Familie außerhalb der deutschen Zeit die App nutzt                                                                                                                                                   |
+| **Eine Uhrzeit, die es am Urlaubsort nicht gibt, geht auch unter „Zuhause“ nicht** ([Calendar](./TODO.md#calendar-v1--siehe-adr-008))                               | jemand real darauf stößt                                                                                                                                                                                  |
 | **Die Kollisionswarnung einer Serie prüft nur drei Monate und rechnet immer wie „Alle Termine“** ([Weitere](./TODO.md#weitere-out-of-scope-items))                  | jemand eine spätere Kollision real übersieht                                                                                                                                                              |
 | **Toasts liegen hinter nativen Modal-Screens** ([Toast](./TODO.md#toast))                                                                                           | ein Sheet einen Toast zeigen will, solange es offen ist                                                                                                                                                   |
 | **Erledigte Tasks sind nur 7 Tage weit sichtbar** ([Aufgaben](./TODO.md#aufgaben--tasks-daten-layer-v1))                                                            | ein Verlauf-/Archiv-Screen entsteht (braucht eigene paginierte Query)                                                                                                                                     |
