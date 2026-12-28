@@ -59,6 +59,12 @@ export function DateTimePickerSheet({
         display="default"
         maximumDate={maximumDate}
         onChange={onChange}
+        // Uhr und Wochenbeginn kämen sonst vom Gerät. Design und Sprache lassen
+        // sich hier nicht setzen, das macht `features/settings` (ADR-092).
+        is24Hour
+        firstDayOfWeek={1}
+        positiveButton={{ label: t("action.done") }}
+        negativeButton={{ label: t("action.cancel") }}
       />
     );
   }
