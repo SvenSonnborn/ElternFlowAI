@@ -858,3 +858,67 @@ describe("useFamilyEvents: Fenster über mehrere Monate", () => {
     );
   });
 });
+
+/**
+ * `loadFailed` hängt nicht am `error`: Den setzt React Query beim Neustart einer
+ * Query ohne Daten zurück.
+ */
+describe("useFamilyEvents: loadFailed", () => {
+  beforeEach(() => {
+    jest.mocked(fetchEventsInRange).mockReset();
+  });
+
+  async function renderState() {
+    const handed: ReturnType<typeof useFamilyEvents>[] = [];
+    function StateProbe() {
+      const result = useFamilyEvents(OCTOBER);
+      useEffect(() => {
+        handed.push(result);
+      });
+      return null;
+    }
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(calendarKeys.types, [familyType]);
+    await renderScreen(<StateProbe />, { queryClient });
+    return { queryClient, state: () => handed.at(-1)! };
+  }
+
+  it("erster Abruf scheitert: bleibt beim erneuten Versuch wahr, nach Erfolg falsch", async () => {
+    const errors = jest.spyOn(console, "error").mockImplementation(() => {});
+    jest.mocked(fetchEventsInRange).mockRejectedValue(offline);
+    const { state } = await renderState();
+    await waitFor(() => expect(state().loadFailed).toBe(true));
+
+    const answer = deferred<EventWithRelations[]>();
+    jest.mocked(fetchEventsInRange).mockReturnValue(answer.promise);
+    await act(async () => {
+      state().refetch();
+      await tick();
+    });
+    expect(state()).toMatchObject({ loadFailed: true, isLoading: true });
+
+    await act(async () => {
+      answer.resolve([]);
+      await tick();
+    });
+    expect(state()).toMatchObject({ loadFailed: false, isLoading: false, hasData: true });
+    expect(errors.mock.calls).toEqual([["Query fehlgeschlagen:", offline]]);
+  });
+
+  it("scheitert nur das Nachladen: falsch", async () => {
+    const errors = jest.spyOn(console, "error").mockImplementation(() => {});
+    jest.mocked(fetchEventsInRange).mockResolvedValue([]);
+    const { queryClient, state } = await renderState();
+    await waitFor(() => expect(state().hasData).toBe(true));
+
+    jest.mocked(fetchEventsInRange).mockRejectedValue(offline);
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: rangeKey(OCTOBER) });
+      await tick();
+    });
+
+    expect(queryClient.getQueryState(rangeKey(OCTOBER))?.status).toBe("error");
+    expect(state().loadFailed).toBe(false);
+    expect(errors.mock.calls).toEqual([["Query fehlgeschlagen:", offline]]);
+  });
+});

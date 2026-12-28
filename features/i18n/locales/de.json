@@ -261,7 +261,8 @@
     },
     "tomorrow": {
       "empty": "Für morgen ist nichts vorzubereiten.",
-      "more": "+{{count}} weitere"
+      "more": "+{{count}} weitere",
+      "loadError": "Der Überblick für morgen konnte nicht geladen werden."
     }
   },
   "voice": {
@@ -406,7 +407,8 @@
       "hereIsHome": "{{here}} hier ist {{home}} in Deutschland.",
       "homeIsHere": "{{home}} in Deutschland ist {{here}} hier.",
       "detail": "In Deutschland: {{from}} – {{to}}"
-    }
+    },
+    "loadError": "Termine konnten nicht geladen werden."
   },
   "meals": {
     "title": "Essensplanung",

@@ -9,6 +9,7 @@ import {
   ChildAvatar,
   EventRow,
   Icon,
+  LoadErrorCard,
   SectionHeader,
   SyncNotice,
   TopBar,
@@ -59,10 +60,11 @@ import { buildTomorrowPrep, TOMORROW_PREP_LIMIT } from "./tomorrowPrep";
  *   und `useTodaysMeal` treffen dieselben Query-Keys wie Kalender-, Aufgaben-
  *   und Essen-Tab. „Morgen" liegt im selben Monatsfenster wie „Heute", kostet
  *   also keinen zweiten Roundtrip.
- * - **Schweigen statt Behaupten.** Solange eine Query lädt oder gescheitert
- *   ist, rendert die betroffene Sektion gar nichts — „alles ruhig" ist eine
- *   Aussage über den Tag, und die lässt sich ohne Daten nicht belegen
- *   (ADR-018, ADR-019). Für die Heute-Liste gilt das nur ohne Serverdaten
+ * - **Schweigen statt Behaupten.** Solange eine Query zum ersten Mal lädt,
+ *   rendert die betroffene Sektion gar nichts — „alles ruhig" ist eine Aussage
+ *   über den Tag, und die lässt sich ohne Daten nicht belegen (ADR-018,
+ *   ADR-019). Scheitert das erste Laden (`loadFailed`), steht dort eine Karte
+ *   mit erneutem Versuch. Für die Heute-Liste gilt beides nur ohne Serverdaten
  *   (`hasData`): Scheitert ein Neuladen, zeigt sie den letzten Stand weiter —
  *   ein belegter Stand ist keine Behauptung ins Blaue. Dasselbe gilt für den
  *   Meal-Hero und die Prep-Karte (`prepPending`), für Termine wie Aufgaben.
@@ -79,12 +81,14 @@ export function DashboardScreen() {
   const todayKey = format(today, "yyyy-MM-dd");
   // Passing today's date means the range key matches the calendar tab's on
   // mount — both tabs read the same cached month instead of fetching twice.
-  const { segments, hasData } = useFamilyEvents(today);
+  const events = useFamilyEvents(today);
+  const { segments, hasData } = events;
   const todaySegments = useMemo(() => segmentsForDay(segments, todayKey), [segments, todayKey]);
 
   // Der Slot der aktuellen Uhrzeit — `useTodaysMeal` rechnet ihn selbst weiter,
   // wenn die Grenze zwischen Frühstück, Mittag und Abendessen fällt.
-  const { entry: mealEntry, slot, hasData: hasMealData } = useTodaysMeal();
+  const meal = useTodaysMeal();
+  const { entry: mealEntry, slot, hasData: hasMealData } = meal;
   const judge = useRecipeJudge();
   const mealRecipe = mealEntry?.recipe ?? null;
   const mealVerdict = useMemo(() => (mealRecipe ? judge(mealRecipe) : null), [mealRecipe, judge]);
@@ -190,6 +194,11 @@ export function DashboardScreen() {
     }
   }, [expanded]);
   const prepPending = !hasData || !tasks.hasData;
+  // Ohne Netz stehen mehrere Karten untereinander; jeder Knopf lädt deshalb alles
+  // Gescheiterte neu.
+  const retryFailed = () => {
+    for (const query of [events, tasks, meal]) if (query.loadFailed) query.refetch();
+  };
 
   return (
     <Screen scroll testID="dashboard-screen">
@@ -255,10 +264,17 @@ export function DashboardScreen() {
       {/*
        * Nothing until the events have arrived once: "alles ruhig" is a
        * statement about the day, and claiming it before any answer is in would
-       * be a claim we cannot back. After that the list stays — a failed refetch
-       * keeps the last known state instead of blanking the day.
+       * be a claim we cannot back. A failed first load shows the error card.
+       * After that the list stays — a failed refetch keeps the last known state
+       * instead of blanking the day.
        */}
-      {!hasData ? null : todaySegments.length === 0 ? (
+      {events.loadFailed ? (
+        <LoadErrorCard
+          message={t("cal.loadError")}
+          retrying={events.isLoading}
+          onRetry={retryFailed}
+        />
+      ) : !hasData ? null : todaySegments.length === 0 ? (
         <Card className="items-center py-6">
           <Text variant="caption" tone="inkSecondary">
             {t("dash.today.empty")}
@@ -320,10 +336,17 @@ export function DashboardScreen() {
       />
       {/*
        * Dieselbe Zurückhaltung wie bei der Terminliste: die Leer-Karte
-       * behauptete „nichts geplant", bevor je eine Antwort da war. Ein
-       * gescheitertes Neuladen behält den Stand.
+       * behauptete „nichts geplant", bevor je eine Antwort da war. Scheitert das
+       * erste Laden, steht hier die Fehlerkarte; ein gescheitertes Neuladen
+       * behält den Stand.
        */}
-      {!hasMealData ? null : mealRecipe && mealVerdict ? (
+      {meal.loadFailed ? (
+        <LoadErrorCard
+          message={t("meals.plan.loadError")}
+          retrying={meal.isLoading}
+          onRetry={retryFailed}
+        />
+      ) : !hasMealData ? null : mealRecipe && mealVerdict ? (
         <MealHeroCard
           recipe={mealRecipe}
           slot={slot}
@@ -369,9 +392,18 @@ export function DashboardScreen() {
       {/*
        * Dieselbe Zurückhaltung wie bei der Terminliste: „nichts vorzubereiten"
        * ist eine Aussage über morgen, und die lässt sich ohne je geladene Daten
-       * beider Queries nicht belegen. Ein gescheitertes Neuladen behält den Stand.
+       * beider Queries nicht belegen. Scheitert bei einer das erste Laden, steht
+       * hier die Fehlerkarte; ein gescheitertes Neuladen behält den Stand.
        */}
-      {prepPending ? null : prep.visible.length === 0 ? (
+      {events.loadFailed || tasks.loadFailed ? (
+        <LoadErrorCard
+          message={t("dash.tomorrow.loadError")}
+          retrying={
+            (events.loadFailed && events.isLoading) || (tasks.loadFailed && tasks.isLoading)
+          }
+          onRetry={retryFailed}
+        />
+      ) : prepPending ? null : prep.visible.length === 0 ? (
         <Card className="items-center py-6">
           <Text variant="caption" tone="inkSecondary">
             {t("dash.tomorrow.empty")}

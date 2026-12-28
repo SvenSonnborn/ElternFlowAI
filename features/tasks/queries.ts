@@ -6,7 +6,7 @@ import type { RowsResponse } from "@/features/supabase/rows";
 
 import { useCurrentParent, useFamilyChildren } from "@/features/auth";
 import { useIsSignedIn } from "@/features/auth/session";
-import { useToday } from "@/features/shared";
+import { loadFailed, useToday } from "@/features/shared";
 import { supabase } from "@/features/supabase";
 
 import type { TaskSections, TaskStats, TaskTypeRow, TaskWithType } from "./types";
@@ -66,6 +66,8 @@ interface UseFamilyTasksResult {
    * mehr ist als „nicht lädt, kein Fehler“: siehe `UseFamilyEventsResult.hasData`.
    */
   hasData: boolean;
+  /** Nie Daten und ein Versuch gescheitert, siehe `loadFailed` in features/shared. */
+  loadFailed: boolean;
   isLoading: boolean;
   /** True while a pull-to-refresh (or any background refetch) is in flight. */
   isRefetching: boolean;
@@ -105,6 +107,7 @@ export function useFamilyTasks(): UseFamilyTasksResult {
   return {
     data,
     hasData: query.data !== undefined,
+    loadFailed: loadFailed(query),
     isLoading: query.isLoading,
     isRefetching: query.isRefetching,
     error: query.error,

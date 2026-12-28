@@ -42,14 +42,7 @@ jest.mock("@/features/meals", () => ({
 
 jest.mock("@/features/tasks", () => ({
   ...jest.requireActual<typeof import("@/features/tasks")>("@/features/tasks"),
-  useFamilyTasks: jest.fn(() => ({
-    data: [],
-    hasData: true,
-    isLoading: false,
-    isRefetching: false,
-    error: null,
-    refetch: jest.fn(),
-  })),
+  useFamilyTasks: jest.fn(),
 }));
 
 // Aus dem Instant des Fixtures `event` abgeleitet, damit "heute" in jeder Zone
@@ -89,13 +82,50 @@ jest.mock("@/app-sections/shared", () => ({
   useToast: () => ({ show: jest.fn(), dismiss: jest.fn() }),
 }));
 
+/** Was die drei Daten-Hooks im Normalfall melden; Tests überschreiben Einzelnes. */
+function eventsResult(overrides: Partial<ReturnType<typeof useFamilyEvents>> = {}) {
+  return {
+    data: [],
+    segments: [],
+    hasData: true,
+    loadFailed: false,
+    isLoading: false,
+    refetch: jest.fn(),
+    ...overrides,
+  };
+}
+
+function tasksResult(overrides: Partial<ReturnType<typeof useFamilyTasks>> = {}) {
+  return {
+    data: [],
+    hasData: true,
+    loadFailed: false,
+    isLoading: false,
+    isRefetching: false,
+    error: null,
+    refetch: jest.fn(),
+    ...overrides,
+  };
+}
+
+function mealResult(overrides: Partial<ReturnType<typeof useTodaysMeal>> = {}) {
+  return {
+    entry: null,
+    slot: "dinner" as const,
+    hasData: false,
+    loadFailed: false,
+    isLoading: false,
+    refetch: jest.fn(),
+    ...overrides,
+  };
+}
+
 // Vorgaben der überschreibbaren Mocks: kein Elternteil, keine Familie, kein Essensplan.
 beforeEach(() => {
+  jest.mocked(useFamilyTasks).mockReturnValue(tasksResult());
   jest.mocked(useCurrentParent).mockReturnValue({ data: undefined } as never);
   jest.mocked(useFamily).mockReturnValue({ data: undefined } as never);
-  jest
-    .mocked(useTodaysMeal)
-    .mockReturnValue({ entry: null, slot: "dinner", hasData: false } as never);
+  jest.mocked(useTodaysMeal).mockReturnValue(mealResult());
 });
 
 /** Einzeltermin "Elternabend" heute (Fr 30.10.2026, 19:00 Berlin) als Tagessegment. */
@@ -133,36 +163,22 @@ const segments: DaySegment[] = toDaySegments(
 
 describe("DashboardScreen: Heute-Liste", () => {
   it("trägt die testID, auf die der E2E-Lauf nach dem Login wartet", async () => {
-    const result = { data: [], segments, hasData: true, isLoading: false, error: null };
-    jest.mocked(useFamilyEvents).mockReturnValue(result);
+    jest.mocked(useFamilyEvents).mockReturnValue(eventsResult({ segments }));
     await renderScreen(<DashboardScreen />);
 
     expect(screen.getByTestId("dashboard-screen")).toBeTruthy();
   });
 
   it("Neuladen gescheitert, alte Daten da: Heute zeigt den Termin", async () => {
-    const result = {
-      data: [],
-      segments,
-      hasData: true,
-      isLoading: false,
-      error: new Error("offline"),
-    };
-    jest.mocked(useFamilyEvents).mockReturnValue(result);
+    // `loadFailed` bleibt dabei `false`, siehe `useFamilyEvents: loadFailed`.
+    jest.mocked(useFamilyEvents).mockReturnValue(eventsResult({ segments }));
     await renderScreen(<DashboardScreen />);
 
     expect(screen.getByText("Elternabend")).toBeTruthy();
   });
 
   it("Noch nie Daten: keine Liste, kein „alles ruhig“", async () => {
-    const result = {
-      data: [],
-      segments,
-      hasData: false,
-      isLoading: false,
-      error: null,
-    };
-    jest.mocked(useFamilyEvents).mockReturnValue(result);
+    jest.mocked(useFamilyEvents).mockReturnValue(eventsResult({ segments, hasData: false }));
     await renderScreen(<DashboardScreen />);
 
     expect(screen.queryByText("Elternabend")).toBeNull();
@@ -170,14 +186,7 @@ describe("DashboardScreen: Heute-Liste", () => {
   });
 
   it("Daten da, Tag leer: „alles ruhig“", async () => {
-    const result = {
-      data: [],
-      segments: [],
-      hasData: true,
-      isLoading: false,
-      error: null,
-    };
-    jest.mocked(useFamilyEvents).mockReturnValue(result);
+    jest.mocked(useFamilyEvents).mockReturnValue(eventsResult());
     await renderScreen(<DashboardScreen />);
 
     expect(screen.getByText(i18n.t("dash.today.empty"))).toBeTruthy();
@@ -185,26 +194,17 @@ describe("DashboardScreen: Heute-Liste", () => {
 });
 
 describe("DashboardScreen: Prep-Karte", () => {
-  const tasksResult = {
-    data: [],
-    hasData: true,
-    isLoading: false,
-    isRefetching: false,
-    error: null,
-    refetch: jest.fn(),
-  };
-
   it("Neuladen der Aufgaben scheitert mit altem Stand → Karte bleibt", async () => {
-    jest.mocked(useFamilyEvents).mockReturnValue({ data: [], segments: [], hasData: true });
-    jest.mocked(useFamilyTasks).mockReturnValue({ ...tasksResult, error: new Error("offline") });
+    jest.mocked(useFamilyEvents).mockReturnValue(eventsResult());
+    jest.mocked(useFamilyTasks).mockReturnValue(tasksResult({ error: new Error("offline") }));
     await renderScreen(<DashboardScreen />);
 
     expect(screen.getByText(i18n.t("dash.tomorrow.empty"))).toBeTruthy();
   });
 
   it("Aufgaben ohne Daten → keine Karte", async () => {
-    jest.mocked(useFamilyEvents).mockReturnValue({ data: [], segments: [], hasData: true });
-    jest.mocked(useFamilyTasks).mockReturnValue({ ...tasksResult, hasData: false });
+    jest.mocked(useFamilyEvents).mockReturnValue(eventsResult());
+    jest.mocked(useFamilyTasks).mockReturnValue(tasksResult({ hasData: false }));
     await renderScreen(<DashboardScreen />);
 
     expect(screen.queryByText(i18n.t("dash.tomorrow.empty"))).toBeNull();
@@ -235,8 +235,8 @@ describe("DashboardScreen: Prep-Karte", () => {
       mockBlurListeners.length = 0;
       mockTabState.active = "dashboard-route";
       jest.mocked(router.push).mockClear();
-      jest.mocked(useFamilyEvents).mockReturnValue({ data: [], segments: [], hasData: true });
-      jest.mocked(useFamilyTasks).mockReturnValue({ ...tasksResult, data: five });
+      jest.mocked(useFamilyEvents).mockReturnValue(eventsResult());
+      jest.mocked(useFamilyTasks).mockReturnValue(tasksResult({ data: five }));
     });
 
     it("+2 weitere zeigt alle fünf und navigiert nicht", async () => {
@@ -296,7 +296,7 @@ describe("DashboardScreen: Prep-Karte", () => {
 describe("DashboardScreen: Namen und Mahlzeit", () => {
   beforeEach(() => {
     jest.mocked(router.push).mockClear();
-    jest.mocked(useFamilyEvents).mockReturnValue({ data: [], segments: [], hasData: true });
+    jest.mocked(useFamilyEvents).mockReturnValue(eventsResult());
   });
 
   it("grüßt mit dem Namen, nicht mit dem Avatar-Kürzel", async () => {
@@ -322,11 +322,8 @@ describe("DashboardScreen: Namen und Mahlzeit", () => {
   });
 
   it("ersetzt einen Eintrag ohne sichtbares Rezept", async () => {
-    jest.mocked(useTodaysMeal).mockReturnValue({
-      entry: { id: "m1", recipe_id: "r9", recipe: null },
-      slot: "dinner",
-      hasData: true,
-    } as never);
+    const entry = { id: "m1", recipe_id: "r9", recipe: null } as never;
+    jest.mocked(useTodaysMeal).mockReturnValue(mealResult({ entry, hasData: true }));
     await renderScreen(<DashboardScreen />);
 
     await fireEvent.press(screen.getByRole("button", { name: "Anderes Rezept wählen" }));
@@ -334,5 +331,104 @@ describe("DashboardScreen: Namen und Mahlzeit", () => {
       pathname: "/meal/pick",
       params: { date: "2026-10-30", slot: "dinner", entryId: "m1", seenRecipeId: "r9" },
     });
+  });
+
+  it("öffnet ohne Eintrag die Auswahl nur mit Tag und Mahlzeit", async () => {
+    jest.mocked(useTodaysMeal).mockReturnValue(mealResult({ hasData: true }));
+    await renderScreen(<DashboardScreen />);
+
+    await fireEvent.press(screen.getByRole("button", { name: "Essen planen" }));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/meal/pick",
+      params: { date: "2026-10-30", slot: "dinner" },
+    });
+  });
+});
+
+describe("DashboardScreen: gescheitertes Laden", () => {
+  const EVENTS = "Termine konnten nicht geladen werden.";
+  const TOMORROW = "Der Überblick für morgen konnte nicht geladen werden.";
+  const MEAL = "Der Wochenplan konnte nicht geladen werden.";
+  const failed = { hasData: false, loadFailed: true };
+  const retries = () => screen.getAllByRole("button", { name: "Erneut versuchen" });
+
+  beforeEach(() => {
+    jest.mocked(useFamilyEvents).mockReturnValue(eventsResult());
+  });
+
+  it("Termine: Karte bei Heute und Morgen, kein „alles ruhig“", async () => {
+    jest.mocked(useFamilyEvents).mockReturnValue(eventsResult(failed));
+    await renderScreen(<DashboardScreen />);
+
+    expect(screen.getByText(EVENTS)).toBeTruthy();
+    expect(screen.getByText(TOMORROW)).toBeTruthy();
+    expect(screen.queryByText(i18n.t("dash.today.empty"))).toBeNull();
+  });
+
+  it("nur Aufgaben: nur die Morgen-Karte, Heute zeigt Termine", async () => {
+    jest.mocked(useFamilyEvents).mockReturnValue(eventsResult({ segments }));
+    jest.mocked(useFamilyTasks).mockReturnValue(tasksResult(failed));
+    await renderScreen(<DashboardScreen />);
+
+    expect(screen.getByText(TOMORROW)).toBeTruthy();
+    expect(screen.queryByText(EVENTS)).toBeNull();
+    expect(screen.getByText("Elternabend")).toBeTruthy();
+  });
+
+  it("Essen: Karte mit dem Text des Wochenplans", async () => {
+    jest.mocked(useTodaysMeal).mockReturnValue(mealResult(failed));
+    await renderScreen(<DashboardScreen />);
+
+    expect(screen.getByText(MEAL)).toBeTruthy();
+  });
+
+  it("ein Druck lädt alles Gescheiterte je einmal", async () => {
+    const events = eventsResult(failed);
+    const tasks = tasksResult(failed);
+    const meal = mealResult(failed);
+    jest.mocked(useFamilyEvents).mockReturnValue(events);
+    jest.mocked(useFamilyTasks).mockReturnValue(tasks);
+    jest.mocked(useTodaysMeal).mockReturnValue(meal);
+    await renderScreen(<DashboardScreen />);
+
+    await fireEvent.press(retries()[0]!);
+
+    expect(events.refetch).toHaveBeenCalledTimes(1);
+    expect(tasks.refetch).toHaveBeenCalledTimes(1);
+    expect(meal.refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("was geladen ist, lädt der Knopf nicht neu", async () => {
+    const events = eventsResult(failed);
+    const meal = mealResult({ hasData: true });
+    jest.mocked(useFamilyEvents).mockReturnValue(events);
+    jest.mocked(useTodaysMeal).mockReturnValue(meal);
+    await renderScreen(<DashboardScreen />);
+
+    await fireEvent.press(retries()[0]!);
+
+    expect(events.refetch).toHaveBeenCalledTimes(1);
+    expect(meal.refetch).not.toHaveBeenCalled();
+  });
+
+  it("während des Versuchs bleiben die Karten, die Knöpfe sind gesperrt", async () => {
+    const events = eventsResult({ ...failed, isLoading: true });
+    jest.mocked(useFamilyEvents).mockReturnValue(events);
+    await renderScreen(<DashboardScreen />);
+
+    expect(screen.getByText(EVENTS)).toBeTruthy();
+    expect(screen.getByText(TOMORROW)).toBeTruthy();
+    for (const button of retries()) await fireEvent.press(button);
+    expect(events.refetch).not.toHaveBeenCalled();
+  });
+
+  it("beim ersten Laden steht keine Karte", async () => {
+    const loading = { hasData: false, isLoading: true };
+    jest.mocked(useFamilyEvents).mockReturnValue(eventsResult(loading));
+    jest.mocked(useFamilyTasks).mockReturnValue(tasksResult(loading));
+    jest.mocked(useTodaysMeal).mockReturnValue(mealResult(loading));
+    await renderScreen(<DashboardScreen />);
+
+    expect(screen.queryByRole("button", { name: "Erneut versuchen" })).toBeNull();
   });
 });

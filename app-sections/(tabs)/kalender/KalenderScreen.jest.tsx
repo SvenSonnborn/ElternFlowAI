@@ -13,10 +13,17 @@ import { renderScreen } from "@/testing/renderScreen";
 import { KalenderScreen } from "./KalenderScreen";
 
 let mockSegments: DaySegment[] = [];
+let mockLoadFailed = false;
+const mockRefetch = jest.fn();
 
 jest.mock("@/features/calendar", () => ({
   ...jest.requireActual<typeof import("@/features/calendar")>("@/features/calendar"),
-  useFamilyEvents: () => ({ segments: mockSegments }),
+  useFamilyEvents: () => ({
+    segments: mockSegments,
+    loadFailed: mockLoadFailed,
+    isLoading: false,
+    refetch: mockRefetch,
+  }),
 }));
 
 jest.mock("@/features/auth", () => ({
@@ -30,6 +37,35 @@ jest.mock("expo-router", () => ({
   useRouter: () => ({ push: jest.fn() }),
   router: { push: jest.fn() },
 }));
+
+function occurrence(minutes: number): CalendarOccurrence {
+  const startAt = new Date(2026, 9, 30, 18);
+  return {
+    eventId: "evt-1",
+    occurrenceKey: "2026-10-30",
+    occurrenceDate: "2026-10-30",
+    timezone: "Europe/Berlin",
+    startAt,
+    endAt: new Date(startAt.getTime() + minutes * 60_000),
+    title: "Raclette-Abend",
+    description: null,
+    location: null,
+    allDay: false,
+    childId: null,
+    parentId: null,
+    isException: false,
+    isRecurring: false,
+    version: "v1",
+    rrule: { freq: null, interval: 1, byweekday: null, count: null, until: null },
+    type: {
+      slug: "meal",
+      color: "#34D399",
+      iconName: "utensils",
+      labelDe: "Essen",
+      labelEn: "Meal",
+    },
+  };
+}
 
 describe("KalenderScreen Sprache", () => {
   beforeEach(() => {
@@ -111,35 +147,6 @@ describe("KalenderScreen Dauer", () => {
     jest.useRealTimers();
   });
 
-  function occurrence(minutes: number): CalendarOccurrence {
-    const startAt = new Date(2026, 9, 30, 18);
-    return {
-      eventId: "evt-1",
-      occurrenceKey: "2026-10-30",
-      occurrenceDate: "2026-10-30",
-      timezone: "Europe/Berlin",
-      startAt,
-      endAt: new Date(startAt.getTime() + minutes * 60_000),
-      title: "Raclette-Abend",
-      description: null,
-      location: null,
-      allDay: false,
-      childId: null,
-      parentId: null,
-      isException: false,
-      isRecurring: false,
-      version: "v1",
-      rrule: { freq: null, interval: 1, byweekday: null, count: null, until: null },
-      type: {
-        slug: "meal",
-        color: "#34D399",
-        iconName: "utensils",
-        labelDe: "Essen",
-        labelEn: "Meal",
-      },
-    };
-  }
-
   it.each([
     [45, "45 Min."],
     [60, "1 Std."],
@@ -170,5 +177,41 @@ describe("KalenderScreen Legende", () => {
       expect(screen.getByText(label)).toBeTruthy();
     }
     expect(screen.queryByText("HA")).toBeNull();
+  });
+});
+
+describe("KalenderScreen gescheitertes Laden", () => {
+  const MESSAGE = "Termine konnten nicht geladen werden.";
+
+  beforeEach(() => {
+    jest.useFakeTimers({ now: new Date(2026, 9, 30, 12), advanceTimers: true });
+    setCalendarLocale("de");
+    mockLoadFailed = true;
+  });
+  afterEach(() => {
+    mockLoadFailed = false;
+    mockSegments = [];
+    jest.useRealTimers();
+  });
+
+  it("zeigt die Karte statt „Keine Termine“, der Knopf lädt neu", async () => {
+    await renderScreen(<KalenderScreen />);
+
+    expect(screen.getByText(MESSAGE)).toBeTruthy();
+    expect(screen.queryByText("Keine Termine an diesem Tag")).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "Erneut versuchen" }));
+    expect(mockRefetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("lässt einen schon vorhandenen Eintrag darunter stehen", async () => {
+    mockSegments = toDaySegments(
+      [occurrence(60)],
+      new Date(2026, 9, 1),
+      new Date(2026, 9, 31, 23, 59),
+    );
+    await renderScreen(<KalenderScreen />);
+
+    expect(screen.getByText(MESSAGE)).toBeTruthy();
+    expect(screen.getByText("Raclette-Abend")).toBeTruthy();
   });
 });

@@ -7,7 +7,7 @@ import type { Tables } from "@/features/supabase/database.types";
 import type { RowsResponse } from "@/features/supabase/rows";
 
 import { useIsSignedIn } from "@/features/auth/session";
-import { useToday } from "@/features/shared";
+import { loadFailed, useToday } from "@/features/shared";
 import { supabase } from "@/features/supabase";
 
 import type {
@@ -178,6 +178,8 @@ interface UseMealPlansResult {
   data: MealPlanDay[];
   /** Ob die Woche je geladen war, siehe `UseFamilyEventsResult.hasData`. */
   hasData: boolean;
+  /** Nie Daten und ein Versuch gescheitert, siehe `loadFailed` in features/shared. */
+  loadFailed: boolean;
   isLoading: boolean;
   /** True während eines Pull-to-Refresh oder eines Hintergrund-Refetch. */
   isRefetching: boolean;
@@ -217,6 +219,7 @@ export function useMealPlans(weekStart: Date): UseMealPlansResult {
   return {
     data,
     hasData: query.data !== undefined,
+    loadFailed: loadFailed(query),
     isLoading: query.isLoading,
     isRefetching: query.isRefetching,
     error: query.error,
@@ -231,6 +234,10 @@ interface UseTodaysMealResult {
   slot: Exclude<MealSlot, "snack">;
   /** Ob die Woche je geladen war: Erst dann heißt `entry: null` „nichts geplant“. */
   hasData: boolean;
+  /** Aus `useMealPlans` durchgereicht, ebenso `isLoading` und `refetch`. */
+  loadFailed: boolean;
+  isLoading: boolean;
+  refetch: () => void;
 }
 
 /**
@@ -279,12 +286,12 @@ function useCurrentSlot(): Exclude<MealSlot, "snack"> {
 export function useTodaysMeal(): UseTodaysMealResult {
   const today = useToday();
   const weekStart = useMemo(() => weekStartFor(today), [today]);
-  const { data, hasData } = useMealPlans(weekStart);
+  const { data, hasData, loadFailed, isLoading, refetch } = useMealPlans(weekStart);
   const slot = useCurrentSlot();
 
   const entry = useMemo(() => data.find((day) => day.isToday)?.slots[slot] ?? null, [data, slot]);
 
-  return { entry, slot, hasData };
+  return { entry, slot, hasData, loadFailed, isLoading, refetch };
 }
 
 /**

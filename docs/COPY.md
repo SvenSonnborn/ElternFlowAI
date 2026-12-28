@@ -243,6 +243,7 @@ no form field names, have their own (`conflict.seriesEnd`, `conflict.thisEvent`)
 | `dash.meal.empty.cta`      | Essen planen                                                                                                                   | Plan meals                                                                                               |
 | `dash.tomorrow.empty`      | Für morgen ist nichts vorzubereiten.                                                                                           | Nothing to prep for tomorrow.                                                                            |
 | `dash.tomorrow.more` | +{{count}} weitere | +{{count}} more |
+| `dash.tomorrow.loadError` | Der Überblick für morgen konnte nicht geladen werden. | Tomorrow's overview could not be loaded. |
 | `dash.a11y.openChild` | Profil von {{name}} öffnen | Open {{name}}'s profile |
 | `dash.a11y.openFamily` | {{name}} · Familie öffnen | Open the family view for {{name}} |
 | `dash.a11y.moreMembers` | {{count}} weitere Familienmitglieder anzeigen | Show {{count}} more family members |
@@ -290,6 +291,7 @@ no form field names, have their own (`conflict.seriesEnd`, `conflict.thisEvent`)
 | `cal.legend.family` | Familie | Family |
 | `cal.legend.meal` | Essen | Meal |
 | `cal.empty` | Keine Termine an diesem Tag | No events on this day |
+| `cal.loadError` | Termine konnten nicht geladen werden. | Events could not be loaded. |
 | `cal.error.notAuthenticated` | Bitte erneut anmelden. | Please sign in again. |
 | `cal.error.eventGone` | Der Termin existiert nicht mehr. | This event no longer exists. |
 | `cal.error.conflict` | Jemand anderes hat den Termin geändert. | Someone else changed this event. |

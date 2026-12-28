@@ -261,7 +261,8 @@
     },
     "tomorrow": {
       "empty": "Nothing to prep for tomorrow.",
-      "more": "+{{count}} more"
+      "more": "+{{count}} more",
+      "loadError": "Tomorrow's overview could not be loaded."
     }
   },
   "voice": {
@@ -406,7 +407,8 @@
       "hereIsHome": "{{here}} here is {{home}} in Germany.",
       "homeIsHere": "{{home}} in Germany is {{here}} here.",
       "detail": "In Germany: {{from}} – {{to}}"
-    }
+    },
+    "loadError": "Events could not be loaded."
   },
   "meals": {
     "title": "Meal plan",
