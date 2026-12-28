@@ -84,6 +84,7 @@ fertig; die Grenzen der Wahl stehen unter „Geparkt“. Übrig ist ein Punkt, d
   - Kein Einstieg ins Anlegen vom Dashboard
 - [Weitere](./TODO.md#weitere-out-of-scope-items)
   - Der eigene Innenabstand mancher Karten wirkt nicht
+  - Auf Android schneiden Knöpfe Unterlängen ab
 
 ### 18. Familie, Einstellungen, Aufgaben
 
