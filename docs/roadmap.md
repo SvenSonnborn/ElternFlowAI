@@ -57,12 +57,11 @@ App. `patterns/*.md` bleiben gesperrt, bis Sven einen Schritt dafür freigibt. `
 
 ### 16. Kalender: Zeitzone und Reste
 
-**S–M** · Der Design-Durchgang ([ADR-084 bis ADR-086](./decision-log.md)) und die Wahl „Hier / Zuhause“
-([ADR-090](./decision-log.md)) sind fertig; die Grenzen der Wahl stehen unter „Geparkt“. Übrig sind
-zwei Punkte, die eine Design- bzw. Technikfrage sind.
+**S–M** · Der Design-Durchgang ([ADR-084 bis ADR-086](./decision-log.md)), die Wahl „Hier / Zuhause“
+([ADR-090](./decision-log.md)) und die Breite der Tageszellen ([ADR-091](./decision-log.md)) sind
+fertig; die Grenzen der Wahl stehen unter „Geparkt“. Übrig ist ein Punkt, der eine Technikfrage ist.
 
 - [Weitere](./TODO.md#weitere-out-of-scope-items)
-  - Kalender-Tageszellen sind auf vielen Handys schmaler als 44
   - Auf Android folgt die Datumsauswahl dem Gerät, nicht der App
 
 ### 17. Dashboard-Design
@@ -83,6 +82,8 @@ zwei Punkte, die eine Design- bzw. Technikfrage sind.
   - Ein geplanter Eintrag ohne sichtbares Rezept liest sich als „nichts geplant“
 - [Aufgaben](./TODO.md#aufgaben--tasks-daten-layer-v1)
   - Kein Einstieg ins Anlegen vom Dashboard
+- [Weitere](./TODO.md#weitere-out-of-scope-items)
+  - Der eigene Innenabstand mancher Karten wirkt nicht
 
 ### 18. Familie, Einstellungen, Aufgaben
 
