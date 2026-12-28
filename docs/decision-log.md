@@ -2921,3 +2921,30 @@ Ein neuer Termin bekam immer die Zone des Handys, ohne dass die App es sagte. We
 - **Die Zone eines bestehenden Termins bleibt, wie sie ist.** Ändern lässt sich nur die Uhrzeit. Eintrag in [docs/TODO.md](./TODO.md).
 - **Familien außerhalb der deutschen Zeit sehen die Wahl immer**, mit einem für sie falschen Zuhause. Eintrag in [docs/TODO.md](./TODO.md).
 - **Eine Uhrzeit, die es am Ort des Handys nicht gibt, lässt sich auch unter „Zuhause“ nicht eingeben**, siehe Punkt 3. Eintrag in [docs/TODO.md](./TODO.md).
+
+## ADR-091 — Das Monatsraster nutzt die ganze Kartenbreite, 44 pro Tag ab 360 pt (2026-12-28)
+
+### Status
+
+Accepted. Ohne Spec, mit Sven an zwei Entwürfen entschieden. Löst aus [ADR-084](#adr-084--kalender-monatsansicht-eigener-monatskopf-keine-sprachkarte-typfarben-je-design-2026-12-27) die Folge ab, dass Tageszellen bei 320 pt als offener Punkt in der TODO-Liste stehen.
+
+### Context
+
+Ein Tag im Monatsraster war auf vielen Handys schmaler als die 44, die für Tippflächen gelten, bei 360 pt gut 39. Die Kalenderkarte sollte 8 Innenrand haben, bekam aber die 16 aus `Card`: Bei zwei `p-*`-Klassen gewinnt die spätere im erzeugten Stylesheet, nicht die spätere im `className`.
+
+### Decisions
+
+1. **Die Kalenderkarte hat seitlich keinen Innenrand.** Lage, Ecken und Rahmen bleiben wie bei jeder anderen Karte. Die Legende bringt ihren Rand selbst mit.
+2. **Der Rand steht als Zahl im `style`, nicht als Klasse.** Er schlägt `p-4` ohne Wissen über die Reihenfolge im Stylesheet, und der Test rechnet damit die Spaltenbreite nach.
+3. **Unter 360 pt darf ein Tag schmaler als 44 sein**, bei 320 pt sind es gut 38. Diese Breite kommt praktisch nur bei vergrößerter Anzeige vor, dort ist auch das Feld auf dem Glas entsprechend größer.
+
+### Verworfen
+
+- **Raster von Kante zu Kante:** erreicht 44 überall, sieht aber anders aus als die übrigen Karten, und auf Android beginnt am Bildschirmrand die Zurück-Geste.
+- **Den Seitenrand der ganzen App verkleinern:** träfe jeden Screen für ein Problem im Kalender.
+- **Tippflächen breiter als die Spalte:** Sie überlappten sich, ein Tipp träfe den Nachbartag.
+
+### Consequences
+
+- **Bei 360 pt bleibt kein Spielraum.** Mehr Rand am Screen, an der Karte oder im Raster bringt die Tage dort wieder unter 44; der Test in [KalenderScreen.jest.tsx](<../app-sections/(tabs)/kalender/KalenderScreen.jest.tsx>) fängt nur die Karte ab, die übrigen Ränder stehen darin als feste Zahlen.
+- **Andere Karten mit `p-0` haben denselben wirkungslosen Innenabstand.** Eintrag in [docs/TODO.md](./TODO.md).
