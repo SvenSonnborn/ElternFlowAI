@@ -1,9 +1,9 @@
-import { afterAll, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 
 import { differsFromHome, homeClock, isAwayFromHome, toHomeTime } from "./homeTime";
 
 const previousTZ = process.env.TZ;
-afterAll(() => {
+afterEach(() => {
   process.env.TZ = previousTZ ?? "Etc/UTC";
 });
 
