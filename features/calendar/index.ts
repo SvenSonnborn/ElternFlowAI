@@ -20,6 +20,8 @@ export {
 } from "./errors";
 export { setCalendarLocale } from "./locale";
 export { deviceTimeZone } from "./deviceTimeZone";
+export { HOME_TIME_ZONE } from "./homeTimeZone";
+export { differsFromHome, homeClock, isAwayFromHome, toHomeTime } from "./homeTime";
 export { useFamilyEvents, useEvent, useEventTypes, useMarkedDates } from "./hooks";
 export { eventLookupWindow, pickOccurrence, pickRuleOccurrence } from "./eventWindow";
 export { eventRowOf } from "./createMutation";
