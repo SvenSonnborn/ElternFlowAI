@@ -76,6 +76,7 @@ features/                Cross-cutting feature logic
 ├─ calendar/             Queries · Mutations · RRULE-Expansion · Reminder · Pending-Deletes · Optimistic-Overlay
 │                        · rrule.ts (Vertrag: `occurrencesBetween`/`allOccurrences`, wertet in Wandzeit aus, ADR-033)
 │                        · timezone.ts (Instant↔Wandzeit-Umrechnung, `zonedDayBounds`) · deviceTimeZone.ts (Geräte-Zone für neue Termine)
+│                        · homeTime.ts („hier" gegen „Zuhause") · homeTimeZone.ts (nur die Konstante)
 │                        · override.ts (Vertrag von `event_exceptions.override`, ADR-035)
 │                        · expand.ts (Occurrences aus zwei Kandidatenquellen: Regel + verschobene Exceptions, ADR-035)
 │                        · realtimeKeys.ts (Änderung → Query-Keys, ADR-030)
