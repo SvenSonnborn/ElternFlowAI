@@ -196,10 +196,14 @@ export function DashboardScreen() {
   const prepPending = !hasData || !tasks.hasData;
   // Ohne Netz stehen mehrere Karten untereinander; jeder Knopf lädt deshalb alles
   // Gescheiterte neu, auch die Familien-Abfragen, die keine eigene Karte haben.
+  // Beim Zeichnen ausgewertet: React Query zeichnet nur bei gelesenen Feldern neu,
+  // im Klick-Handler stünde noch der Stand von vor dem Scheitern.
+  const failedFamilyQueries = [family, familyParents, familyChildren, pendingInvitations].filter(
+    loadFailed,
+  );
   const retryFailed = () => {
     for (const query of [events, tasks, meal]) if (query.loadFailed) query.refetch();
-    for (const query of [family, familyParents, familyChildren, pendingInvitations])
-      if (loadFailed(query)) void query.refetch();
+    for (const query of failedFamilyQueries) void query.refetch();
   };
 
   return (

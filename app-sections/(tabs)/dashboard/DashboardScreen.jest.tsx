@@ -1,4 +1,5 @@
-import { act, fireEvent, screen } from "@testing-library/react-native";
+import { QueryClient, useQuery } from "@tanstack/react-query";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { addDays, format } from "date-fns";
 import { router } from "expo-router";
 import { AccessibilityInfo } from "react-native";
@@ -401,6 +402,30 @@ describe("DashboardScreen: gescheitertes Laden", () => {
 
     expect(events.refetch).toHaveBeenCalledTimes(1);
     expect(family.refetch).toHaveBeenCalledTimes(1);
+  });
+
+  // Mit echtem `useQuery`: React Query zeichnet nur neu, wenn sich ein beim Zeichnen
+  // gelesenes Feld ändert. Ein festes Mock-Ergebnis zeigt das nicht.
+  it("erreicht eine Familien-Abfrage, deren Scheitern nichts neu gezeichnet hat", async () => {
+    const queryFn = jest
+      .fn<Promise<{ name: string }>, []>()
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValue({ name: "Familie Muster" });
+    jest
+      .mocked(useFamily)
+      .mockImplementation(
+        () => useQuery({ queryKey: ["family-test"], queryFn, retry: false }) as never,
+      );
+    jest.mocked(useFamilyEvents).mockReturnValue(eventsResult(failed));
+    // Ohne die Konsolenmeldung von `createTestQueryClient`: Hier scheitert es mit Absicht.
+    const queryClient = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } });
+    await renderScreen(<DashboardScreen />, { queryClient });
+    await waitFor(() => expect(queryClient.getQueryState(["family-test"])?.status).toBe("error"));
+
+    await fireEvent.press(retries()[0]!);
+
+    expect(queryFn).toHaveBeenCalledTimes(2);
+    expect(await screen.findByText("Familie Muster · Freitag, 30. Oktober")).toBeTruthy();
   });
 
   it("eine geladene Familien-Abfrage lädt der Knopf nicht neu", async () => {
