@@ -261,6 +261,16 @@ describe("EventEditScreen: die Kennung gehört zur Absicht, nicht zum Versuch", 
   });
 });
 
+describe("EventEditScreen: zu Hause", () => {
+  it("zeigt unter den Uhrzeiten keinen Satz zur deutschen Zeit", async () => {
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(calendarKeys.one("e1"), versionA);
+    await renderScreen(<EventEditScreen />, { queryClient });
+    expect(screen.getByRole("button", { name: "Von, 19:00" })).toBeTruthy();
+    expect(screen.queryByText(/in Deutschland/)).toBeNull();
+  });
+});
+
 describe("EventEditScreen: Schließen nach dem Speichern", () => {
   beforeEach(() => {
     jest.clearAllMocks();
