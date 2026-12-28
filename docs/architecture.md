@@ -140,7 +140,8 @@ bar.
   store lives in `design-system/themeStore.ts`, die gemerkte Design- und Sprachwahl des Geräts
   samt `hydrated` in `features/settings/devicePreferences.ts`.
 - **TanStack Query** — server state (Supabase reads). Mounted in
-  `app/_layout.tsx` with the defaults `retry: 1`, `staleTime: 30s`.
+  `app/_layout.tsx` with the defaults `retry: 1`, `staleTime: 30s`. Aufgaben und Wochenplan schalten
+  dazu die eigene Wiederholung von postgrest-js ab, damit ihre Fehlerkarte sofort kommt (ADR-093).
 
 ## Supabase
 

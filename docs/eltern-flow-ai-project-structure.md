@@ -48,7 +48,7 @@ app-sections/            Real screen implementations
 ├─ task/                 Anlegen/Bearbeiten von Aufgaben (Create · Edit · TaskForm)
 └─ shared/               Geteilte Bausteine inkl. Formular-Primitives
    (DateTimePickerSheet · TypePicker · MemberPicker · Field · confirmDialog
-   · Toast · useUndoableDelete · AllergenBadge · allergenLevels · recipeA11y · mealPlaceholder · SyncNotice
+   · Toast · useUndoableDelete · AllergenBadge · allergenLevels · recipeA11y · mealPlaceholder · SyncNotice · LoadErrorCard
    · conflictStore · ConflictDialog · ConflictDialogHost · newRequestId (Kennung pro Absicht, ADR-044)
    · DecorativeSwitch (Schalter als Anzeige in einer Schalter-Zeile, ADR-054)
    · submitLock (synchrone Sperre gegen Doppeltippen, ADR-071)

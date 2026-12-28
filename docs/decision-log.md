@@ -2978,3 +2978,31 @@ Datumsauswahl und Rückfragen (`Alert`) sind Dialoge des Systems und nahmen Desi
 - **Das Repo enthält zum ersten Mal eigenen nativen Code.** Nach dem Holen dieses Stands braucht Android einen neuen Debug-Build. Ein alter Build startet weiter, warnt im Log und zeigt den Dialog in der Sprache des Geräts.
 - **Den Kotlin-Teil deckt kein Test ab.** Die CI kompiliert ihn und startet die App; ob die Sprache ankommt, zeigt nur ein Blick auf den Dialog, auch auf einem Gerät vor Android 13, wo AppCompat einen anderen Weg geht.
 - **Steht das Gerät weder auf Deutsch noch auf Englisch, bleibt die App ab Android 13 bei Deutsch**, auch wenn das Gerät später auf Englisch wechselt, bis jemand die Sprache in der App wählt.
+
+## ADR-093 — Dashboard und Kalender melden, wenn das erste Laden scheitert (2026-12-28)
+
+### Status
+
+Accepted. Setzt Teil 1 von Roadmap-Schritt 17 um, Spec [2026-12-28-dashboard-ehrlich-design.md](superpowers/specs/2026-12-28-dashboard-ehrlich-design.md). Löst für den Fehlerfall Decision 7 von [ADR-018](#adr-018--der-meal-hero-zeigt-den-wochenplan-nicht-einen-ki-vorschlag-warnen-statt-verstecken-alternative-deterministisch-2026-08-25) ab, ebenso das Schweigen der Prep-Karte aus ADR-019. Beim ersten Laden bleibt ein Abschnitt weiter leer.
+
+### Context
+
+Scheiterte das erste Laden, blieben „Heute“, „Was essen wir heute?“ und „Morgen vorbereiten“ leer, und der Kalender behauptete „Keine Termine an diesem Tag“. Beides verschwieg den Fehler, und einen Knopf für einen neuen Versuch gab es nicht.
+
+### Decisions
+
+1. **Jeder betroffene Abschnitt zeigt seine eigene Fehlerkarte** (`LoadErrorCard`), im Aussehen der Karten in Aufgaben und Essen.
+2. **Jeder Knopf auf dem Dashboard lädt alle gescheiterten Abfragen neu.** Ohne Netz stehen drei Karten untereinander, ein Tipp reicht trotzdem.
+3. **Die Karte hängt an `loadFailed`, nicht an `error`.** React Query setzt `error` zurück, sobald eine Abfrage ohne Daten neu startet; die Karte verschwände bei jedem Versuch und käme danach wieder. `errorUpdateCount` bleibt stehen.
+4. **Aufgaben und Wochenplan schalten die Wiederholung von postgrest-js ab** (`.retry(false)`). Der Client wiederholt GET-Anfragen selbst mit wachsender Pause, und React Query verdoppelt das: Die Karte kam erst nach rund 15 Sekunden. Die Termine laufen über eine RPC und waren nie betroffen.
+5. **Im Kalender steht die Karte über den Einträgen**, damit ein gerade angelegter Termin sichtbar bleibt.
+
+### Verworfen
+
+- **Eine Sammelkarte oben:** ruhiger bei einem Totalausfall. Scheitert nur eine Abfrage, steht der Hinweis aber weit weg vom leeren Abschnitt, und die App bekäme ein zweites Fehlermuster.
+- **Die Wiederholung global am Client abschalten:** träfe auch die `parents`-Abfrage, an der `AuthGate` entscheidet, ob jemand ins Onboarding muss.
+
+### Consequences
+
+- **Aufgaben- und Essen-Tab zeigen ihre Fehlerkarte ebenfalls früher**, denn sie nutzen dieselben Abfragen. Ein Aussetzer von wenigen Sekunden, den der Client bisher still überbrückte, ist dafür jetzt zu sehen.
+- **Eine neue Listen-Abfrage mit Fehlerkarte braucht `.retry(false)`**, sonst wartet ihre Karte wieder rund 15 Sekunden.

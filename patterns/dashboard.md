@@ -11,7 +11,7 @@ The most-used screen. Opens to a snapshot of "today" — what's coming up, what 
 
 ## Anatomy (top → bottom)
 
-1. **Top bar** — greeting by device time: `dash.greeting.morning`, `.day` or `.evening`. Subtitle: family name and date. Gear icon top-right. (The greeting currently uses the parent's short code and the family name is still sample data — see `docs/TODO.md`.)
+1. **Top bar** — greeting by device time: `dash.greeting.morning`, `.day` or `.evening`. Subtitle: family name and date. Gear icon top-right. While the family name loads, the subtitle shows only the date.
 2. **Keine Verbindung** — warning card, only while the live connection has been down for more than ten seconds.
 3. **Family avatar row** — overview and shortcuts. Parents first, then children; at most five, then a "+N" chip. Tapping a child opens the child profile, tapping a parent or "+N" opens the Familie tab, the dashed "+" adds a child. Filtering the dashboard by person is **Not built yet**.
 4. **Finish-setup card** — only while onboarding is unfinished, see [dashboard-empty.md](dashboard-empty.md).
@@ -30,9 +30,10 @@ Shows the week plan's entry for the current meal: breakfast, lunch or dinner by 
 
 - Slot, title, duration, allergen badge, image or placeholder, "Rezept öffnen".
 - "Stattdessen kochen" appears only when the planned recipe has an allergen warning (contains, may contain or traces) and a safe alternative exists. The alternative is picked by rule, not by AI, and stays the same for that day and meal. Tapping it replaces the plan entry; a toast offers "Rückgängig". We warn and offer a way out instead of hiding what the family planned.
-- Nothing planned: "Noch nichts geplant" with "Essen planen", which opens the recipe picker for today and this meal.
-- While loading, or if loading fails and nothing was ever loaded, the section renders no card. A failed reload keeps the last state.
-- In dark mode the "Rezept öffnen" button is currently white on white (open item).
+- "Rezept öffnen" is a white button with dark text in both themes.
+- Nothing planned: "Noch nichts geplant", naming the meal ("Für das Abendessen steht noch nichts im Wochenplan."), with "Essen planen", which opens the recipe picker for today and this meal.
+- Planned, but the recipe is not visible to this family: "Rezept nicht verfügbar" with "Anderes Rezept wählen", which replaces the entry.
+- While loading, the section renders no card. If loading fails, see [States](#states).
 
 ### Morgen vorbereiten
 
@@ -63,7 +64,8 @@ The A/B test of V1 vs V2 and the power-user setting for V3 are **not built yet**
 
 - **Populated** — at least 1 event today.
 - **No events today** — the "Heute" section shows a "Tagsüber alles ruhig — perfekt für einen Filmabend?" card. Don't hide sections; replace content.
-- **Not loaded** — "Heute" and "Morgen vorbereiten" stay blank until data has arrived, so the screen never claims a quiet day it does not know about. A failed reload keeps the last state. There is no error message (open item).
+- **Not loaded** — every section stays blank until data has arrived, so the screen never claims a quiet day it does not know about.
+- **Loading failed** — if nothing was ever loaded, each affected section shows a card with one sentence and "Erneut versuchen". One tap reloads everything that failed; the cards stay in place meanwhile with their buttons disabled. "Morgen vorbereiten" needs events and tasks, so it shows the card if either failed. A failed reload keeps the last state and shows no card.
 
 ## Voice entry points
 
