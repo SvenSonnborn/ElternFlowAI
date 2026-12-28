@@ -2992,10 +2992,10 @@ Scheiterte das erste Laden, blieben „Heute“, „Was essen wir heute?“ und 
 ### Decisions
 
 1. **Jeder betroffene Abschnitt zeigt seine eigene Fehlerkarte** (`LoadErrorCard`), im Aussehen der Karten in Aufgaben und Essen.
-2. **Jeder Knopf auf dem Dashboard lädt alle gescheiterten Abfragen neu.** Ohne Netz stehen drei Karten untereinander, ein Tipp reicht trotzdem.
-3. **Die Karte hängt an `loadFailed`, nicht an `error`.** React Query setzt `error` zurück, sobald eine Abfrage ohne Daten neu startet; die Karte verschwände bei jedem Versuch und käme danach wieder. `errorUpdateCount` bleibt stehen.
+2. **Jeder Knopf auf dem Dashboard lädt alle gescheiterten Abfragen neu**, auch die der Familie, die keine eigene Karte haben. Ohne Netz stehen drei Karten untereinander, ein Tipp reicht trotzdem.
+3. **Die Karte hängt an `loadFailed`, nicht an `error`.** React Query setzt `error` zurück, sobald eine Abfrage ohne Daten neu startet; die Karte verschwände bei jedem Versuch und käme danach wieder. `errorUpdateCount` bleibt stehen. `loadFailed` wird beim Zeichnen gelesen, nie erst im Klick: React Query zeichnet nur bei gelesenen Feldern neu, der Zähler wäre dort veraltet.
 4. **Aufgaben und Wochenplan schalten die Wiederholung von postgrest-js ab** (`.retry(false)`). Der Client wiederholt GET-Anfragen selbst mit wachsender Pause, und React Query verdoppelt das: Die Karte kam erst nach rund 15 Sekunden. Die Termine laufen über eine RPC und waren nie betroffen.
-5. **Im Kalender steht die Karte über den Einträgen**, damit ein gerade angelegter Termin sichtbar bleibt.
+5. **Im Kalender steht die Karte über den Einträgen**, damit ein gerade angelegter Termin sichtbar bleibt. „Keine Termine an diesem Tag“ erscheint erst, wenn Daten da waren.
 
 ### Verworfen
 
