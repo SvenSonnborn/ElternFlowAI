@@ -1,5 +1,7 @@
 import { fireEvent, screen } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 
+import { touchTarget } from "@/design-system";
 import {
   setCalendarLocale,
   toDaySegments,
@@ -81,6 +83,21 @@ describe("KalenderScreen Kopf", () => {
     await fireEvent.press(screen.getByRole("button", { name: button }));
     expect(screen.getByText(title)).toBeTruthy();
     expect(screen.getByRole("button", { name: day })).toBeTruthy();
+  });
+});
+
+describe("KalenderScreen Raster", () => {
+  // jest legt kein Layout an, deshalb rechnet der Test die Spalte aus den Rändern
+  // nach. Die Karte zählt mit den 16 aus `Card`, solange kein Style sie überschreibt:
+  // Eine `p-*`-Klasse kommt gegen dessen `p-4` nicht an.
+  it("lässt jedem Tag bei 360 Bildschirmbreite mindestens 44", async () => {
+    await renderScreen(<KalenderScreen />);
+    let card = screen.getByRole("button", { name: "Nächster Monat" });
+    while (!String(card.props.className).includes("bg-card")) card = card.parent!;
+    const { paddingHorizontal = 16 } = StyleSheet.flatten(card.props.style) ?? {};
+    const edge = { screen: 20, border: 1, card: Number(paddingHorizontal), library: 5 };
+    const column = (360 - 2 * (edge.screen + edge.border + edge.card + edge.library)) / 7;
+    expect(column).toBeGreaterThanOrEqual(touchTarget.min);
   });
 });
 

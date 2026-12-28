@@ -95,7 +95,9 @@ export function KalenderScreen() {
       <TopBar title={t("cal.title.family")} onAdd={() => openAdd()} addLabel={t("cal.add.new")} />
       <SyncNotice />
 
-      <Card className="p-2">
+      {/* Ohne Innenrand an den Seiten, erst damit sind die Tage ab 360 pt Breite 44
+          breit (ADR-091). Als Style, weil `p-4` aus `Card` jede `p-*`-Klasse schlägt. */}
+      <Card style={{ paddingHorizontal: 0 }}>
         <MonthHeader month={visibleMonth} onChange={setVisibleMonth} />
         <Calendar
           key={`${themeName}-${lang}`}
@@ -114,7 +116,7 @@ export function KalenderScreen() {
           enableSwipeMonths
           hideExtraDays={false}
         />
-        <View className="mt-2 flex-row flex-wrap items-center justify-around gap-y-2 border-t border-line pt-3">
+        <View className="mt-2 flex-row flex-wrap items-center justify-around gap-y-2 border-t border-line px-3 pt-3">
           {LEGEND.map((slug) => (
             <View key={slug} className="flex-row items-center gap-1.5">
               <View

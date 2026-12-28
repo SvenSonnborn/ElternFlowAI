@@ -70,9 +70,9 @@ export function CalendarDay({ date, state, marking, onPress }: CalendarDayProps)
       aria-selected={isSelected}
       className="items-center justify-start"
       // Die Zelle ist selbst die Tippfläche und füllt ihre Spalte: Nur so stoßen
-      // die Balken benachbarter Tage ohne Lücke aneinander. Bei 320 pt ist die
-      // Spalte schmaler als 44 (docs/TODO.md). Die Höhe ist die 44 plus 2 Luft,
-      // so passen Tageskreis (28), zwei Balken und die Punkte genau hinein.
+      // die Balken benachbarter Tage ohne Lücke aneinander. Unter 360 pt ist die
+      // Spalte schmaler als 44 (ADR-091). Die Höhe ist die 44 plus 2 Luft, so
+      // passen Tageskreis (28), zwei Balken und die Punkte genau hinein.
       style={{ width: "100%", height: touchTarget.min + 2, paddingVertical: 1 }}
     >
       <View
